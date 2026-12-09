@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>検査結果シート作成ツール｜ムラオ歯科クリニック</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", "Noto Sans JP", sans-serif;
+    background: #eceff1;
+    color: #333;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ===== 操作バー（印刷時は非表示） ===== */
+  .toolbar {
+    position: sticky; top: 0; z-index: 100;
+    background: #37474f; color: #fff;
+    padding: 10px 14px;
+    display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  .toolbar .tabs { display: flex; gap: 6px; }
+  .toolbar .tab {
+    border: 1px solid #90a4ae; background: transparent; color: #cfd8dc;
+    padding: 7px 16px; border-radius: 999px; font-size: 14px; cursor: pointer;
+  }
+  .toolbar .tab.active { background: #fff; color: #37474f; font-weight: 700; border-color: #fff; }
+  .toolbar label { font-size: 12px; color: #b0bec5; display: flex; align-items: center; gap: 6px; }
+  .toolbar input[type="text"], .toolbar input[type="date"] {
+    border: none; border-radius: 4px; padding: 6px 8px; font-size: 14px; color: #333;
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar button.act {
+    border: none; border-radius: 4px; padding: 8px 18px; font-size: 14px; cursor: pointer;
+  }
+  .toolbar .print-btn { background: #4fc3f7; color: #123; font-weight: 700; }
+  .toolbar .clear-btn { background: #78909c; color: #fff; }
+  .toolbar .hint { width: 100%; font-size: 11px; color: #90a4ae; }
+
+  /* ===== ページ（A4縦） ===== */
+  .doc { display: none; }
+  .doc.active { display: block; }
+  .page {
+    width: 210mm; height: 297mm;
+    background: #fff;
+    margin: 14px auto;
+    padding: 11mm 12mm 10mm;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+  .page-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 10.5px; color: #666; min-height: 14px; margin-bottom: 2mm;
+  }
+  .page-head .pname { font-size: 12px; color: #444; }
+  .page-head .pname b { font-size: 14px; }
+
+  /* ===== ドット見出し ===== */
+  .dothead {
+    display: flex; align-items: center; gap: 5px;
+    color: #777; font-size: 11px; letter-spacing: .12em;
+    margin: 0 0 2.2mm;
+    white-space: nowrap;
+  }
+  .dothead .fill { flex: 1; border-bottom: 3px dotted #cfcfcf; transform: translateY(-2px); }
+  .sub-label { font-size: 11px; color: #888; margin: 0 0 1.5mm; }
+
+  /* ===== 表紙 ===== */
+  .cover-title { text-align: right; margin-top: 26mm; padding-right: 6mm; }
+  .cover-title .t1 { font-size: 30px; font-weight: 700; letter-spacing: .08em; color: #222; }
+  .cover-title .t2 { font-size: 13px; color: #444; margin-top: 3mm; letter-spacing: .1em; }
+  .clinic-logo {
+    position: absolute; right: 14mm; bottom: 16mm;
+    font-size: 25px; color: #8a8f94; letter-spacing: .06em; white-space: nowrap;
+  }
+  .clinic-logo .blue { color: #1f3a93; font-weight: 700; }
+
+  /* 紹介バナー（アフター表紙） */
+  .intro-banner { position: absolute; left: 12mm; bottom: 14mm; width: 104mm; }
+  .intro-banner .ib-head { text-align: center; margin-bottom: 2.5mm; }
+  .intro-banner .ib-title { font-size: 15.5px; font-weight: 700; color: #20507e; letter-spacing: .04em; }
+  .intro-banner .ib-pill {
+    display: inline-block; margin-top: 1.6mm; background: #dceefb; color: #20507e;
+    border-radius: 999px; padding: 1.2mm 6mm; font-size: 12px; font-weight: 700;
+  }
+  .intro-banner .ib-note { font-size: 8.5px; color: #666; margin-top: 1.6mm; line-height: 1.5; }
+  .intro-banner .ib-box {
+    display: flex; gap: 4mm; background: #eef6fd; border-radius: 3mm; padding: 3.5mm 4mm;
+  }
+  .intro-banner .ib-left {
+    flex: 0 0 30mm; color: #20507e; font-size: 11px; font-weight: 700; line-height: 1.7;
+    border-right: 1px solid #bcd6ee; padding-right: 3mm; text-align: center;
+  }
+  .intro-banner .ib-list { flex: 1; font-size: 10.5px; line-height: 1.45; color: #333; }
+  .intro-banner .ib-list .row { display: flex; gap: 2mm; align-items: flex-start; margin-bottom: 1.4mm; }
+  .intro-banner .ib-list .row:last-child { margin-bottom: 0; }
+  .mini-chk {
+    flex: 0 0 auto; width: 11px; height: 11px; margin-top: 1px;
+    border: 1.4px solid #5b8bc0; border-radius: 2px; color: #20507e;
+    font-size: 9px; line-height: 9px; text-align: center; font-weight: 700;
+  }
+
+  /* ===== 2カラム ===== */
+  .cols { display: flex; gap: 7mm; }
+  .col { flex: 1; min-width: 0; }
+  .section { margin-bottom: 5mm; }
+
+  /* ===== 歯周病検査ブロック ===== */
+  .perio-wrap { display: flex; gap: 4mm; }
+  .perio-half { flex: 1; min-width: 0; }
+  .perio-half + .perio-half { border-left: 1px solid #e2e2e2; padding-left: 4mm; }
+  .diag-flex { display: flex; gap: 3mm; }
+  .big-box {
+    flex: 0 0 15mm; height: 15mm; border: 1.6px solid #9a9a9a; border-radius: 2.4mm;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 700; color: #546e7a; background: #fff;
+  }
+  .opt-list { flex: 1; display: flex; flex-direction: column; gap: 1.1mm; }
+  .opt {
+    display: flex; align-items: center; gap: 2.2mm; padding: 0.7mm 1.6mm;
+    border-radius: 1.6mm; cursor: pointer; font-size: 11px; line-height: 1.25;
+  }
+  .opt .sym {
+    flex: 0 0 6.5mm; text-align: center; font-weight: 700; color: #607d8b; font-size: 13px;
+    background: #eef4f7; border-radius: 1.2mm; padding: 0.4mm 0;
+  }
+  .opt.sel { background: #e3f0f7; box-shadow: inset 0 0 0 1.4px #7fb3cc; }
+  .opt.sel .sym { background: #bcd9ea; color: #20507e; }
+  .grade-a.sel { background: #eef6e4; box-shadow: inset 0 0 0 1.4px #a9c98a; }
+  .grade-b.sel { background: #fdf6da; box-shadow: inset 0 0 0 1.4px #d9c568; }
+  .grade-c.sel { background: #fdecec; box-shadow: inset 0 0 0 1.4px #e2a0a0; }
+  .tag { font-size: 9.5px; border-radius: 1mm; padding: 0.2mm 1.6mm; }
+  .tag-a { background: #e6f2d8; } .tag-b { background: #fbf0bc; } .tag-c { background: #fadcdc; }
+
+  .extent-row { display: flex; gap: 5mm; margin-top: 2.6mm; }
+  .extent {
+    display: flex; align-items: center; gap: 2mm; cursor: pointer; font-size: 11px;
+  }
+  .extent .ebox {
+    width: 7mm; height: 7mm; border: 1.6px solid #9a9a9a; border-radius: 1.2mm;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #37474f; background: #fff;
+  }
+  .extent .ename { background: #f0f0f0; border-radius: 1mm; padding: 0.3mm 1.8mm; font-size: 10.5px; }
+  .extent .edesc { font-size: 9px; color: #888; }
+  .tiny-note { font-size: 8px; color: #999; margin-top: 1.2mm; }
+
+  .factor { display: flex; align-items: center; gap: 2mm; font-size: 11px; margin-top: 2mm; }
+  .factor .fname { color: #546e7a; font-weight: 600; }
+  .factor input {
+    width: 11mm; border: none; border-bottom: 1px solid #bbb; text-align: center;
+    font-size: 12px; font-family: inherit; background: transparent; padding: 0;
+  }
+  .factor input:focus { outline: none; border-bottom-color: #4fc3f7; }
+
+  /* チェックボックス */
+  .chk-row { display: flex; align-items: flex-start; gap: 2.2mm; cursor: pointer; font-size: 11px; line-height: 1.4; padding: 0.6mm 0; }
+  .chk {
+    flex: 0 0 auto; width: 4.6mm; height: 4.6mm; margin-top: 0.3mm;
+    border: 1.5px solid #8a8a8a; border-radius: 0.8mm; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #37474f; line-height: 1;
+  }
+
+  /* ===== 空白枠 ===== */
+  .blank-box { border: 1px solid #ddd; border-radius: 2mm; background: #fff; }
+
+  /* ===== 歯式図 ===== */
+  .chart-wrap svg { width: 100%; height: auto; display: block; }
+  .tooth { cursor: pointer; }
+  .counts { display: flex; gap: 2.5mm; margin-top: 2mm; }
+  .count-cell { flex: 1; text-align: center; }
+  .count-cell .csym { font-size: 17px; line-height: 1; color: #444; height: 5mm; }
+  .count-cell .clabel { font-size: 8.6px; color: #555; line-height: 1.35; min-height: 7.5mm; }
+  .count-cell .cbox {
+    width: 11mm; height: 10mm; margin: 1mm auto 0;
+    border: 1.5px solid #9a9a9a; border-radius: 1.6mm;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #37474f; background: #f7fafc;
+  }
+  .count-cell .cunit { font-size: 9.5px; color: #666; }
+  .count-cell-wrap { display: flex; align-items: flex-end; justify-content: center; gap: 1mm; }
+
+  .legend { font-size: 10px; line-height: 1.9; color: #444; }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 2mm; vertical-align: -1px; }
+  .legend .xmark { display: inline-flex; width: 12px; height: 12px; border-radius: 50%; background: #666; color: #fff; font-size: 9px; align-items: center; justify-content: center; margin-right: 2mm; vertical-align: -2px; }
+
+  /* ===== C0〜C4 ===== */
+  .caries-row { display: flex; gap: 2mm; }
+  .caries-cell { flex: 1; text-align: center; padding: 1.2mm 0.6mm 1.6mm; border-radius: 2mm; cursor: pointer; }
+  .caries-cell.sel { background: #fdecec; box-shadow: inset 0 0 0 1.4px #e2a0a0; }
+  .caries-cell .badge {
+    display: inline-block; font-weight: 700; font-size: 12px; color: #607d8b;
+    background: #eef2f4; border-radius: 999px; padding: 0.4mm 3.4mm; margin-bottom: 1mm;
+  }
+  .caries-cell.hot .badge { background: #f6c9c9; color: #8c4a4a; }
+  .caries-cell .cname { font-size: 9.8px; font-weight: 700; margin-bottom: 0.6mm; }
+  .caries-cell .cdesc { font-size: 7.8px; color: #777; line-height: 1.4; min-height: 8mm; }
+  .caries-cell svg { width: 82%; height: auto; margin: 0.5mm auto; display: block; }
+  .caries-cell .ctreat { font-size: 9.3px; line-height: 1.4; }
+  .caries-cell .here { font-size: 9.5px; font-weight: 700; color: #d32f2f; height: 4mm; }
+
+  /* ===== 表 ===== */
+  table.grid { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  table.grid th, table.grid td { border: 1px solid #d5d5d5; padding: 1.4mm 1.8mm; text-align: left; font-weight: 400; }
+  table.grid th { color: #666; font-size: 10px; background: #fafafa; text-align: center; }
+  table.grid td { height: 8.2mm; }
+  table.grid td input {
+    width: 100%; border: none; background: transparent; font: inherit; color: #333; padding: 0;
+  }
+  table.grid td input:focus { outline: none; }
+  table.grid td.num { text-align: center; }
+  .addrow {
+    margin-top: 1.6mm; font-size: 11px; background: #eceff1; border: 1px solid #b0bec5;
+    border-radius: 4px; padding: 3px 12px; cursor: pointer; color: #37474f;
+  }
+
+  /* ===== メンテナンス ===== */
+  .maint-big { display: flex; align-items: baseline; gap: 4mm; margin: 1mm 0 2.5mm; }
+  .maint-big .mword { font-size: 21px; font-weight: 700; letter-spacing: .1em; }
+  .maint-big .mnum {
+    font-size: 21px; font-weight: 700; min-width: 12mm; text-align: center;
+    border-bottom: 2px solid #555; padding-bottom: 0.5mm;
+  }
+  .maint-big .munit { font-size: 16px; font-weight: 700; }
+  .month-btns { display: flex; gap: 4px; align-items: center; margin-bottom: 2mm; }
+  .month-btns .mb {
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid #90a4ae; background: #fff;
+    cursor: pointer; font-size: 13px; color: #37474f;
+  }
+  .month-btns .mb.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; }
+  .month-btns .mb-clear { font-size: 10px; color: #78909c; background: none; border: none; cursor: pointer; }
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 5mm; }
+
+  .maint-after-flex { display: flex; gap: 5mm; align-items: stretch; }
+  .maint-after-box {
+    flex: 1; border: 1.6px solid #a8cdea; border-radius: 4mm; padding: 3mm 4mm;
+    display: flex; flex-direction: column; justify-content: center; gap: 2mm;
+  }
+  .maint-after-box .rowline { display: flex; align-items: baseline; gap: 3mm; }
+  .maint-after-box .rlabel { font-size: 11px; color: #666; flex: 0 0 10mm; }
+  .maint-after-box .mnum { font-size: 19px; font-weight: 700; min-width: 10mm; text-align: center; border-bottom: 2px solid #555; }
+  .maint-after-box .munit { font-size: 14px; font-weight: 700; }
+  .maint-after-box input.reason {
+    flex: 1; border: none; border-bottom: 1px solid #ccc; font: inherit; font-size: 11.5px; background: transparent; padding: 0;
+  }
+  .maint-after-box input.reason:focus { outline: none; border-bottom-color: #4fc3f7; }
+  .maint-guide { flex: 1; font-size: 10px; line-height: 1.85; color: #444; align-self: center; }
+
+  .perio-plan-times { display: flex; align-items: center; gap: 2.5mm; font-size: 12.5px; margin-bottom: 2.5mm; flex-wrap: wrap; }
+  .perio-plan-times input {
+    width: 11mm; border: none; border-bottom: 1px solid #bbb; text-align: center;
+    font-size: 14px; font-family: inherit; background: transparent; padding: 0;
+  }
+  .perio-plan-times input:focus { outline: none; border-bottom-color: #4fc3f7; }
+  .perio-plan-times .star-note { font-size: 10px; color: #666; }
+  .step-row { display: flex; align-items: flex-start; gap: 2.5mm; padding: 1.8mm 0; border-bottom: 1px solid #eee; font-size: 11.5px; cursor: pointer; }
+  .step-row .chk { width: 5.4mm; height: 5.4mm; font-size: 14px; }
+
+  .compare-flex { display: flex; gap: 4mm; }
+  .compare-cell { flex: 1; text-align: center; }
+  .compare-cell .clabel { font-size: 12.5px; margin-bottom: 1.6mm; }
+  .compare-cell .blank-box { height: 52mm; }
+
+  /* ===== 質問パネル（画面のみ） ===== */
+  .qpanel {
+    max-width: 210mm; margin: 14px auto 0; background: #fff; border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 12px 16px 14px;
+  }
+  .qp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; flex-wrap: wrap; }
+  .qp-title { font-weight: 700; font-size: 15px; color: #37474f; }
+  .qp-progress { font-size: 13px; font-weight: 700; color: #e65100; background: #fff3e0; border-radius: 999px; padding: 3px 12px; }
+  .qp-progress.done { color: #2e7d32; background: #e8f5e9; }
+  .qp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  @media (max-width: 760px) { .qp-grid { grid-template-columns: 1fr; } }
+  .q { border: 1.5px solid #cfd8dc; border-radius: 6px; padding: 8px 10px; }
+  .q.unanswered { border-color: #ef9a9a; background: #fffafa; }
+  .q-title { font-size: 13px; font-weight: 700; color: #37474f; display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .q-num {
+    background: #4fc3f7; color: #123; width: 19px; height: 19px; border-radius: 50%;
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .q.unanswered .q-num { background: #ef5350; color: #fff; }
+  .q-badge { display: none; font-size: 10px; color: #fff; background: #ef5350; border-radius: 999px; padding: 1px 8px; font-weight: 700; }
+  .q.unanswered .q-badge { display: inline-block; }
+  .q-opts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .qbtn {
+    border: 1px solid #90a4ae; background: #fff; border-radius: 999px; padding: 5px 12px;
+    font-size: 12.5px; cursor: pointer; color: #37474f; font-family: inherit;
+  }
+  .qbtn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; color: #123; }
+  .q input[type="text"] {
+    width: 52px; border: 1px solid #b0bec5; border-radius: 4px; padding: 5px 6px;
+    font-size: 13px; text-align: center; font-family: inherit;
+  }
+  .q-note { font-size: 12px; color: #666; }
+
+  /* ===== 間食の表示欄（シート側・印刷にも出る） ===== */
+  .snack-row { display: flex; align-items: center; gap: 2mm; margin-top: 2.5mm; font-size: 10.5px; flex-wrap: wrap; }
+  .snack-label { color: #666; font-weight: 600; }
+  .snack-opt { border: 1.2px solid #b0bec5; border-radius: 999px; padding: 0.6mm 3mm; cursor: pointer; color: #666; }
+  .snack-opt.sel { background: #e3f0f7; border-color: #7fb3cc; color: #20507e; font-weight: 700; }
+
+  /* ===== 画面編集時のみハイライト ===== */
+  @media screen {
+    .opt:hover, .extent:hover, .chk-row:hover, .caries-cell:hover, .step-row:hover { background: #f2f8fb; }
+    .opt.sel:hover, .caries-cell.sel:hover { background: #e3f0f7; }
+    .tooth:hover path.shape { stroke: #29b6f6; stroke-width: 2.4; }
+    table.grid td input:hover { background: #f2f8fb; }
+    .factor input:hover, .perio-plan-times input:hover, .maint-after-box input.reason:hover { background: #f2f8fb; }
+  }
+
+  /* ===== 印刷 ===== */
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .qpanel { display: none !important; }
+    .page { margin: 0; box-shadow: none; }
+    .doc { display: none !important; }
+    .doc.active { display: block !important; }
+    .addrow, .month-btns { display: none !important; }
+    input::placeholder { color: transparent !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="tabs">
+    <button class="tab" data-act="tab" data-doc="seimitsu">精密検査</button>
+    <button class="tab" data-act="tab" data-doc="keikaku">治療計画</button>
+    <button class="tab" data-act="tab" data-doc="after">アフター</button>
+  </div>
+  <label>患者名 <input type="text" id="tb-patient" data-bind="patient" placeholder="山田 太郎" style="width:130px"></label>
+  <label>検査日 <input type="date" id="tb-date" data-bind="date"></label>
+  <div class="spacer"></div>
+  <button class="act clear-btn" data-act="clear">入力をクリア</button>
+  <button class="act print-btn" data-act="print">印刷する</button>
+  <div class="hint">歯・診断・グレードなどはクリックで切り替わります。入力内容はこのブラウザに自動保存されます（外部送信はされません）。</div>
+</div>
+
+<div class="qpanel" id="qpanel">
+  <div class="qp-head"><span class="qp-title">質問に答えて作成</span><span class="qp-progress" id="qp-progress"></span></div>
+  <div class="qp-grid" id="qp-body"></div>
+</div>
+
+<!-- ================= 精密検査 ================= -->
+<div class="doc" id="doc-seimitsu">
+  <div class="page cover">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cover-title">
+      <div class="t1">検査結果</div>
+      <div class="t2">（歯科疾患管理）</div>
+    </div>
+    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
+  </div>
+  <div class="page">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cols">
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・歯周病検査の結果・・・</span><span class="fill"></span></div>
+          <div id="perioS"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・歯周ポケットの結果・・・</span><span class="fill"></span></div>
+          <div class="blank-box" style="height:58mm"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・メンテナンス推奨期間・・・</span><span class="fill"></span></div>
+          <div id="maintS"></div>
+          <div class="sub-label" style="margin-top:2.5mm">リスクについて</div>
+          <div id="riskS"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・お口の状態・・・</span><span class="fill"></span></div>
+          <div class="chart-wrap" id="chartS"></div>
+          <div id="countsS"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・むし歯の進行と治療方法・・・</span><span class="fill"></span></div>
+          <div id="cariesS"></div>
+          <div id="snackS"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・歯の検査結果・・・</span><span class="fill"></span></div>
+          <div id="tableS"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 治療計画 ================= -->
+<div class="doc" id="doc-keikaku">
+  <div class="page cover">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cover-title">
+      <div class="t1">検査結果と計画</div>
+      <div class="t2">（歯科疾患管理）</div>
+    </div>
+    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
+  </div>
+  <div class="page">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cols">
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・歯周病検査の結果・・・</span><span class="fill"></span></div>
+          <div id="perioK"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・歯周ポケットの結果・・・</span><span class="fill"></span></div>
+          <div class="blank-box" style="height:58mm"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・歯周病治療計画・・・</span><span class="fill"></span></div>
+          <div id="perioPlanK"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・むし歯の検査結果・・・</span><span class="fill"></span></div>
+          <div class="chart-wrap" id="chartK"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・むし歯の進行と治療方法・・・</span><span class="fill"></span></div>
+          <div id="cariesK"></div>
+          <div id="snackK"></div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・むし歯治療計画・・・</span><span class="fill"></span></div>
+          <div id="tableK"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= アフター ================= -->
+<div class="doc" id="doc-after">
+  <div class="page cover">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cover-title">
+      <div class="t1" style="font-size:25px">今回の治療のまとめ</div>
+    </div>
+    <div class="intro-banner">
+      <div class="ib-head">
+        <div class="ib-title">大切な人にも、健康なお口を。</div>
+        <span class="ib-pill">ご家族・ご友人をご紹介ください</span>
+        <div class="ib-note">いつも当院をご利用いただきありがとうございます。<br>ご家族やご友人で、お口のお悩みや歯科医院探しでお困りの方はいらっしゃいませんか？<br>ぜひ当院をご紹介いただけたら嬉しいです。</div>
+      </div>
+      <div class="ib-box">
+        <div class="ib-left">こんな方が<br>いらっしゃいましたら<br>ぜひご紹介ください</div>
+        <div class="ib-list">
+          <div class="row"><span class="mini-chk">✓</span><span>しばらく歯科医院に通っていない方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>むし歯や歯周病が気になる方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>定期期的にお口の健康を守りたい方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>お子さまの歯並びやお口の成長が気になる方</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
+  </div>
+  <div class="page">
+    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
+    <div class="cols">
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・治療前後の比較・・・</span><span class="fill"></span></div>
+          <div class="compare-flex">
+            <div class="compare-cell"><div class="clabel">〜治療前〜</div><div class="blank-box"></div></div>
+            <div class="compare-cell"><div class="clabel">〜治療後〜</div><div class="blank-box"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・治療した歯・・・</span><span class="fill"></span></div>
+          <div style="display:flex;gap:3mm">
+            <div class="legend" style="flex:0 0 24mm" id="legendA"></div>
+            <div class="chart-wrap" id="chartA" style="flex:1"></div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="dothead"><span>・・・歯周ポケット・・・</span><span class="fill"></span></div>
+          <div class="blank-box" style="height:44mm"></div>
+        </div>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:2mm">
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・歯周ポケットの比較・・・</span><span class="fill"></span></div>
+          <table class="grid">
+            <tr><th style="width:30%">項目</th><th>初回</th><th>治療後</th></tr>
+            <tr><td>4㎜〜5㎜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
+            <tr><td>6㎜〜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
+            <tr><td>出血率</td><td style="text-align:right">％</td><td style="text-align:right">％</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="col">
+        <div class="section">
+          <div class="dothead"><span>・・・リスクチェック・・・</span><span class="fill"></span></div>
+          <div id="riskA"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="dothead"><span>・・・推奨メンテナンス期間・・・</span><span class="fill"></span></div>
+      <div id="maintA"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+var KEY = 'kensaSheet1';
+
+/* ============ 定数 ============ */
+var SYMBOLS = ['', '○', '□', '△', '×'];
+var COUNT_DEFS = [
+  { v: 1, sym: '○', label: '小さい詰め物が入ってる' },
+  { v: 2, sym: '□', label: '大きい詰め物が入ってる' },
+  { v: 3, sym: '△', label: '神経を取った' },
+  { v: 4, sym: '×', label: '欠損' }
+];
+var AFTER_DEFS = [
+  { label: '詰め物', color: '#f28b82' },
+  { label: 'インレー/被せ物', color: '#f7b955' },
+  { label: '根の治療', color: '#a5d6a7' },
+  { label: '欠損補綴', color: '#90caf9' },
+  { label: '経過観察', color: '#ce93d8' },
+  { label: '欠損', color: null }
+];
+var RISKS = [
+  '磨き残しが多い', '歯石・着色がある', '歯ぎしり・くいしばりがある', '間食・甘いものが多い',
+  '出血率が20％以上', '喫煙をしている', '糖尿病がある', '不適合の詰め物がある'
+];
+var DIAGS = [
+  { sym: 'H', label: '健康' }, { sym: 'G', label: '歯肉炎' },
+  { sym: 'I', label: '軽度歯周炎' }, { sym: 'II', label: '中等度歯周炎' },
+  { sym: 'III', label: '重度歯周炎' }, { sym: 'IV', label: '最重度歯周炎' }
+];
+var GRADES = [
+  { sym: 'A', label: '低リスク', cls: 'grade-a', tag: 'tag-a' },
+  { sym: 'B', label: '中リスク', cls: 'grade-b', tag: 'tag-b' },
+  { sym: 'C', label: '高リスク', cls: 'grade-c', tag: 'tag-c' }
+];
+var CARIES = [
+  { code: 'C0', name: '初期むし歯', desc: '歯の表面がわずかに溶け始めた状態', treat: '予防・経過観察', hot: false },
+  { code: 'C1', name: '表面の小さなむし歯', desc: 'エナメル質のむし歯', treat: '小さい詰め物', hot: false },
+  { code: 'C2', name: '深いむし歯', desc: '象牙質まで進んだむし歯', treat: 'むし歯治療（詰め物・被せ物）', hot: true },
+  { code: 'C3', name: '神経のむし歯', desc: '神経（歯髄）まで進行した状態', treat: '神経の治療（根の治療）', hot: true },
+  { code: 'C4', name: '重度のむし歯', desc: '歯がほとんど崩れた状態', treat: '抜歯の可能性', hot: true }
+];
+var SNACKS = [
+  { v: 'rare', label: 'あまりしない' },
+  { v: 'regular', label: '規則的' },
+  { v: 'irregular', label: '不規則' }
+];
+var PERIO_STEPS = [
+  'ブラッシング指導',
+  '歯ぐきの上の歯石やプラークの除去',
+  '歯茎の下の歯石やプラークの除去と治療効果の確認'
+];
+var MAINT_GUIDE = [
+  '4ヶ月…今の状態を維持していきましょう',
+  '3ヶ月…トラブル予防のためにこまめなチェックがおすすめです',
+  '2ヶ月…トラブル再発を防ぐためにしっかりケアしていきましょう',
+  '1ヶ月…トラブルが起こりやすい状態なので集中的にケアしていきましょう'
+];
+
+/* ============ 状態 ============ */
+function emptyTable() {
+  var rows = [];
+  for (var i = 0; i < 4; i++) rows.push({ part: '', status: '', treat: '', count: '' });
+  return rows;
+}
+function defaultState() {
+  return {
+    doc: 'seimitsu',
+    patient: '',
+    date: '',
+    perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
+    chartS: {}, chartK: {}, chartA: {},
+    caries: -1,
+    tableS: emptyTable(),
+    tableK: emptyTable(),
+    maintS: 0,
+    riskS: [false, false, false, false, false, false, false, false],
+    perioPlan: { times: '', steps: [false, false, false], upper: '', lower: '' },
+    riskA: [false, false, false, false, false, false, false, false],
+    maintA: 0,
+    maintAReason: '',
+    snack: ''
+  };
+}
+var state = defaultState();
+try {
+  var saved = localStorage.getItem(KEY);
+  if (saved) {
+    var parsed = JSON.parse(saved);
+    var d = defaultState();
+    for (var k in d) { if (parsed[k] !== undefined) d[k] = parsed[k]; }
+    state = d;
+  }
+} catch (e) { /* 保存データが壊れている場合は初期状態で開始 */ }
+/* 旧バージョンの保存データに新しい項目を補完する */
+(function normalizeState() {
+  var d = defaultState();
+  var k;
+  for (k in d.perio) { if (state.perio[k] === undefined) state.perio[k] = d.perio[k]; }
+  for (k in d.perioPlan) { if (state.perioPlan[k] === undefined) state.perioPlan[k] = d.perioPlan[k]; }
+  if (state.snack === undefined) state.snack = '';
+  if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
+  if (!state.perio.smokeStatus && state.perio.smoking) state.perio.smokeStatus = 'yes';
+  if (!state.perio.diabStatus && state.perio.hba1c) state.perio.diabStatus = 'yes';
+})();
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ============ 歯式図SVG ============ */
+function toothType(num) {
+  if (num >= 6) return 'molar';
+  if (num >= 4) return 'premolar';
+  if (num === 3) return 'canine';
+  return 'incisor';
+}
+function toothPathD(type) {
+  switch (type) {
+    case 'molar':
+      return 'M8 76 C6 58 6 42 8 30 L11 13 C12 5 17 4 19 11 L21 24 L23.5 11 C24.5 4 29 4 30.5 11 L33 24 L35 11 C37 4 42 5 43 13 L45 30 C46.5 42 46 58 44 76 C37 69 31 69 26 74 C21 69 15 69 8 76 Z';
+    case 'premolar':
+      return 'M14 76 C12 54 13 36 16 20 C18 7 22 5 24 13 C26 5 30 7 32 20 C35 36 36 54 34 76 C28 70 20 70 14 76 Z';
+    case 'canine':
+      return 'M15 71 C13 50 14 30 17 12 C19 2 29 2 31 12 C34 30 35 50 33 71 L24 78 Z';
+    default:
+      return 'M14 76 C12 56 13 34 16 16 C19 4 29 4 32 16 C35 34 36 56 34 76 C28 70 20 70 14 76 Z';
+  }
+}
+/* order: 画面左が患者の右（8→1）、画面右が患者の左（1→8） */
+var ORDER = [8, 7, 6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8];
+function toothKey(row, idx) {
+  var side = idx < 8 ? 'R' : 'L';
+  return row + side + ORDER[idx];
+}
+function buildChart(chartName, mode) {
+  var data = state[chartName];
+  var W = 48, toothH = 80, symH = 17, numH = 16;
+  var upperY = 2, upperSymY = upperY + toothH + 2, numY = upperSymY + symH;
+  var lowerY = numY + numH + 4, lowerSymY = lowerY + toothH + 2;
+  var totalH = lowerSymY + symH + 2;
+  var totalW = W * 16;
+  var s = '<svg viewBox="-26 0 ' + (totalW + 52) + ' ' + totalH + '" xmlns="http://www.w3.org/2000/svg">';
+  /* 縦の罫線 */
+  for (var i = 0; i <= 16; i++) {
+    s += '<line x1="' + (i * W) + '" y1="' + upperY + '" x2="' + (i * W) + '" y2="' + (lowerY + toothH) + '" stroke="#e3e3e3" stroke-width="0.7"/>';
+  }
+  /* 中央の横線 */
+  s += '<line x1="0" y1="' + numY + '" x2="' + totalW + '" y2="' + numY + '" stroke="#bbb" stroke-width="0.8"/>';
+  s += '<line x1="0" y1="' + (numY + numH) + '" x2="' + totalW + '" y2="' + (numY + numH) + '" stroke="#bbb" stroke-width="0.8"/>';
+  s += '<text x="-14" y="' + (upperY + toothH / 2 + 4) + '" font-size="12" fill="#888" text-anchor="middle">右</text>';
+  s += '<text x="-14" y="' + (lowerY + toothH / 2 + 4) + '" font-size="12" fill="#888" text-anchor="middle">右</text>';
+  s += '<text x="' + (totalW + 14) + '" y="' + (upperY + toothH / 2 + 4) + '" font-size="12" fill="#888" text-anchor="middle">左</text>';
+  s += '<text x="' + (totalW + 14) + '" y="' + (lowerY + toothH / 2 + 4) + '" font-size="12" fill="#888" text-anchor="middle">左</text>';
+
+  function oneTooth(row, idx) {
+    var key = toothKey(row, idx);
+    var val = data[key] || 0;
+    var x = idx * W;
+    var isUpper = row === 'U';
+    var baseY = isUpper ? upperY : lowerY;
+    var d = toothPathD(toothType(ORDER[idx]));
+    var fill = '#ffffff';
+    var extra = '';
+    if (mode === 'color' && val >= 1 && val <= 5) fill = AFTER_DEFS[val - 1].color;
+    var transform;
+    if (isUpper) {
+      transform = 'translate(' + x + ',' + baseY + ')';
+    } else {
+      transform = 'translate(' + x + ',' + (baseY + toothH) + ') scale(1,-1)';
+    }
+    var g = '<g class="tooth" data-act="tooth" data-chart="' + chartName + '" data-key="' + key + '">';
+    g += '<rect x="' + x + '" y="' + baseY + '" width="' + W + '" height="' + toothH + '" fill="transparent"/>';
+    g += '<g transform="' + transform + '"><path class="shape" d="' + d + '" fill="' + fill + '" stroke="#8a8a8a" stroke-width="1.3"/></g>';
+    if (mode === 'color' && val === 6) {
+      var cx = x + W / 2, cy = baseY + toothH / 2;
+      g += '<g stroke="#555" stroke-width="2.4"><line x1="' + (cx - 8) + '" y1="' + (cy - 11) + '" x2="' + (cx + 8) + '" y2="' + (cy + 11) + '"/><line x1="' + (cx + 8) + '" y1="' + (cy - 11) + '" x2="' + (cx - 8) + '" y2="' + (cy + 11) + '"/></g>';
+    }
+    g += '</g>';
+    /* 番号（上下共通の中央行） */
+    var num = '';
+    if (isUpper) {
+      num = '<text x="' + (x + W / 2) + '" y="' + (numY + 12) + '" font-size="11" fill="#777" text-anchor="middle">' + ORDER[idx] + '</text>';
+    }
+    /* 記号 */
+    var sym = '';
+    if (mode === 'symbol' && val >= 1) {
+      var sy = isUpper ? upperSymY + 13 : lowerSymY + 13;
+      sym = '<text x="' + (x + W / 2) + '" y="' + sy + '" font-size="13" fill="#444" text-anchor="middle">' + SYMBOLS[val] + '</text>';
+    }
+    return g + num + sym;
+  }
+  for (var a = 0; a < 16; a++) s += oneTooth('U', a);
+  for (var b = 0; b < 16; b++) s += oneTooth('L', b);
+  s += '</svg>';
+  return s;
+}
+
+/* ============ C0〜C4 断面イラスト ============ */
+function cariesSVG(stage) {
+  var enamel = 'M22 14 Q50 4 78 14 Q86 32 82 54 L78 99 Q74 108 68 99 L57 64 Q50 58 43 64 L32 99 Q26 108 22 99 L18 54 Q14 32 22 14 Z';
+  var dentin = 'M29 22 Q50 14 71 22 Q77 36 74 54 L71 92 Q67 83 59 60 Q50 52 41 60 L33 92 Q29 83 26 54 Q23 36 29 22 Z';
+  var pulp = 'M43 34 Q50 30 57 34 Q59 48 55 60 L52 90 L50 73 L48 90 L45 60 Q41 48 43 34 Z';
+  var s = '<svg viewBox="0 0 100 112" xmlns="http://www.w3.org/2000/svg">';
+  s += '<rect x="6" y="6" width="88" height="16" rx="7" fill="#f6c6c6" opacity="0.65"/>';
+  if (stage === 4) {
+    s += '<path d="M22 14 L33 27 L43 17 L51 31 L60 19 L69 29 L78 14 Q86 32 82 54 L78 99 Q74 108 68 99 L57 64 Q50 58 43 64 L32 99 Q26 108 22 99 L18 54 Q14 32 22 14 Z" fill="#fdfdf6" stroke="#8a8a8a" stroke-width="1.4"/>';
+    s += '<path d="M22 14 L33 27 L43 17 L51 31 L60 19 L69 29 L78 14 L79 34 Q50 46 21 34 Z" fill="#4a2c14"/>';
+    s += '<path d="' + dentin + '" fill="#f8e7ae"/>';
+    s += '<path d="' + pulp + '" fill="#e88f8f"/>';
+  } else {
+    s += '<path d="' + enamel + '" fill="#fdfdf6" stroke="#8a8a8a" stroke-width="1.4"/>';
+    s += '<path d="' + dentin + '" fill="#f8e7ae"/>';
+    s += '<path d="' + pulp + '" fill="' + (stage === 3 ? '#d94f4f' : '#f3a6a6') + '"/>';
+    if (stage === 0) {
+      s += '<ellipse cx="50" cy="14" rx="8" ry="4" fill="#efe9d6" stroke="#cfc39f" stroke-width="0.8"/>';
+    } else if (stage === 1) {
+      s += '<ellipse cx="50" cy="17" rx="6" ry="5" fill="#5a3a1a"/>';
+    } else if (stage === 2) {
+      s += '<ellipse cx="50" cy="25" rx="9" ry="11" fill="#4a2c14"/>';
+    } else if (stage === 3) {
+      s += '<ellipse cx="50" cy="33" rx="10" ry="18" fill="#3c2410"/>';
+    }
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* ============ ブロック生成 ============ */
+function perioHTML(withBite) {
+  var p = state.perio;
+  var diagOpts = '';
+  var leftOpts = '', rightOpts = '';
+  DIAGS.forEach(function (dg, i) {
+    var html = '<div class="opt' + (p.diag === dg.sym ? ' sel' : '') + '" data-act="diag" data-val="' + dg.sym + '"><span class="sym">' + dg.sym + '</span><span>' + dg.label + '</span></div>';
+    if (i < 2) leftOpts += html; else rightOpts += html;
+  });
+  var gradeOpts = '';
+  GRADES.forEach(function (g) {
+    gradeOpts += '<div class="opt ' + g.cls + (p.grade === g.sym ? ' sel' : '') + '" data-act="grade" data-val="' + g.sym + '"><span class="sym">' + g.sym + '</span><span class="tag ' + g.tag + '">' + g.label + '</span></div>';
+  });
+  var h = '<div class="perio-wrap">';
+  h += '<div class="perio-half"><div class="sub-label">診断結果</div><div class="diag-flex"><div class="big-box">' + esc(p.diag) + '</div><div class="opt-list">' + leftOpts + '</div><div class="opt-list">' + rightOpts + '</div></div>';
+  h += '<div class="extent-row">';
+  h += '<div class="extent" data-act="extent" data-val="limited"><span class="ebox">' + (p.extent === 'limited' ? '✓' : '') + '</span><span class="ename">限局型</span><span class="edesc">一部に見られる</span></div>';
+  h += '<div class="extent" data-act="extent" data-val="generalized"><span class="ebox">' + (p.extent === 'generalized' ? '✓' : '') + '</span><span class="ename">広汎型</span><span class="edesc">全体的に見られる</span></div>';
+  h += '</div>';
+  if (!withBite) h += '<div class="tiny-note">※親知らずが影響の場合は除く</div>';
+  h += '</div>';
+  var gradeNA = (p.diag === 'H' || p.diag === 'G');
+  h += '<div class="perio-half"><div class="sub-label">グレード（進行リスク）</div><div class="diag-flex"' + (gradeNA ? ' style="opacity:.4"' : '') + '><div class="big-box">' + esc(p.grade) + '</div><div class="opt-list">' + gradeOpts + '</div></div>';
+  h += '<div class="factor"><span class="fname">喫煙</span>（<input type="text" inputmode="numeric" data-bind="smoking" value="' + esc(p.smoking) + '">）本/1日</div>';
+  h += '<div class="factor"><span class="fname">糖尿病</span>（HbA1c<input type="text" inputmode="decimal" data-bind="hba1c" value="' + esc(p.hba1c) + '">）</div>';
+  if (withBite) {
+    h += '<div class="chk-row" data-act="bite" style="margin-top:1.6mm"><span class="chk">' + (p.bite ? '✓' : '') + '</span><span>食いしばり・歯ぎしり</span></div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+
+function countsHTML() {
+  var counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (var key in state.chartS) {
+    var v = state.chartS[key];
+    if (counts[v] !== undefined) counts[v]++;
+  }
+  var h = '<div class="counts">';
+  COUNT_DEFS.forEach(function (cd) {
+    h += '<div class="count-cell"><div class="csym">' + cd.sym + '</div><div class="clabel">' + cd.label + '</div>' +
+      '<div class="count-cell-wrap"><span class="cbox">' + (counts[cd.v] > 0 ? counts[cd.v] : '') + '</span><span class="cunit">本</span></div></div>';
+  });
+  h += '</div><div class="tiny-note">※永久歯は全部で28本あります！（親知らず・便宜抜歯を除く）</div>';
+  return h;
+}
+
+function cariesHTML() {
+  var h = '<div class="caries-row">';
+  CARIES.forEach(function (c, i) {
+    h += '<div class="caries-cell' + (c.hot ? ' hot' : '') + (state.caries === i ? ' sel' : '') + '" data-act="caries" data-val="' + i + '">' +
+      '<div class="here">' + (state.caries === i ? '▼あなたはここ' : '') + '</div>' +
+      '<span class="badge">' + c.code + '</span>' +
+      '<div class="cname">' + c.name + '</div>' +
+      '<div class="cdesc">' + c.desc + '</div>' +
+      cariesSVG(i) +
+      '<div class="ctreat">' + c.treat + '</div></div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+function tableHTML(rows, name) {
+  var h = '<table class="grid"><tr><th style="width:20%">部位</th><th style="width:27%">現在の状態</th><th>治療内容</th><th style="width:17%">おおよその回数</th></tr>';
+  rows.forEach(function (r, i) {
+    h += '<tr>' +
+      '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="part" value="' + esc(r.part) + '"></td>' +
+      '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="status" value="' + esc(r.status) + '"></td>' +
+      '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="treat" value="' + esc(r.treat) + '"></td>' +
+      '<td class="num"><input type="text" style="text-align:center" data-tbl="' + name + '" data-row="' + i + '" data-field="count" value="' + esc(r.count) + '"></td></tr>';
+  });
+  h += '</table><button class="addrow" data-act="addrow" data-tbl="' + name + '">＋ 行を追加</button>';
+  return h;
+}
+
+function riskHTML(list, name) {
+  var cols = [[], []];
+  list.forEach(function (on, i) { cols[i % 2].push(i); });
+  /* 元の並び（左列→右列）に近づけるため、偶数indexを左列、奇数indexを右列に配置 */
+  var h = '<div class="risk-grid">';
+  cols.forEach(function (col) {
+    h += '<div>';
+    col.forEach(function (i) {
+      h += '<div class="chk-row" data-act="risk" data-list="' + name + '" data-idx="' + i + '"><span class="chk">' + (list[i] ? '✓' : '') + '</span><span>' + RISKS[i] + '</span></div>';
+    });
+    h += '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+function monthBtns(current, name) {
+  var h = '<div class="month-btns"><span style="font-size:10px;color:#999">画面用：</span>';
+  for (var m = 1; m <= 6; m++) {
+    h += '<button class="mb' + (current === m ? ' sel' : '') + '" data-act="maint" data-list="' + name + '" data-val="' + m + '">' + m + '</button>';
+  }
+  h += '<button class="mb-clear" data-act="maint" data-list="' + name + '" data-val="0">クリア</button></div>';
+  return h;
+}
+
+function maintSHTML() {
+  var h = monthBtns(state.maintS, 'maintS');
+  h += '<div class="maint-big"><span class="mword">メンテナンス</span><span class="mnum">' + (state.maintS > 0 ? state.maintS : '') + '</span><span class="munit">ヶ月ごと</span></div>';
+  return h;
+}
+
+function maintAHTML() {
+  var h = monthBtns(state.maintA, 'maintA');
+  h += '<div class="maint-after-flex"><div class="maint-after-box">' +
+    '<div class="rowline"><span style="flex:1"></span><span class="mnum">' + (state.maintA > 0 ? state.maintA : '') + '</span><span class="munit">ヶ月ごと</span></div>' +
+    '<div class="rowline"><span class="rlabel">理由</span><input type="text" class="reason" data-bind="maintAReason" value="' + esc(state.maintAReason) + '"></div>' +
+    '</div><div class="maint-guide">' + MAINT_GUIDE.join('<br>') + '</div></div>';
+  return h;
+}
+
+function perioPlanHTML() {
+  var pp = state.perioPlan;
+  var up = parseInt(pp.upper, 10), lo = parseInt(pp.lower, 10);
+  var hasUp = !isNaN(up), hasLo = !isNaN(lo);
+  var total = '';
+  if (hasUp || hasLo) total = (hasUp ? up : 0) + (hasLo ? lo : 0);
+  else if (pp.times) total = pp.times;
+  var h = '<div class="perio-plan-times"><span>おおよその回数</span>（<span style="display:inline-block;min-width:11mm;text-align:center;font-size:14px;font-weight:700">' + total + '</span>）回' +
+    '<span class="star-note">★むし歯治療と並行も可能です（週2回通院）</span></div>';
+  PERIO_STEPS.forEach(function (label, i) {
+    if (i === 0) {
+      h += '<div class="step-row" data-act="periostep" data-idx="0"><span class="chk">' + (pp.steps[0] ? '✓' : '') + '</span><span>' + label + '</span></div>';
+    } else {
+      var cnt = i === 1 ? pp.upper : pp.lower;
+      var n = parseInt(cnt, 10);
+      var on = !isNaN(n) && n >= 1;
+      h += '<div class="step-row" style="cursor:default"><span class="chk">' + (on ? '✓' : '') + '</span><span>' + label + (String(cnt).trim() !== '' ? '（' + esc(cnt) + '回）' : '') + '</span></div>';
+    }
+  });
+  return h;
+}
+
+function legendHTML() {
+  var h = '';
+  AFTER_DEFS.forEach(function (d) {
+    if (d.color) h += '<div><span class="dot" style="background:' + d.color + '"></span>' + d.label + '</div>';
+    else h += '<div><span class="xmark">×</span>' + d.label + '</div>';
+  });
+  return h;
+}
+
+/* ============ 間食の表示欄（シート側） ============ */
+function snackHTML() {
+  var h = '<div class="snack-row"><span class="snack-label">間食</span>';
+  SNACKS.forEach(function (s) {
+    h += '<span class="snack-opt' + (state.snack === s.v ? ' sel' : '') + '" data-act="snack" data-val="' + s.v + '">' + s.label + '</span>';
+  });
+  h += '</div>';
+  return h;
+}
+
+/* ============ 質問パネル ============ */
+function unansweredItems() {
+  var p = state.perio, list = [];
+  if (!p.diag) list.push({ id: 'diag', label: '歯周病診断結果' });
+  var gradeNA = (p.diag === 'H' || p.diag === 'G');
+  if (!gradeNA && !p.grade) list.push({ id: 'grade', label: 'グレード' });
+  if (!p.extent) list.push({ id: 'extent', label: '範囲（限局型・広汎型）' });
+  if (!(p.smokeStatus === 'no' || (p.smokeStatus === 'yes' && String(p.smoking).trim() !== ''))) list.push({ id: 'smoke', label: 'タバコ' });
+  if (!(p.diabStatus === 'no' || (p.diabStatus === 'yes' && String(p.hba1c).trim() !== ''))) list.push({ id: 'diab', label: '糖尿病' });
+  if (!p.biteAns) list.push({ id: 'bite', label: '歯ぎしり・食いしばり' });
+  if (String(state.perioPlan.upper).trim() === '' || String(state.perioPlan.lower).trim() === '') list.push({ id: 'counts', label: '歯周病治療の回数（縁上・縁下）' });
+  if (!state.snack) list.push({ id: 'snack', label: '間食' });
+  return list;
+}
+function qBtn(act, val, label, sel) {
+  return '<button class="qbtn' + (sel ? ' sel' : '') + '" data-act="' + act + '" data-val="' + val + '">' + label + '</button>';
+}
+function renderProgress() {
+  var el = document.getElementById('qp-progress');
+  if (!el) return;
+  var un = unansweredItems();
+  if (un.length === 0) { el.textContent = '入力完了 ✓'; el.classList.add('done'); }
+  else { el.textContent = 'あと' + un.length + '項目で完成'; el.classList.remove('done'); }
+  var unMap = {};
+  un.forEach(function (u) { unMap[u.id] = true; });
+  ['diag', 'grade', 'extent', 'smoke', 'diab', 'bite', 'counts', 'snack'].forEach(function (id) {
+    var q = document.getElementById('q-' + id);
+    if (q) q.classList.toggle('unanswered', !!unMap[id]);
+  });
+}
+function syncPanelInputs() {
+  var map = { 'qp-smoking': state.perio.smoking, 'qp-hba1c': state.perio.hba1c, 'qp-upper': state.perioPlan.upper, 'qp-lower': state.perioPlan.lower };
+  for (var id in map) {
+    var el = document.getElementById(id);
+    if (el && document.activeElement !== el && el.value !== String(map[id])) el.value = map[id];
+  }
+}
+function renderQuestions() {
+  var body = document.getElementById('qp-body');
+  if (!body) return;
+  var p = state.perio;
+  var unMap = {};
+  unansweredItems().forEach(function (u) { unMap[u.id] = true; });
+  function cls(id) { return 'q' + (unMap[id] ? ' unanswered' : ''); }
+  var badge = '<span class="q-badge">未回答</span>';
+  var h = '';
+  /* 1. 歯周病診断結果 */
+  h += '<div class="' + cls('diag') + '" id="q-diag"><div class="q-title"><span class="q-num">1</span>歯周病診断結果は？' + badge + '</div><div class="q-opts">';
+  DIAGS.forEach(function (dg) { h += qBtn('diag', dg.sym, dg.sym + ' ' + dg.label, p.diag === dg.sym); });
+  h += '</div></div>';
+  /* 2. グレード */
+  var gradeNA = (p.diag === 'H' || p.diag === 'G');
+  h += '<div class="' + cls('grade') + '" id="q-grade"><div class="q-title"><span class="q-num">2</span>グレード（進行リスク）は？' + badge + '</div>';
+  if (gradeNA) {
+    h += '<div class="q-note">診断が健康・歯肉炎のため、グレードは「なし（対象外）」です（回答不要）</div>';
+  } else {
+    h += '<div class="q-opts">';
+    GRADES.forEach(function (g) { h += qBtn('grade', g.sym, g.sym + ' ' + g.label, p.grade === g.sym); });
+    h += '</div>';
+  }
+  h += '</div>';
+  /* 3. 範囲 */
+  h += '<div class="' + cls('extent') + '" id="q-extent"><div class="q-title"><span class="q-num">3</span>範囲は？' + badge + '</div><div class="q-opts">' +
+    qBtn('extent', 'limited', '限局型（一部に見られる）', p.extent === 'limited') +
+    qBtn('extent', 'generalized', '広汎型（全体的に見られる）', p.extent === 'generalized') + '</div></div>';
+  /* 4. タバコ */
+  h += '<div class="' + cls('smoke') + '" id="q-smoke"><div class="q-title"><span class="q-num">4</span>タバコは？' + badge + '</div><div class="q-opts">' +
+    qBtn('smokestat', 'no', '吸わない', p.smokeStatus === 'no') +
+    qBtn('smokestat', 'yes', '吸う', p.smokeStatus === 'yes');
+  if (p.smokeStatus === 'yes') h += '<span class="q-note">1日 <input type="text" inputmode="numeric" id="qp-smoking" data-bind="smoking" value="' + esc(p.smoking) + '"> 本</span>';
+  h += '</div></div>';
+  /* 5. 糖尿病 */
+  h += '<div class="' + cls('diab') + '" id="q-diab"><div class="q-title"><span class="q-num">5</span>糖尿病は？' + badge + '</div><div class="q-opts">' +
+    qBtn('diabstat', 'no', 'なし', p.diabStatus === 'no') +
+    qBtn('diabstat', 'yes', 'あり', p.diabStatus === 'yes');
+  if (p.diabStatus === 'yes') h += '<span class="q-note">HbA1c <input type="text" inputmode="decimal" id="qp-hba1c" data-bind="hba1c" value="' + esc(p.hba1c) + '"></span>';
+  h += '</div></div>';
+  /* 6. 歯ぎしり・食いしばり */
+  h += '<div class="' + cls('bite') + '" id="q-bite"><div class="q-title"><span class="q-num">6</span>歯ぎしり・食いしばりは？' + badge + '</div><div class="q-opts">' +
+    qBtn('biteans', 'yes', 'あり', p.biteAns === 'yes') +
+    qBtn('biteans', 'no', 'なし', p.biteAns === 'no') + '</div></div>';
+  /* 7. 歯周病治療の回数 */
+  h += '<div class="' + cls('counts') + '" id="q-counts"><div class="q-title"><span class="q-num">7</span>歯周病治療の回数は？' + badge + '</div><div class="q-opts">' +
+    '<span class="q-note">縁上（歯ぐきの上） <input type="text" inputmode="numeric" id="qp-upper" data-bind="pupper" value="' + esc(state.perioPlan.upper) + '"> 回</span>' +
+    '<span class="q-note">縁下（歯茎の下） <input type="text" inputmode="numeric" id="qp-lower" data-bind="plower" value="' + esc(state.perioPlan.lower) + '"> 回</span>' +
+    '</div></div>';
+  /* 8. 間食 */
+  h += '<div class="' + cls('snack') + '" id="q-snack"><div class="q-title"><span class="q-num">8</span>間食は？' + badge + '</div><div class="q-opts">';
+  SNACKS.forEach(function (s) { h += qBtn('snack', s.v, s.label, state.snack === s.v); });
+  h += '</div></div>';
+  body.innerHTML = h;
+  renderProgress();
+}
+
+/* ============ 描画 ============ */
+function fmtDate(v) {
+  if (!v) return '';
+  var parts = v.split('-');
+  if (parts.length !== 3) return v;
+  return Number(parts[0]) + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日';
+}
+function renderHeads() {
+  document.querySelectorAll('[data-patient-head]').forEach(function (el) {
+    el.innerHTML = state.patient ? '<b>' + esc(state.patient) + '</b> 様' : '';
+  });
+  document.querySelectorAll('[data-date-head]').forEach(function (el) {
+    el.textContent = state.date ? '検査日：' + fmtDate(state.date) : '';
+  });
+}
+function renderTabs() {
+  document.querySelectorAll('.toolbar .tab').forEach(function (t) {
+    t.classList.toggle('active', t.dataset.doc === state.doc);
+  });
+  ['seimitsu', 'keikaku', 'after'].forEach(function (d) {
+    document.getElementById('doc-' + d).classList.toggle('active', d === state.doc);
+  });
+}
+function renderAll() {
+  renderTabs();
+  renderHeads();
+  document.getElementById('perioS').innerHTML = perioHTML(false);
+  document.getElementById('perioK').innerHTML = perioHTML(true);
+  document.getElementById('chartS').innerHTML = buildChart('chartS', 'symbol');
+  document.getElementById('chartK').innerHTML = buildChart('chartK', 'symbol');
+  document.getElementById('chartA').innerHTML = buildChart('chartA', 'color');
+  document.getElementById('countsS').innerHTML = countsHTML();
+  document.getElementById('cariesS').innerHTML = cariesHTML();
+  document.getElementById('cariesK').innerHTML = cariesHTML();
+  document.getElementById('tableS').innerHTML = tableHTML(state.tableS, 'tableS');
+  document.getElementById('tableK').innerHTML = tableHTML(state.tableK, 'tableK');
+  document.getElementById('riskS').innerHTML = riskHTML(state.riskS, 'riskS');
+  document.getElementById('riskA').innerHTML = riskHTML(state.riskA, 'riskA');
+  document.getElementById('maintS').innerHTML = maintSHTML();
+  document.getElementById('maintA').innerHTML = maintAHTML();
+  document.getElementById('perioPlanK').innerHTML = perioPlanHTML();
+  document.getElementById('legendA').innerHTML = legendHTML();
+  document.getElementById('snackS').innerHTML = snackHTML();
+  document.getElementById('snackK').innerHTML = snackHTML();
+  renderQuestions();
+  var tp = document.getElementById('tb-patient'); if (tp && tp.value !== state.patient) tp.value = state.patient;
+  var td = document.getElementById('tb-date'); if (td && td.value !== state.date) td.value = state.date;
+}
+
+/* ============ イベント ============ */
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'tab') {
+    state.doc = el.dataset.doc; save(); renderAll();
+  } else if (act === 'print') {
+    var un = unansweredItems();
+    if (un.length > 0) {
+      var labels = un.map(function (u) { return u.label; });
+      if (!window.confirm('未入力の項目があります：' + labels.join('、') + '。このまま印刷しますか？')) return;
+    }
+    window.print();
+  } else if (act === 'clear') {
+    if (window.confirm('入力内容をすべてクリアしますか？（患者名・検査結果など全データが消えます）')) {
+      var doc = state.doc;
+      state = defaultState();
+      state.doc = doc;
+      save(); renderAll();
+    }
+  } else if (act === 'diag') {
+    state.perio.diag = state.perio.diag === el.dataset.val ? '' : el.dataset.val;
+    if (state.perio.diag === 'H' || state.perio.diag === 'G') state.perio.grade = '';
+    save();
+    document.getElementById('perioS').innerHTML = perioHTML(false);
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'grade') {
+    if (state.perio.diag === 'H' || state.perio.diag === 'G') return;
+    state.perio.grade = state.perio.grade === el.dataset.val ? '' : el.dataset.val;
+    save();
+    document.getElementById('perioS').innerHTML = perioHTML(false);
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'extent') {
+    state.perio.extent = state.perio.extent === el.dataset.val ? '' : el.dataset.val;
+    save();
+    document.getElementById('perioS').innerHTML = perioHTML(false);
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'bite') {
+    state.perio.bite = !state.perio.bite;
+    state.perio.biteAns = state.perio.bite ? 'yes' : 'no';
+    save();
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'smokestat') {
+    state.perio.smokeStatus = el.dataset.val;
+    if (el.dataset.val === 'no') state.perio.smoking = '';
+    save();
+    document.getElementById('perioS').innerHTML = perioHTML(false);
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'diabstat') {
+    state.perio.diabStatus = el.dataset.val;
+    if (el.dataset.val === 'no') state.perio.hba1c = '';
+    save();
+    document.getElementById('perioS').innerHTML = perioHTML(false);
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'biteans') {
+    state.perio.biteAns = el.dataset.val;
+    state.perio.bite = el.dataset.val === 'yes';
+    save();
+    document.getElementById('perioK').innerHTML = perioHTML(true);
+    renderQuestions();
+  } else if (act === 'snack') {
+    var sv = el.dataset.val;
+    state.snack = state.snack === sv ? '' : sv;
+    save();
+    document.getElementById('snackS').innerHTML = snackHTML();
+    document.getElementById('snackK').innerHTML = snackHTML();
+    renderQuestions();
+  } else if (act === 'tooth') {
+    var chart = el.dataset.chart, key = el.dataset.key;
+    var cur = state[chart][key] || 0;
+    var max = chart === 'chartA' ? 6 : 4;
+    state[chart][key] = (cur + 1) % (max + 1);
+    if (state[chart][key] === 0) delete state[chart][key];
+    save();
+    var mode = chart === 'chartA' ? 'color' : 'symbol';
+    document.getElementById(chart).innerHTML = buildChart(chart, mode);
+    if (chart === 'chartS') document.getElementById('countsS').innerHTML = countsHTML();
+  } else if (act === 'caries') {
+    var v = Number(el.dataset.val);
+    state.caries = state.caries === v ? -1 : v;
+    save();
+    document.getElementById('cariesS').innerHTML = cariesHTML();
+    document.getElementById('cariesK').innerHTML = cariesHTML();
+  } else if (act === 'risk') {
+    var list = state[el.dataset.list];
+    var idx = Number(el.dataset.idx);
+    list[idx] = !list[idx];
+    save();
+    document.getElementById(el.dataset.list).innerHTML = riskHTML(list, el.dataset.list);
+  } else if (act === 'maint') {
+    var name = el.dataset.list;
+    state[name] = Number(el.dataset.val);
+    save();
+    if (name === 'maintS') document.getElementById('maintS').innerHTML = maintSHTML();
+    else document.getElementById('maintA').innerHTML = maintAHTML();
+  } else if (act === 'periostep') {
+    var si = Number(el.dataset.idx);
+    state.perioPlan.steps[si] = !state.perioPlan.steps[si];
+    save();
+    document.getElementById('perioPlanK').innerHTML = perioPlanHTML();
+  } else if (act === 'addrow') {
+    state[el.dataset.tbl].push({ part: '', status: '', treat: '', count: '' });
+    save();
+    document.getElementById(el.dataset.tbl).innerHTML = tableHTML(state[el.dataset.tbl], el.dataset.tbl);
+  }
+});
+
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (el.dataset && el.dataset.tbl) {
+    state[el.dataset.tbl][Number(el.dataset.row)][el.dataset.field] = el.value;
+    save();
+    return;
+  }
+  var bind = el.dataset ? el.dataset.bind : null;
+  if (!bind) return;
+  if (bind === 'patient') state.patient = el.value;
+  else if (bind === 'date') state.date = el.value;
+  else if (bind === 'smoking') state.perio.smoking = el.value;
+  else if (bind === 'hba1c') state.perio.hba1c = el.value;
+  else if (bind === 'perioTimes') state.perioPlan.times = el.value;
+  else if (bind === 'maintAReason') state.maintAReason = el.value;
+  else if (bind === 'pupper') state.perioPlan.upper = el.value;
+  else if (bind === 'plower') state.perioPlan.lower = el.value;
+  save();
+  if (bind === 'patient' || bind === 'date') renderHeads();
+  if (bind === 'smoking' || bind === 'hba1c') {
+    var statusChanged = false;
+    if (bind === 'smoking' && el.value.trim() !== '' && state.perio.smokeStatus !== 'yes') { state.perio.smokeStatus = 'yes'; statusChanged = true; }
+    if (bind === 'hba1c' && el.value.trim() !== '' && state.perio.diabStatus !== 'yes') { state.perio.diabStatus = 'yes'; statusChanged = true; }
+    if (statusChanged) save();
+    var inPanel = el.closest && el.closest('.qpanel');
+    if (statusChanged && !inPanel) renderQuestions();
+    else { renderProgress(); syncPanelInputs(); }
+  }
+  if (bind === 'pupper' || bind === 'plower') {
+    document.getElementById('perioPlanK').innerHTML = perioPlanHTML();
+    renderProgress();
+    syncPanelInputs();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
