@@ -53,6 +53,9 @@
   /* 表紙は編集画面に出さない（印刷時のみ2ページ目＝裏面に出力） */
   .sheet.cover { display: none; }
   .ov .hit { pointer-events: all; cursor: pointer; fill: rgba(79,195,247,0); }
+  /* 表のセルは長押しドラッグで並べ替えるため、タッチ時のスクロールを抑止する */
+  .ov .hit[data-act="cell"], .ov .hit[data-act="rowdrag"] { touch-action: none; }
+  .ov .drag-ghost { pointer-events: none; }
   @media screen {
     .ov .hit:hover { fill: rgba(79,195,247,.14); }
   }
@@ -251,7 +254,7 @@
     <div id="wstep-confirm" style="display:none">
       <div class="wpanel confirm-panel">
         <div class="confirm-title">シートのプレビュー</div>
-        <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています（表のセルをタップすると文字を直せます）。<br><span style="font-size:12.5px;color:#78909c">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
+        <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています（表のセルをタップすると文字を直せます）。<br>表の行は、長押ししてそのまま動かすと順番を入れ替えられます（治療する順番に並べられます）。<br><span style="font-size:12.5px;color:#78909c">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
         <button class="big-print" data-act="printpdf">PDFを開く</button>
         <div style="margin-top:10px"><button class="sub-print" data-act="print">通常印刷（ブラウザ）</button></div>
       </div>
@@ -384,6 +387,8 @@ function defaultState() {
     tableK: [],
     memoS: {},
     memoK: {},
+    orderS: [],
+    orderK: [],
     maintS: 0,
     riskS: [false, false, false, false, false, false, false, false],
     perioPlan: { times: '', steps: [false, false, false], upper: '', lower: '', none: false },
@@ -438,6 +443,8 @@ function migrateTable(tblName, memoName) {
   if (!state.perio.diabStatus && state.perio.hba1c) state.perio.diabStatus = 'yes';
   if (state.memoS === undefined || typeof state.memoS !== 'object') state.memoS = {};
   if (state.memoK === undefined || typeof state.memoK !== 'object') state.memoK = {};
+  if (!Array.isArray(state.orderS)) state.orderS = [];
+  if (!Array.isArray(state.orderK)) state.orderK = [];
   /* 旧形式の自動行はメモ（歯ごとの手入力保持）へ移し、表本体からは取り除く。
      同じ歯の自動行が複数残っていても、最初に見つけた手入力値を優先して1つにまとめる */
   migrateTable('tableS', 'memoS');
@@ -569,7 +576,8 @@ function coverNameOverlay(doc) {
 /* 喫煙・糖尿病・食いしばりの3行を同じ書式で描き直すためのアイコン（元の印字の絵柄に合わせた線画調） */
 function cigIcon(cx, base) {
   var x = cx - 8.75, y = base - 4.6;
-  return '<g pointer-events="none">' +
+  var cy = base - 1.2;
+  return '<g transform="translate(' + cx + ' ' + cy + ') scale(0.85) translate(' + (-cx) + ' ' + (-cy) + ')" pointer-events="none">' +
     '<path d="M' + (x + 2.2) + ' ' + (y - 1.4) + ' C ' + (x + 0.8) + ' ' + (y - 3.6) + ' ' + (x + 3.8) + ' ' + (y - 4.8) + ' ' + (x + 2.4) + ' ' + (y - 7.0) + '" fill="none" stroke="#8fa6bd" stroke-width="1.1" stroke-linecap="round"/>' +
     '<path d="M' + (x + 5.8) + ' ' + (y - 1.4) + ' C ' + (x + 4.4) + ' ' + (y - 3.6) + ' ' + (x + 7.4) + ' ' + (y - 4.8) + ' ' + (x + 6.0) + ' ' + (y - 7.0) + '" fill="none" stroke="#8fa6bd" stroke-width="1.1" stroke-linecap="round"/>' +
     '<rect x="' + x + '" y="' + y + '" width="17.5" height="4.6" rx="0.8" fill="#fff" stroke="#7d90a5" stroke-width="1"/>' +
@@ -577,12 +585,12 @@ function cigIcon(cx, base) {
     '<path d="M' + (x + 11.8) + ' ' + y + ' h4.9 a0.8 0.8 0 0 1 0.8 0.8 v3 a0.8 0.8 0 0 1 -0.8 0.8 h-4.9 Z" fill="#8fa6bd"/></g>';
 }
 function dropIcon(cx, cy) {
-  return '<g transform="translate(' + cx + ' ' + cy + ')" pointer-events="none">' +
+  return '<g transform="translate(' + cx + ' ' + cy + ') scale(0.85)" pointer-events="none">' +
     '<path d="M0 -6.2 C 2.6 -2.2 5.2 0.6 5.2 3.0 A 5.2 5.4 0 1 1 -5.2 3.0 C -5.2 0.6 -2.6 -2.2 0 -6.2 Z" fill="#8fa6bd"/>' +
     '<path d="M1.8 -1.6 C 3.1 0.3 3.9 1.6 3.9 2.9 A 3.3 3.5 0 1 1 -0.6 3.3 C 0.1 1.4 0.9 0.1 1.8 -1.6 Z" fill="#fff" opacity="0.9"/></g>';
 }
 function toothIcon(cx, cy) {
-  return '<g transform="translate(' + cx + ' ' + cy + ') scale(0.62)" pointer-events="none">' +
+  return '<g transform="translate(' + cx + ' ' + cy + ') scale(0.53)" pointer-events="none">' +
     '<path d="M-6.5 -4 C-6.5 -8 -3 -9.5 0 -9.5 C3 -9.5 6.5 -8 6.5 -4 C6.5 -1 5 1.5 4.4 4.5 C4 7 3.4 9.5 2.2 9.5 C1 9.5 0.9 4.5 0 4.5 C-0.9 4.5 -1 9.5 -2.2 9.5 C-3.4 9.5 -4 7 -4.4 4.5 C-5 1.5 -6.5 -1 -6.5 -4 Z" fill="#eef2f6" stroke="#7d90a5" stroke-width="1.6"/></g>';
 }
 
@@ -621,43 +629,46 @@ function perioOverlay(doc) {
       h += sHit(cx - 22, cy - 14, 44, 42, 'grade', ' data-val="' + g.sym + '"');
     }
   });
-  /* 範囲：チェック枠・チップ・説明文を周りと同じ大きさで描く。選択中は大きな✓を重ねる */
+  /* 範囲：チェック枠・チップ・説明文は、元の潰れた大きさと前回の大きすぎた版の
+     中間くらいに収める。選択中は✓を重ねる */
   var extDefs = [
-    { v: 'limited', boxX: 35.5, chipX: 57, chipCX: 73, explX: 94, label: '限局型', expl: '一部に見られる', hitW: 130 },
-    { v: 'generalized', boxX: 187.5, chipX: 209, chipCX: 225, explX: 246, label: '広汎型', expl: '全体的に見られる', hitW: 140 }
+    { v: 'limited', boxX: 36.5, chipX: 54, chipCX: 68, explX: 86, label: '限局型', expl: '一部に見られる', hitW: 124 },
+    { v: 'generalized', boxX: 189.5, chipX: 207, chipCX: 221, explX: 239, label: '広汎型', expl: '全体的に見られる', hitW: 134 }
   ];
   extDefs.forEach(function (ed) {
-    h += sRect(ed.boxX, 168.5, 17, 17, { rx: 2.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 1.1 });
-    h += sRect(ed.chipX, 169.5, 32, 15, { rx: 3, fill: '#e9f2e2' });
-    h += sTxt(ed.chipCX, 180.2, ed.label, { size: 9, fill: '#44553f', pe: false });
-    h += sTxt(ed.explX, 180.2, ed.expl, { size: 9, fill: '#333', anchor: 'start', pe: false });
-    if (p.extent === ed.v) h += sCheck(ed.boxX + 8.5, 177, 19, '#3f3f3f');
-    h += sHit(ed.boxX - 5.5, 161, ed.hitW, 31, 'extent', ' data-val="' + ed.v + '"');
+    h += sRect(ed.boxX, 170, 14, 14, { rx: 2, fill: '#fefffe', stroke: '#8a8a8a', sw: 1 });
+    h += sRect(ed.chipX, 170.5, 28, 13, { rx: 3, fill: '#e9f2e2' });
+    h += sTxt(ed.chipCX, 180, ed.label, { size: 8.5, fill: '#44553f', pe: false });
+    h += sTxt(ed.explX, 180, ed.expl, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+    if (p.extent === ed.v) h += sCheck(ed.boxX + 7, 177, 15, '#3f3f3f');
+    h += sHit(ed.boxX - 5.5, 163, ed.hitW, 28, 'extent', ' data-val="' + ed.v + '"');
   });
-  /* 喫煙・糖尿病・食いしばりの3行：アイコン・ラベル・値・下線の統一書式で描く */
-  var iconCX = 334;
+  /* 喫煙・糖尿病・食いしばりの3行：アイコン・ラベル・値・下線の統一書式で描く。
+     周りの診断・グレードより少し小さめにし、右端は歯式図（x≈456〜）に
+     近づかないよう x≈435 以内に収める */
+  var iconCX = 330;
   h += cigIcon(iconCX, 82);
-  h += sTxt(348, 82, '喫煙', { size: 9.5, weight: 600, fill: '#333', anchor: 'start', pe: false });
-  h += sTxt(368, 82, '（', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += '<line x1="374" y1="83.5" x2="398" y2="83.5" stroke="#9a9a9a" stroke-width="0.7"/>';
+  h += sTxt(345, 82, '喫煙', { size: 8.5, weight: 600, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(364, 82, '（', { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+  h += '<line x1="370" y1="83.5" x2="392" y2="83.5" stroke="#9a9a9a" stroke-width="0.7"/>';
   if (p.smokeStatus === 'yes' && String(p.smoking).trim() !== '') {
-    h += sTxt(386, 81.5, p.smoking, { size: 9.5, weight: 600, fill: '#333' });
+    h += sTxt(381, 81.5, p.smoking, { size: 8.5, weight: 600, fill: '#333' });
   }
-  h += sTxt(400, 82, '）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += '<text x="408" y="82" font-size="9" fill="#333" font-family="' + FONT + '" textLength="18" lengthAdjust="spacingAndGlyphs">本/1日</text>';
+  h += sTxt(394, 82, '）', { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+  h += '<text x="402" y="82" font-size="8.5" fill="#333" font-family="' + FONT + '" textLength="16" lengthAdjust="spacingAndGlyphs">本/1日</text>';
   h += dropIcon(iconCX, 103);
-  h += sTxt(348, 108, '糖尿病', { size: 9.5, weight: 600, fill: '#333', anchor: 'start', pe: false });
-  h += '<text x="379" y="108" font-size="9" fill="#333" font-family="' + FONT + '" textLength="25" lengthAdjust="spacingAndGlyphs">（HbA1c</text>';
-  h += '<line x1="406" y1="109.5" x2="424" y2="109.5" stroke="#9a9a9a" stroke-width="0.7"/>';
+  h += sTxt(345, 108, '糖尿病', { size: 8.5, weight: 600, fill: '#333', anchor: 'start', pe: false });
+  h += '<text x="372" y="108" font-size="8.5" fill="#333" font-family="' + FONT + '" textLength="23" lengthAdjust="spacingAndGlyphs">（HbA1c</text>';
+  h += '<line x1="397" y1="109.5" x2="413" y2="109.5" stroke="#9a9a9a" stroke-width="0.7"/>';
   if (p.diabStatus === 'yes' && String(p.hba1c).trim() !== '') {
-    h += sTxt(415, 107.5, p.hba1c, { size: 9.5, weight: 600, fill: '#333' });
+    h += sTxt(405, 107.5, p.hba1c, { size: 8.5, weight: 600, fill: '#333' });
   }
-  h += sTxt(426, 108, '）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(415, 108, '）', { size: 8.5, fill: '#333', anchor: 'start', pe: false });
   h += toothIcon(iconCX, 130);
-  h += '<text x="348" y="134" font-size="9" font-weight="600" fill="#333" font-family="' + FONT + '" textLength="66" lengthAdjust="spacingAndGlyphs">食いしばり・歯ぎしり</text>';
+  h += '<text x="345" y="134" font-size="8.5" font-weight="600" fill="#333" font-family="' + FONT + '" textLength="60" lengthAdjust="spacingAndGlyphs">食いしばり・歯ぎしり</text>';
   var tchVal = p.biteAns === 'yes' ? '（あり）' : p.biteAns === 'no' ? '（なし）' : '（　　）';
-  h += sTxt(418, 134, tchVal, { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += sHit(322, 120, 124, 26, 'bite', '');
+  h += sTxt(409, 134, tchVal, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+  h += sHit(320, 121, 124, 24, 'bite', '');
   return h;
 }
 
@@ -703,6 +714,12 @@ function keikakuValMark(cx, toothCY, labelY, val) {
 }
 function chartOverlayK() {
   var G = CHART_K, h = '';
+  /* 治療計画の土台画像は、歯周病ブロックのクリーニング時に歯式図左の「右」の字の
+     左半分まで消えてしまっている（実測：元は x=441.5〜448.2・y=114.9〜121.6、
+     土台には x=446〜の残片のみ）。残片を紙色で覆い、「右」を重ね描画で復元する。
+     覆う範囲（x=439〜456.5）は歯式図の枠（左端 x=456.8）には届かない */
+  h += sRect(439, 111, 17.5, 15, { fill: '#fefffe' });
+  h += sTxt(445, 121.4, '右', { size: 8.5, fill: '#333', pe: false });
   for (var i = 0; i < 16; i++) {
     var ku = toothKey('U', i), kl = toothKey('L', i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartK" data-key="' + ku + '"');
@@ -789,8 +806,10 @@ function planOverlayKeikaku() {
   for (var i = 0; i < 3; i++) {
     if (ons[i]) h += sCheck(centers[i][0], centers[i][1], 15);
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(239, 492.7, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
-  if (String(pp.lower).trim() !== '') h += sTxt(302, 519.0, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  /* （○回）は工程名の後ろで両行とも同じx位置に揃える（実測：工程名はx=91から始まり
+     最長のものでもx≈243で終わるため、少し空けてx=250に統一） */
+  if (String(pp.upper).trim() !== '') h += sTxt(250, 492.7, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  if (String(pp.lower).trim() !== '') h += sTxt(250, 519.0, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
   h += sHit(40, 450, 330, 24, 'periostep', ' data-idx="0"');
   return h;
 }
@@ -816,8 +835,9 @@ function planOverlaySeimitsu() {
     if (ons[i]) h += sCheck(55.2, rowsY[i] + 8.5, 14);
     h += sTxt(89.3, baseY[i], PERIO_STEPS[i], { size: 9, fill: '#333', anchor: 'start' });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(238, 504.0, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
-  if (String(pp.lower).trim() !== '') h += sTxt(301, 530.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  /* （○回）は両行とも同じx位置に揃える（工程名はx=89.3・9ptで最長でもx≈233まで） */
+  if (String(pp.upper).trim() !== '') h += sTxt(240, 504.0, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  if (String(pp.lower).trim() !== '') h += sTxt(240, 530.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
   h += sHit(40, 460, 330, 24, 'periostep', ' data-idx="0"');
   return h;
 }
@@ -848,7 +868,9 @@ function tableOverlay(tblName) {
       var cx0 = G.xs[ci], cw = G.xs[ci + 1] - cx0;
       var val = r[f] || '';
       var isAuto = !!r.akey;
-      var editable = !isAuto || f === 'treat' || f === 'count' || (f === 'status' && r.kind === 'C');
+      /* 「現在の状態」も自動行を含めタップで書き換えられる（治療計画の自動行は
+         歯式図からの自動値を初期値として、書き換え内容を上書きとして保持する） */
+      var editable = !isAuto || f === 'treat' || f === 'count' || f === 'status';
       if (val !== '') {
         if (f === 'count') {
           h += sTxt(cx0 + cw / 2, base, val, { size: fontSize, fill: '#333' });
@@ -861,6 +883,9 @@ function tableOverlay(tblName) {
       if (editable) {
         var idAttrs = isAuto ? ' data-akey="' + r.akey + '" data-kind="' + r.kind + '"' : ' data-midx="' + r.midx + '"';
         h += sHit(cx0 + 0.5, top + 0.5, cw - 1, rowH - 1, 'cell', ' data-doc="' + G.doc + '" data-tbl="' + tblName + '"' + idAttrs + ' data-field="' + f + '"');
+      } else if (f === 'part' && isAuto) {
+        /* 自動行の「部位」は編集対象外だが、長押しドラッグの掴み場所にはする */
+        h += sHit(cx0 + 0.5, top + 0.5, cw - 1, rowH - 1, 'rowdrag', ' data-doc="' + G.doc + '" data-tbl="' + tblName + '" data-akey="' + r.akey + '" data-kind="' + r.kind + '" data-field="part"');
       }
     });
   });
@@ -939,20 +964,33 @@ function buildRows(tblName) {
         var cv = state.chartSC[key];
         if (!cv) { if (!state.chartS[key]) delete memo[key]; continue; }
         var m = memo[key] || {};
-        rows.push({ part: partLabel(key), status: m.status || '', treat: m.treat || '', count: m.count || '', akey: key, kind: 'C' });
+        rows.push({ part: partLabel(key), status: m.status || '', treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
       }
     });
   } else {
     chartEntries('chartK').forEach(function (en) {
       var m = memo[en.key] || {};
-      /* 「×」を選んだ歯は、表の「現在の状態」に「欠損」と入れる */
-      rows.push({ part: partLabel(en.key), status: en.val === '×' ? '欠損' : String(en.val), treat: m.treat || '', count: m.count || '', akey: en.key, kind: 'K' });
+      /* 「×」を選んだ歯は、表の「現在の状態」に「欠損」と入れる。
+         セルをタップして書き換えた場合は、その上書き（statusOv）を優先する */
+      var derived = en.val === '×' ? '欠損' : String(en.val);
+      rows.push({ part: partLabel(en.key), status: m.statusOv !== undefined ? m.statusOv : derived, treat: m.treat || '', count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
     });
     for (var k in memo) { if (!state.chartK[k]) delete memo[k]; }
   }
   (state[tblName] || []).forEach(function (r, i) {
-    rows.push({ part: r.part || '', status: r.status || '', treat: r.treat || '', count: r.count || '', midx: i });
+    rows.push({ part: r.part || '', status: r.status || '', treat: r.treat || '', count: r.count || '', midx: i, rid: 'M:' + i });
   });
+  /* 長押しドラッグで並べ替えた順番（行IDの並び）を適用する。
+     順番リストにある行はその順に、無い行（新しく増えた行）は元の順序のまま後ろに付ける */
+  var ord = state[tblName === 'tableS' ? 'orderS' : 'orderK'];
+  if (ord && ord.length) {
+    var pos = {};
+    ord.forEach(function (id, i) { pos[id] = i; });
+    var placed = [], rest = [];
+    rows.forEach(function (r) { (pos[r.rid] !== undefined ? placed : rest).push(r); });
+    placed.sort(function (a, b) { return pos[a.rid] - pos[b.rid]; });
+    rows = placed.concat(rest);
+  }
   return rows;
 }
 
@@ -997,7 +1035,9 @@ function closeCellEditor(commit) {
       if (editing.akey) {
         var memo = state[editing.tbl === 'tableS' ? 'memoS' : 'memoK'];
         var m = memo[editing.akey] || (memo[editing.akey] = { status: '', treat: '', count: '' });
-        m[editing.field] = ed.value;
+        /* 治療計画の自動行の「現在の状態」は自動値を壊さず上書きとして別に持つ */
+        if (editing.field === 'status' && editing.tbl === 'tableK') m.statusOv = ed.value;
+        else m[editing.field] = ed.value;
       } else if (editing.midx !== null && state[editing.tbl][editing.midx]) {
         state[editing.tbl][editing.midx][editing.field] = ed.value;
       }
@@ -1483,6 +1523,8 @@ function openSheetPdf(doc, win) {
 
 /* ============ イベント ============ */
 document.addEventListener('click', function (e) {
+  /* 表の行の長押しドラッグ直後のクリックは、セル編集として扱わない */
+  if (Date.now() < suppressClickUntil) return;
   if (e.target.classList && e.target.classList.contains('cell-editor')) return;
   var el = e.target.closest ? e.target.closest('[data-act]') : null;
   /* 状態パレットが開いているとき、外側のクリックで閉じる */
@@ -1702,6 +1744,117 @@ document.addEventListener('focusout', function (e) {
     closeCellEditor(true);
   }
 });
+
+/* ============ 表の行の長押しドラッグ並べ替え（確認画面のシート上） ============ */
+/* 行を長押し（約0.45秒）するとドラッグモードになり、そのまま上下に動かして
+   離すと順番が入れ替わる。並び順は行ID（自動行='A:'+歯キー、手入力行='M:'+番号）の
+   配列として orderS/orderK に保存し、buildRows が毎回その順で組み立てるため、
+   自動行の再生成とも矛盾しない。印刷・PDFにも同じ順で出る */
+var dragRow = null;
+var suppressClickUntil = 0;
+function svgPointOf(svg, e) {
+  var r = svg.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * 842, y: (e.clientY - r.top) / r.height * 595 };
+}
+function cancelDragRow() {
+  if (!dragRow) return;
+  if (dragRow.timer) clearTimeout(dragRow.timer);
+  if (dragRow.ghost && dragRow.ghost.parentNode) dragRow.ghost.parentNode.removeChild(dragRow.ghost);
+  if (dragRow.line && dragRow.line.parentNode) dragRow.line.parentNode.removeChild(dragRow.line);
+  dragRow = null;
+}
+document.addEventListener('pointerdown', function (e) {
+  var t = e.target;
+  if (!t.dataset || (t.dataset.act !== 'cell' && t.dataset.act !== 'rowdrag')) return;
+  var sheet = t.closest ? t.closest('.sheet') : null;
+  if (!sheet || sheet.classList.contains('cover')) return;
+  var svg = sheet.querySelector('svg.ov');
+  if (!svg) return;
+  var tbl = t.dataset.tbl, doc = t.dataset.doc;
+  var rows = buildRows(tbl);
+  var rid = t.dataset.akey ? 'A:' + t.dataset.akey : 'M:' + t.dataset.midx;
+  var fromIdx = -1;
+  rows.forEach(function (r, i) { if (r.rid === rid) fromIdx = i; });
+  if (fromIdx < 0 || rows.length < 2) return;
+  var G = TABLE_GEO[tbl];
+  var n = Math.max(G.minRows, rows.length);
+  var pt = svgPointOf(svg, e);
+  cancelDragRow();
+  dragRow = {
+    tbl: tbl, doc: doc, fromIdx: fromIdx, toIdx: fromIdx, svg: svg, G: G,
+    rowH: (G.bot - G.headBot) / n, startPtY: pt.y, startClientY: e.clientY,
+    active: false, ghost: null, line: null,
+    timer: setTimeout(activateDragRow, 450)
+  };
+});
+function activateDragRow() {
+  if (!dragRow) return;
+  var d = dragRow, G = d.G, ns = 'http://www.w3.org/2000/svg';
+  d.active = true;
+  var ghost = document.createElementNS(ns, 'rect');
+  ghost.setAttribute('class', 'drag-ghost');
+  ghost.setAttribute('x', G.xs[0]);
+  ghost.setAttribute('y', G.headBot + d.rowH * d.fromIdx);
+  ghost.setAttribute('width', G.xs[4] - G.xs[0]);
+  ghost.setAttribute('height', d.rowH);
+  ghost.setAttribute('fill', 'rgba(79,195,247,0.28)');
+  ghost.setAttribute('stroke', '#29b6f6');
+  ghost.setAttribute('stroke-width', '1.2');
+  d.svg.appendChild(ghost);
+  d.ghost = ghost;
+  var line = document.createElementNS(ns, 'line');
+  line.setAttribute('class', 'drag-ghost');
+  line.setAttribute('x1', G.xs[0]);
+  line.setAttribute('x2', G.xs[4]);
+  line.setAttribute('stroke', '#0288d1');
+  line.setAttribute('stroke-width', '2');
+  d.svg.appendChild(line);
+  d.line = line;
+  moveDragLine();
+}
+function moveDragLine() {
+  var d = dragRow;
+  if (!d || !d.line) return;
+  var y = d.toIdx > d.fromIdx ? d.G.headBot + d.rowH * (d.toIdx + 1) : d.G.headBot + d.rowH * d.toIdx;
+  d.line.setAttribute('y1', y);
+  d.line.setAttribute('y2', y);
+}
+document.addEventListener('pointermove', function (e) {
+  if (!dragRow) return;
+  if (!dragRow.active) {
+    if (Math.abs(e.clientY - dragRow.startClientY) > 10) cancelDragRow();
+    return;
+  }
+  e.preventDefault();
+  var d = dragRow, G = d.G;
+  var pt = svgPointOf(d.svg, e);
+  var rows = buildRows(d.tbl);
+  var idx = Math.floor((pt.y - G.headBot) / d.rowH);
+  d.toIdx = Math.max(0, Math.min(rows.length - 1, idx));
+  var gy = G.headBot + d.rowH * d.fromIdx + (pt.y - d.startPtY);
+  gy = Math.max(G.headBot, Math.min(G.bot - d.rowH, gy));
+  if (d.ghost) d.ghost.setAttribute('y', gy);
+  moveDragLine();
+});
+function finishDragRow(commit) {
+  if (!dragRow) return;
+  var d = dragRow;
+  var wasActive = d.active;
+  cancelDragRow();
+  if (!wasActive) return;
+  /* ドラッグ直後に発火するクリックでセル編集が開かないようにする */
+  suppressClickUntil = Date.now() + 500;
+  if (commit && d.toIdx !== d.fromIdx) {
+    var rows = buildRows(d.tbl);
+    var moved = rows.splice(d.fromIdx, 1)[0];
+    rows.splice(d.toIdx, 0, moved);
+    state[d.tbl === 'tableS' ? 'orderS' : 'orderK'] = rows.map(function (r) { return r.rid; });
+    save();
+  }
+  renderSheet(d.doc);
+}
+document.addEventListener('pointerup', function () { finishDragRow(true); });
+document.addEventListener('pointercancel', function () { finishDragRow(false); });
 
 renderAll();
 </script>
