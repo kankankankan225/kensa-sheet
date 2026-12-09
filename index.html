@@ -23,12 +23,6 @@
     display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
     box-shadow: 0 2px 6px rgba(0,0,0,.25);
   }
-  .toolbar .tabs { display: flex; gap: 6px; }
-  .toolbar .tab {
-    border: 1px solid #90a4ae; background: transparent; color: #cfd8dc;
-    padding: 7px 16px; border-radius: 999px; font-size: 14px; cursor: pointer;
-  }
-  .toolbar .tab.active { background: #fff; color: #37474f; font-weight: 700; border-color: #fff; }
   .toolbar label { font-size: 12px; color: #b0bec5; display: flex; align-items: center; gap: 6px; }
   .toolbar input[type="text"], .toolbar input[type="date"] {
     border: none; border-radius: 4px; padding: 6px 8px; font-size: 14px; color: #333;
@@ -308,6 +302,53 @@
   .snack-opt { border: 1.2px solid #b0bec5; border-radius: 999px; padding: 0.6mm 3mm; cursor: pointer; color: #666; }
   .snack-opt.sel { background: #e3f0f7; border-color: #7fb3cc; color: #20507e; font-weight: 700; }
 
+  /* ===== ウィザード（画面のみ） ===== */
+  .docselect {
+    max-width: 920px; margin: 30px auto; background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.18); padding: 26px 24px 30px;
+  }
+  .ds-title { font-size: 19px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 20px; }
+  .docsel-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  .docsel-btn {
+    flex: 1; min-width: 200px; padding: 28px 10px 24px; font-size: 24px; font-weight: 700;
+    border: 2px solid #4fc3f7; background: #e1f5fe; border-radius: 14px; cursor: pointer;
+    color: #37474f; font-family: inherit;
+  }
+  .docsel-btn small { display: block; font-size: 12.5px; font-weight: 400; color: #607d8b; margin-top: 9px; }
+  .docsel-btn:active { background: #b3e5fc; }
+  .wizard-top { max-width: 1000px; margin: 14px auto 0; }
+  .reselect-btn {
+    background: none; border: none; color: #546e7a; font-size: 13.5px; cursor: pointer;
+    font-family: inherit; padding: 4px 2px; text-decoration: underline;
+  }
+  .stepbar { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 8px auto 4px; font-size: 15px; flex-wrap: wrap; }
+  .step-item { padding: 7px 16px; border-radius: 999px; background: #cfd8dc; color: #546e7a; }
+  .step-item.cur { background: #4fc3f7; color: #123; font-weight: 700; }
+  .step-item.done { background: #b2dfdb; color: #00695c; }
+  .step-arrow { color: #90a4ae; font-weight: 700; }
+  .wpanel {
+    max-width: 1000px; margin: 12px auto; background: #fff; border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 20px 22px 24px;
+  }
+  .wchart-title { font-size: 16.5px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 10px; }
+  .wchart-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; font-size: 13.5px; color: #444; margin-bottom: 12px; }
+  .wchart-legend .wl-item b { font-size: 16px; margin-right: 3px; }
+  .big-chart { max-width: 940px; margin: 0 auto; }
+  .big-chart svg { width: 100%; height: auto; }
+  #wcounts { max-width: 720px; margin: 8px auto 0; }
+  .wnav { display: flex; justify-content: space-between; max-width: 1000px; margin: 16px auto 26px; padding: 0 2px; }
+  .wnav button { font-size: 17px; padding: 13px 38px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit; }
+  .wback-btn { background: #b0bec5; color: #fff; }
+  .wnext-btn { background: #4fc3f7; color: #123; font-weight: 700; }
+  .confirm-panel { text-align: center; }
+  .confirm-title { font-size: 17px; font-weight: 700; color: #37474f; margin-bottom: 8px; }
+  .confirm-panel p { font-size: 13.5px; color: #666; line-height: 1.7; margin: 0 0 16px; }
+  .big-print {
+    border: none; border-radius: 999px; padding: 15px 52px; font-size: 18px; cursor: pointer;
+    background: #4fc3f7; color: #123; font-weight: 700; font-family: inherit;
+  }
+  table.grid td.auto-part { color: #20507e; font-weight: 600; }
+
   /* ===== 画面編集時のみハイライト ===== */
   @media screen {
     .opt:hover, .extent:hover, .chk-row:hover, .caries-cell:hover, .step-row:hover { background: #f2f8fb; }
@@ -323,6 +364,7 @@
     body { background: #fff; }
     .toolbar { display: none !important; }
     .qpanel { display: none !important; }
+    .screen-ui { display: none !important; }
     .page { margin: 0; box-shadow: none; }
     .doc { display: none !important; }
     .doc.active { display: block !important; }
@@ -334,11 +376,7 @@
 <body>
 
 <div class="toolbar">
-  <div class="tabs">
-    <button class="tab" data-act="tab" data-doc="seimitsu">精密検査</button>
-    <button class="tab" data-act="tab" data-doc="keikaku">治療計画</button>
-    <button class="tab" data-act="tab" data-doc="after">アフター</button>
-  </div>
+  <div style="font-weight:700;font-size:15px">検査結果シート作成</div>
   <label>患者名 <input type="text" id="tb-patient" data-bind="patient" placeholder="山田 太郎" style="width:130px"></label>
   <label>検査日 <input type="date" id="tb-date" data-bind="date"></label>
   <div class="spacer"></div>
@@ -347,9 +385,51 @@
   <div class="hint">歯・診断・グレードなどはクリックで切り替わります。入力内容はこのブラウザに自動保存されます（外部送信はされません）。</div>
 </div>
 
-<div class="qpanel" id="qpanel">
-  <div class="qp-head"><span class="qp-title">質問に答えて作成</span><span class="qp-progress" id="qp-progress"></span></div>
-  <div class="qp-grid" id="qp-body"></div>
+<div class="screen-ui">
+  <!-- 文書選択 -->
+  <div class="docselect" id="docselect">
+    <div class="ds-title">どの資料を作りますか？</div>
+    <div class="docsel-btns">
+      <button class="docsel-btn" data-act="docsel" data-doc="seimitsu">精密検査<small>検査結果のシート</small></button>
+      <button class="docsel-btn" data-act="docsel" data-doc="keikaku">治療計画<small>検査結果と治療の計画</small></button>
+      <button class="docsel-btn" data-act="docsel" data-doc="after">アフター<small>今回の治療のまとめ</small></button>
+    </div>
+  </div>
+
+  <!-- ウィザード -->
+  <div id="wizard" style="display:none">
+    <div class="wizard-top"><button class="reselect-btn" data-act="wreselect">← 文書の選択に戻る</button></div>
+    <div class="stepbar" id="stepbar"></div>
+
+    <div id="wstep-q">
+      <div class="qpanel" id="qpanel">
+        <div class="qp-head"><span class="qp-title">質問に答えて作成</span><span class="qp-progress" id="qp-progress"></span></div>
+        <div class="qp-grid" id="qp-body"></div>
+      </div>
+    </div>
+
+    <div id="wstep-chart" style="display:none">
+      <div class="wpanel">
+        <div class="wchart-title" id="wchart-title"></div>
+        <div class="wchart-legend" id="wchart-legend"></div>
+        <div class="chart-wrap big-chart" id="wchart"></div>
+        <div id="wcounts"></div>
+      </div>
+    </div>
+
+    <div id="wstep-confirm" style="display:none">
+      <div class="wpanel confirm-panel">
+        <div class="confirm-title">シートのプレビュー</div>
+        <p>下にシート全体が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています。</p>
+        <button class="big-print" data-act="print">印刷する</button>
+      </div>
+    </div>
+
+    <div class="wnav">
+      <button class="wback-btn" id="wback" data-act="wback">戻る</button>
+      <button class="wnext-btn" id="wnext" data-act="wnext">次へ</button>
+    </div>
+  </div>
 </div>
 
 <!-- ================= 精密検査 ================= -->
@@ -821,6 +901,15 @@ function cariesHTML() {
 function tableHTML(rows, name) {
   var h = '<table class="grid"><tr><th style="width:20%">部位</th><th style="width:27%">現在の状態</th><th>治療内容</th><th style="width:17%">おおよその回数</th></tr>';
   rows.forEach(function (r, i) {
+    if (r.auto) {
+      /* 歯式図から自動生成された行：部位・現在の状態は自動入力（表示のみ） */
+      h += '<tr>' +
+        '<td class="auto-part">' + esc(r.part) + '</td>' +
+        '<td>' + esc(r.status) + '</td>' +
+        '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="treat" value="' + esc(r.treat) + '"></td>' +
+        '<td class="num"><input type="text" style="text-align:center" data-tbl="' + name + '" data-row="' + i + '" data-field="count" value="' + esc(r.count) + '"></td></tr>';
+      return;
+    }
     h += '<tr>' +
       '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="part" value="' + esc(r.part) + '"></td>' +
       '<td><input type="text" data-tbl="' + name + '" data-row="' + i + '" data-field="status" value="' + esc(r.status) + '"></td>' +
@@ -910,6 +999,126 @@ function snackHTML() {
   });
   h += '</div>';
   return h;
+}
+
+/* ============ 歯式図→表の自動行 ============ */
+function chartEntries(chartName) {
+  var data = state[chartName], res = [];
+  ['U', 'L'].forEach(function (row) {
+    for (var idx = 0; idx < 16; idx++) {
+      var key = toothKey(row, idx);
+      var v = data[key] || 0;
+      if (v >= 1) res.push({ key: key, val: v });
+    }
+  });
+  return res;
+}
+function partLabel(key) {
+  var quad = { UR: '右上', UL: '左上', LR: '右下', LL: '左下' };
+  return quad[key.substring(0, 2)] + key.substring(2);
+}
+/* 歯式図の記号から表の行を自動生成する。手入力した治療内容・回数は保持し、手追加の行はそのまま残す */
+function syncAutoRows(chartName, tableName) {
+  var entries = chartEntries(chartName);
+  var existing = state[tableName] || [];
+  var byKey = {}, manual = [];
+  existing.forEach(function (r) {
+    if (r.auto) byKey[r.auto] = r; else manual.push(r);
+  });
+  var autoRows = entries.map(function (en) {
+    var prev = byKey[en.key];
+    return {
+      part: partLabel(en.key),
+      status: COUNT_DEFS[en.val - 1].label,
+      treat: prev ? prev.treat : '',
+      count: prev ? prev.count : '',
+      auto: en.key
+    };
+  });
+  state[tableName] = autoRows.concat(manual);
+}
+function refreshTable(tableName) {
+  var el = document.getElementById(tableName);
+  if (el) el.innerHTML = tableHTML(state[tableName], tableName);
+}
+
+/* ============ ウィザード ============ */
+var uiPhase = 'select'; /* 'select' | 'wizard' */
+var uiStepIdx = 0;
+var STEP_LABELS = { q: '質問', chart: '歯式の入力', confirm: '確認' };
+function docSteps(doc) {
+  return doc === 'after' ? ['chart', 'confirm'] : ['q', 'chart', 'confirm'];
+}
+function wizardChartName() {
+  return state.doc === 'seimitsu' ? 'chartS' : state.doc === 'keikaku' ? 'chartK' : 'chartA';
+}
+function symbolLegendHTML() {
+  var h = '';
+  COUNT_DEFS.forEach(function (cd) {
+    h += '<span class="wl-item"><b>' + cd.sym + '</b>' + cd.label + '</span>';
+  });
+  return h;
+}
+function renderWizardChart() {
+  var name = wizardChartName();
+  var mode = name === 'chartA' ? 'color' : 'symbol';
+  document.getElementById('wchart').innerHTML = buildChart(name, mode);
+  var title = document.getElementById('wchart-title');
+  var legend = document.getElementById('wchart-legend');
+  if (state.doc === 'seimitsu') {
+    title.textContent = 'お口の状態を入力してください（歯をタップすると記号が変わります）';
+    legend.innerHTML = symbolLegendHTML();
+  } else if (state.doc === 'keikaku') {
+    title.textContent = '治療が必要な歯をタップして、記号を付けてください';
+    legend.innerHTML = symbolLegendHTML();
+  } else {
+    title.textContent = '治療した歯をタップしてください（タップするたびに色が変わります）';
+    legend.innerHTML = legendHTML();
+  }
+  var wc = document.getElementById('wcounts');
+  if (state.doc === 'seimitsu') { wc.style.display = ''; wc.innerHTML = countsHTML(); }
+  else { wc.style.display = 'none'; wc.innerHTML = ''; }
+}
+function renderWizard() {
+  var sel = document.getElementById('docselect');
+  var wiz = document.getElementById('wizard');
+  if (!sel || !wiz) return;
+  if (uiPhase === 'select') {
+    sel.style.display = ''; wiz.style.display = 'none';
+  } else {
+    sel.style.display = 'none'; wiz.style.display = '';
+  }
+  var steps = docSteps(state.doc);
+  if (uiStepIdx >= steps.length) uiStepIdx = steps.length - 1;
+  if (uiStepIdx < 0) uiStepIdx = 0;
+  var cur = steps[uiStepIdx];
+  var sb = '';
+  steps.forEach(function (s, i) {
+    sb += '<span class="step-item' + (i === uiStepIdx ? ' cur' : (i < uiStepIdx ? ' done' : '')) + '">' + (i + 1) + '. ' + STEP_LABELS[s] + '</span>';
+    if (i < steps.length - 1) sb += '<span class="step-arrow">→</span>';
+  });
+  document.getElementById('stepbar').innerHTML = sb;
+  document.getElementById('wstep-q').style.display = cur === 'q' ? '' : 'none';
+  document.getElementById('wstep-chart').style.display = cur === 'chart' ? '' : 'none';
+  document.getElementById('wstep-confirm').style.display = cur === 'confirm' ? '' : 'none';
+  document.getElementById('wback').style.visibility = uiStepIdx === 0 ? 'hidden' : 'visible';
+  document.getElementById('wnext').style.display = uiStepIdx === steps.length - 1 ? 'none' : '';
+  if (uiPhase !== 'select' && cur === 'chart') renderWizardChart();
+  var showDocs = uiPhase !== 'select' && cur === 'confirm';
+  ['seimitsu', 'keikaku', 'after'].forEach(function (d) {
+    document.getElementById('doc-' + d).style.display = (showDocs && d === state.doc) ? '' : 'none';
+  });
+}
+/* 歯式図の再描画（シート側＋ウィザード側の両方） */
+function refreshChart(chart) {
+  var mode = chart === 'chartA' ? 'color' : 'symbol';
+  document.getElementById(chart).innerHTML = buildChart(chart, mode);
+  if (chart === 'chartS') {
+    document.getElementById('countsS').innerHTML = countsHTML();
+  }
+  if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && wizardChartName() === chart) {
+    renderWizardChart();
+  }
 }
 
 /* ============ 質問パネル ============ */
@@ -1022,16 +1231,13 @@ function renderHeads() {
   });
 }
 function renderTabs() {
-  document.querySelectorAll('.toolbar .tab').forEach(function (t) {
-    t.classList.toggle('active', t.dataset.doc === state.doc);
-  });
-  var qp = document.getElementById('qpanel');
-  if (qp) qp.style.display = state.doc === 'after' ? 'none' : '';
   ['seimitsu', 'keikaku', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).classList.toggle('active', d === state.doc);
   });
 }
 function renderAll() {
+  syncAutoRows('chartS', 'tableS');
+  syncAutoRows('chartK', 'tableK');
   renderTabs();
   renderHeads();
   document.getElementById('perioS').innerHTML = perioHTML(false);
@@ -1053,6 +1259,7 @@ function renderAll() {
   document.getElementById('snackS').innerHTML = snackHTML();
   document.getElementById('snackK').innerHTML = snackHTML();
   renderQuestions();
+  renderWizard();
   var tp = document.getElementById('tb-patient'); if (tp && tp.value !== state.patient) tp.value = state.patient;
   var td = document.getElementById('tb-date'); if (td && td.value !== state.date) td.value = state.date;
 }
@@ -1062,8 +1269,24 @@ document.addEventListener('click', function (e) {
   var el = e.target.closest('[data-act]');
   if (!el) return;
   var act = el.dataset.act;
-  if (act === 'tab') {
-    state.doc = el.dataset.doc; save(); renderAll();
+  if (act === 'docsel') {
+    state.doc = el.dataset.doc;
+    uiPhase = 'wizard'; uiStepIdx = 0;
+    save(); renderAll();
+    window.scrollTo(0, 0);
+  } else if (act === 'wreselect') {
+    uiPhase = 'select'; uiStepIdx = 0;
+    renderWizard();
+    window.scrollTo(0, 0);
+  } else if (act === 'wnext') {
+    var stepsN = docSteps(state.doc);
+    if (uiStepIdx < stepsN.length - 1) uiStepIdx++;
+    renderWizard();
+    window.scrollTo(0, 0);
+  } else if (act === 'wback') {
+    if (uiStepIdx > 0) uiStepIdx--;
+    renderWizard();
+    window.scrollTo(0, 0);
   } else if (act === 'print') {
     var un = state.doc === 'after' ? [] : unansweredItems();
     if (un.length > 0) {
@@ -1137,10 +1360,12 @@ document.addEventListener('click', function (e) {
     var max = chart === 'chartA' ? 6 : 4;
     state[chart][key] = (cur + 1) % (max + 1);
     if (state[chart][key] === 0) delete state[chart][key];
+    if (chart === 'chartS') syncAutoRows('chartS', 'tableS');
+    if (chart === 'chartK') syncAutoRows('chartK', 'tableK');
     save();
-    var mode = chart === 'chartA' ? 'color' : 'symbol';
-    document.getElementById(chart).innerHTML = buildChart(chart, mode);
-    if (chart === 'chartS') document.getElementById('countsS').innerHTML = countsHTML();
+    refreshChart(chart);
+    if (chart === 'chartS') refreshTable('tableS');
+    if (chart === 'chartK') refreshTable('tableK');
   } else if (act === 'caries') {
     var v = Number(el.dataset.val);
     state.caries = state.caries === v ? -1 : v;
