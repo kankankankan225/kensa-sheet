@@ -49,6 +49,8 @@
     page-break-after: always;
   }
   .page:last-child { page-break-after: auto; }
+  /* 表紙は編集画面に出さない（印刷時のみ2ページ目＝裏面に出力） */
+  .page.cover { display: none; }
   .page-head {
     display: flex; justify-content: space-between; align-items: baseline;
     font-size: 10.5px; color: #666; min-height: 14px; margin-bottom: 2mm;
@@ -366,6 +368,7 @@
     .qpanel { display: none !important; }
     .screen-ui { display: none !important; }
     .page { margin: 0; box-shadow: none; }
+    .page.cover { display: block; }
     .doc { display: none !important; }
     .doc.active { display: block !important; }
     .addrow, .month-btns { display: none !important; }
@@ -420,7 +423,7 @@
     <div id="wstep-confirm" style="display:none">
       <div class="wpanel confirm-panel">
         <div class="confirm-title">シートのプレビュー</div>
-        <p>下にシート全体が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています。</p>
+        <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています。<br><span style="font-size:12px;color:#90a4ae">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
         <button class="big-print" data-act="print">印刷する</button>
       </div>
     </div>
@@ -434,14 +437,6 @@
 
 <!-- ================= 精密検査 ================= -->
 <div class="doc" id="doc-seimitsu">
-  <div class="page cover">
-    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
-    <div class="cover-title">
-      <div class="t1">検査結果</div>
-      <div class="t2">（歯科疾患管理）</div>
-    </div>
-    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
-  </div>
   <div class="page">
     <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
     <div class="cols">
@@ -479,18 +474,17 @@
       </div>
     </div>
   </div>
-</div>
-
-<!-- ================= 治療計画 ================= -->
-<div class="doc" id="doc-keikaku">
   <div class="page cover">
-    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
     <div class="cover-title">
-      <div class="t1">検査結果と計画</div>
+      <div class="t1">検査結果</div>
       <div class="t2">（歯科疾患管理）</div>
     </div>
     <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
   </div>
+</div>
+
+<!-- ================= 治療計画 ================= -->
+<div class="doc" id="doc-keikaku">
   <div class="page">
     <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
     <div class="cols">
@@ -525,33 +519,17 @@
       </div>
     </div>
   </div>
+  <div class="page cover">
+    <div class="cover-title">
+      <div class="t1">検査結果と計画</div>
+      <div class="t2">（歯科疾患管理）</div>
+    </div>
+    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
+  </div>
 </div>
 
 <!-- ================= アフター ================= -->
 <div class="doc" id="doc-after">
-  <div class="page cover">
-    <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
-    <div class="cover-title">
-      <div class="t1" style="font-size:25px">今回の治療のまとめ</div>
-    </div>
-    <div class="intro-banner">
-      <div class="ib-head">
-        <div class="ib-title">大切な人にも、健康なお口を。</div>
-        <span class="ib-pill">ご家族・ご友人をご紹介ください</span>
-        <div class="ib-note">いつも当院をご利用いただきありがとうございます。<br>ご家族やご友人で、お口のお悩みや歯科医院探しでお困りの方はいらっしゃいませんか？<br>ぜひ当院をご紹介いただけたら嬉しいです。</div>
-      </div>
-      <div class="ib-box">
-        <div class="ib-left">こんな方が<br>いらっしゃいましたら<br>ぜひご紹介ください</div>
-        <div class="ib-list">
-          <div class="row"><span class="mini-chk">✓</span><span>しばらく歯科医院に通っていない方</span></div>
-          <div class="row"><span class="mini-chk">✓</span><span>むし歯や歯周病が気になる方</span></div>
-          <div class="row"><span class="mini-chk">✓</span><span>定期期的にお口の健康を守りたい方</span></div>
-          <div class="row"><span class="mini-chk">✓</span><span>お子さまの歯並びやお口の成長が気になる方</span></div>
-        </div>
-      </div>
-    </div>
-    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
-  </div>
   <div class="page">
     <div class="page-head"><span class="pname" data-patient-head></span><span data-date-head></span></div>
     <div class="cols">
@@ -601,6 +579,28 @@
         </div>
       </div>
     </div>
+  </div>
+  <div class="page cover">
+    <div class="cover-title">
+      <div class="t1" style="font-size:25px">今回の治療のまとめ</div>
+    </div>
+    <div class="intro-banner">
+      <div class="ib-head">
+        <div class="ib-title">大切な人にも、健康なお口を。</div>
+        <span class="ib-pill">ご家族・ご友人をご紹介ください</span>
+        <div class="ib-note">いつも当院をご利用いただきありがとうございます。<br>ご家族やご友人で、お口のお悩みや歯科医院探しでお困りの方はいらっしゃいませんか？<br>ぜひ当院をご紹介いただけたら嬉しいです。</div>
+      </div>
+      <div class="ib-box">
+        <div class="ib-left">こんな方が<br>いらっしゃいましたら<br>ぜひご紹介ください</div>
+        <div class="ib-list">
+          <div class="row"><span class="mini-chk">✓</span><span>しばらく歯科医院に通っていない方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>むし歯や歯周病が気になる方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>定期期的にお口の健康を守りたい方</span></div>
+          <div class="row"><span class="mini-chk">✓</span><span>お子さまの歯並びやお口の成長が気になる方</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="clinic-logo">ムラオ<span class="blue">歯科</span>クリニック</div>
   </div>
 </div>
 
