@@ -41,11 +41,11 @@
   .toolbar .clear-btn { background: #78909c; color: #fff; }
   .toolbar .hint { width: 100%; font-size: 11px; color: #90a4ae; }
 
-  /* ===== ページ（A4縦） ===== */
+  /* ===== ページ（A4横） ===== */
   .doc { display: none; }
   .doc.active { display: block; }
   .page {
-    width: 210mm; height: 297mm;
+    width: 297mm; height: 210mm;
     background: #fff;
     margin: 14px auto;
     padding: 11mm 12mm 10mm;
@@ -73,7 +73,7 @@
   .sub-label { font-size: 11px; color: #888; margin: 0 0 1.5mm; }
 
   /* ===== 表紙 ===== */
-  .cover-title { text-align: right; margin-top: 26mm; padding-right: 6mm; }
+  .cover-title { text-align: right; margin-top: 16mm; padding-right: 6mm; }
   .cover-title .t1 { font-size: 30px; font-weight: 700; letter-spacing: .08em; color: #222; }
   .cover-title .t2 { font-size: 13px; color: #444; margin-top: 3mm; letter-spacing: .1em; }
   .clinic-logo {
@@ -107,8 +107,8 @@
     font-size: 9px; line-height: 9px; text-align: center; font-weight: 700;
   }
 
-  /* ===== 2カラム ===== */
-  .cols { display: flex; gap: 7mm; }
+  /* ===== 2カラム（中央の二つ折り位置=148.5mmに余白が来るようgapを設定） ===== */
+  .cols { display: flex; gap: 14mm; }
   .col { flex: 1; min-width: 0; }
   .section { margin-bottom: 5mm; }
 
@@ -169,8 +169,8 @@
     font-size: 12px; font-weight: 700; color: #37474f; line-height: 1;
   }
 
-  /* ===== 空白枠 ===== */
-  .blank-box { border: 1px solid #ddd; border-radius: 2mm; background: #fff; }
+  /* ===== 空白エリア（囲みは付けず、完全な空白にする） ===== */
+  .blank-box { background: transparent; }
 
   /* ===== 歯式図 ===== */
   .chart-wrap svg { width: 100%; height: auto; display: block; }
@@ -271,7 +271,7 @@
 
   /* ===== 質問パネル（画面のみ） ===== */
   .qpanel {
-    max-width: 210mm; margin: 14px auto 0; background: #fff; border-radius: 6px;
+    max-width: 297mm; margin: 14px auto 0; background: #fff; border-radius: 6px;
     box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 12px 16px 14px;
   }
   .qp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; flex-wrap: wrap; }
@@ -318,7 +318,7 @@
   }
 
   /* ===== 印刷 ===== */
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: A4 landscape; margin: 0; }
   @media print {
     body { background: #fff; }
     .toolbar { display: none !important; }
@@ -372,7 +372,7 @@
         </div>
         <div class="section">
           <div class="dothead"><span>・・・歯周ポケットの結果・・・</span><span class="fill"></span></div>
-          <div class="blank-box" style="height:58mm"></div>
+          <div class="blank-box" style="height:66mm"></div>
         </div>
         <div class="section">
           <div class="dothead"><span>・・・メンテナンス推奨期間・・・</span><span class="fill"></span></div>
@@ -421,7 +421,7 @@
         </div>
         <div class="section">
           <div class="dothead"><span>・・・歯周ポケットの結果・・・</span><span class="fill"></span></div>
-          <div class="blank-box" style="height:58mm"></div>
+          <div class="blank-box" style="height:60mm"></div>
         </div>
         <div class="section">
           <div class="dothead"><span>・・・歯周病治療計画・・・</span><span class="fill"></span></div>
@@ -494,32 +494,32 @@
         </div>
         <div class="section">
           <div class="dothead"><span>・・・歯周ポケット・・・</span><span class="fill"></span></div>
-          <div class="blank-box" style="height:44mm"></div>
+          <div class="blank-box" style="height:38mm"></div>
         </div>
-      </div>
-    </div>
-    <div class="cols" style="margin-top:2mm">
-      <div class="col">
+        <div style="display:flex;gap:6mm">
+          <div style="flex:1;min-width:0">
+            <div class="section">
+              <div class="dothead"><span>・・・歯周ポケットの比較・・・</span><span class="fill"></span></div>
+              <table class="grid">
+                <tr><th style="width:30%">項目</th><th>初回</th><th>治療後</th></tr>
+                <tr><td>4㎜〜5㎜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
+                <tr><td>6㎜〜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
+                <tr><td>出血率</td><td style="text-align:right">％</td><td style="text-align:right">％</td></tr>
+              </table>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="section">
+              <div class="dothead"><span>・・・リスクチェック・・・</span><span class="fill"></span></div>
+              <div id="riskA"></div>
+            </div>
+          </div>
+        </div>
         <div class="section">
-          <div class="dothead"><span>・・・歯周ポケットの比較・・・</span><span class="fill"></span></div>
-          <table class="grid">
-            <tr><th style="width:30%">項目</th><th>初回</th><th>治療後</th></tr>
-            <tr><td>4㎜〜5㎜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
-            <tr><td>6㎜〜</td><td style="text-align:right">本</td><td style="text-align:right">本</td></tr>
-            <tr><td>出血率</td><td style="text-align:right">％</td><td style="text-align:right">％</td></tr>
-          </table>
+          <div class="dothead"><span>・・・推奨メンテナンス期間・・・</span><span class="fill"></span></div>
+          <div id="maintA"></div>
         </div>
       </div>
-      <div class="col">
-        <div class="section">
-          <div class="dothead"><span>・・・リスクチェック・・・</span><span class="fill"></span></div>
-          <div id="riskA"></div>
-        </div>
-      </div>
-    </div>
-    <div class="section">
-      <div class="dothead"><span>・・・推奨メンテナンス期間・・・</span><span class="fill"></span></div>
-      <div id="maintA"></div>
     </div>
   </div>
 </div>
@@ -1025,6 +1025,8 @@ function renderTabs() {
   document.querySelectorAll('.toolbar .tab').forEach(function (t) {
     t.classList.toggle('active', t.dataset.doc === state.doc);
   });
+  var qp = document.getElementById('qpanel');
+  if (qp) qp.style.display = state.doc === 'after' ? 'none' : '';
   ['seimitsu', 'keikaku', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).classList.toggle('active', d === state.doc);
   });
@@ -1063,7 +1065,7 @@ document.addEventListener('click', function (e) {
   if (act === 'tab') {
     state.doc = el.dataset.doc; save(); renderAll();
   } else if (act === 'print') {
-    var un = unansweredItems();
+    var un = state.doc === 'after' ? [] : unansweredItems();
     if (un.length > 0) {
       var labels = un.map(function (u) { return u.label; });
       if (!window.confirm('未入力の項目があります：' + labels.join('、') + '。このまま印刷しますか？')) return;
