@@ -33,7 +33,7 @@
   }
   .toolbar .print-btn { background: #4fc3f7; color: #123; font-weight: 700; }
   .toolbar .clear-btn { background: #78909c; color: #fff; }
-  .toolbar .hint { width: 100%; font-size: 11px; color: #90a4ae; }
+  .toolbar .hint { width: 100%; font-size: 12px; color: #90a4ae; }
 
   /* ===== シート（A4横・元のPDFをそのまま土台にし、入力値だけを重ねる） ===== */
   .doc { display: none; }
@@ -60,48 +60,48 @@
   .cell-editor {
     position: absolute; z-index: 20; display: none;
     border: 1.6px solid #29b6f6; border-radius: 2px; background: #fff;
-    padding: 0 2px; font-family: inherit; color: #333;
+    padding: 1px 4px; font-family: inherit; color: #333;
   }
   .cell-editor:focus { outline: none; }
   .addrow {
     position: absolute; right: 10px; bottom: 8px; z-index: 15;
-    font-size: 11px; background: #eceff1; border: 1px solid #b0bec5;
-    border-radius: 4px; padding: 3px 12px; cursor: pointer; color: #37474f;
+    font-size: 12px; background: #eceff1; border: 1px solid #b0bec5;
+    border-radius: 4px; padding: 5px 14px; cursor: pointer; color: #37474f;
     font-family: inherit;
   }
 
   /* ===== 質問パネル（画面のみ） ===== */
   .qpanel {
     max-width: 297mm; margin: 14px auto 0; background: #fff; border-radius: 6px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 12px 16px 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 16px 20px 18px;
   }
   .qp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; flex-wrap: wrap; }
   .qp-title { font-weight: 700; font-size: 15px; color: #37474f; }
   .qp-progress { font-size: 13px; font-weight: 700; color: #e65100; background: #fff3e0; border-radius: 999px; padding: 3px 12px; }
   .qp-progress.done { color: #2e7d32; background: #e8f5e9; }
-  .qp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .qp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   @media (max-width: 760px) { .qp-grid { grid-template-columns: 1fr; } }
-  .q { border: 1.5px solid #cfd8dc; border-radius: 6px; padding: 8px 10px; }
+  .q { border: 1.5px solid #cfd8dc; border-radius: 6px; padding: 12px 14px; }
   .q.unanswered { border-color: #ef9a9a; background: #fffafa; }
-  .q-title { font-size: 13px; font-weight: 700; color: #37474f; display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .q-title { font-size: 14.5px; font-weight: 700; color: #37474f; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
   .q-num {
-    background: #4fc3f7; color: #123; width: 19px; height: 19px; border-radius: 50%;
+    background: #4fc3f7; color: #123; width: 21px; height: 21px; border-radius: 50%;
     font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
   }
   .q.unanswered .q-num { background: #ef5350; color: #fff; }
-  .q-badge { display: none; font-size: 10px; color: #fff; background: #ef5350; border-radius: 999px; padding: 1px 8px; font-weight: 700; }
+  .q-badge { display: none; font-size: 11px; color: #fff; background: #ef5350; border-radius: 999px; padding: 1px 8px; font-weight: 700; }
   .q.unanswered .q-badge { display: inline-block; }
-  .q-opts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .q-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .qbtn {
-    border: 1px solid #90a4ae; background: #fff; border-radius: 999px; padding: 5px 12px;
-    font-size: 12.5px; cursor: pointer; color: #37474f; font-family: inherit;
+    border: 1px solid #90a4ae; background: #fff; border-radius: 999px; padding: 7px 14px;
+    font-size: 14px; cursor: pointer; color: #37474f; font-family: inherit;
   }
   .qbtn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; color: #123; }
   .q input[type="text"] {
-    width: 52px; border: 1px solid #b0bec5; border-radius: 4px; padding: 5px 6px;
-    font-size: 13px; text-align: center; font-family: inherit;
+    width: 58px; border: 1px solid #b0bec5; border-radius: 4px; padding: 6px 8px;
+    font-size: 14px; text-align: center; font-family: inherit;
   }
-  .q-note { font-size: 12px; color: #666; }
+  .q-note { font-size: 12.5px; color: #666; }
 
   /* ===== ウィザード（画面のみ） ===== */
   .docselect {
@@ -130,12 +130,13 @@
   .wpanel {
     max-width: 1000px; margin: 12px auto; background: #fff; border-radius: 12px;
     box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 20px 22px 24px;
+    overflow: hidden; min-width: 0; box-sizing: border-box;
   }
   .wchart-title { font-size: 16.5px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 10px; }
-  .wchart-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; font-size: 13.5px; color: #444; margin-bottom: 12px; align-items: center; }
+  .wchart-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; font-size: 14px; color: #444; margin-bottom: 12px; align-items: center; }
   .wchart-legend .wl-item b { font-size: 16px; margin-right: 3px; }
   .mode-btn {
-    border: 1.5px solid #90a4ae; background: #fff; border-radius: 999px; padding: 7px 16px;
+    border: 1.5px solid #90a4ae; background: #fff; border-radius: 999px; padding: 8px 18px;
     font-size: 13.5px; cursor: pointer; color: #37474f; font-family: inherit;
   }
   .mode-btn.sel { background: #37474f; border-color: #37474f; color: #fff; font-weight: 700; }
@@ -158,9 +159,9 @@
     box-shadow: 0 6px 22px rgba(0,0,0,.28); padding: 8px;
     display: flex; flex-wrap: wrap; gap: 6px; max-width: 302px;
   }
-  .tooth-palette .tp-title { width: 100%; font-size: 12px; color: #546e7a; font-weight: 700; margin-bottom: 2px; }
+  .tooth-palette .tp-title { width: 100%; font-size: 13px; color: #546e7a; font-weight: 700; margin-bottom: 2px; }
   .tp-btn {
-    border: 1px solid #90a4ae; background: #fff; border-radius: 8px; padding: 8px 13px;
+    border: 1px solid #90a4ae; background: #fff; border-radius: 8px; padding: 9px 15px;
     font-size: 14px; cursor: pointer; font-family: inherit; color: #263238;
   }
   .tp-btn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; }
@@ -249,7 +250,7 @@
     <div id="wstep-confirm" style="display:none">
       <div class="wpanel confirm-panel">
         <div class="confirm-title">シートのプレビュー</div>
-        <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています（表のセルをタップすると文字を直せます）。<br><span style="font-size:12px;color:#90a4ae">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
+        <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています（表のセルをタップすると文字を直せます）。<br><span style="font-size:12.5px;color:#78909c">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
         <button class="big-print" data-act="printpdf">PDFを開く</button>
         <div style="margin-top:10px"><button class="sub-print" data-act="print">通常印刷（ブラウザ）</button></div>
       </div>
@@ -347,9 +348,9 @@ var SNACKS = [
 var PERIO_STEPS = [
   'ブラッシング指導',
   '歯ぐきの上の歯石やプラークの除去',
-  '歯茎の下の歯石やプラークの除去と治療効果の確認'
+  '歯ぐきの下の歯石やプラークの除去'
 ];
-var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '不適', '注'];
+var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '不適', '脱離', '動揺', '注'];
 var ORDER = [8, 7, 6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8];
 function toothKey(row, idx) {
   var side = idx < 8 ? 'R' : 'L';
@@ -447,26 +448,33 @@ function esc(s) {
 }
 
 /* ============ 座標マップ（元のPDF上の位置・pt。ページは842×595） ============ */
-/* 歯式図：元のPDFの歯番号の中心位置そのもの */
+/* 歯式図のセル境界（bU/bL）は、土台画像に印刷された枠の線（縦線）の位置を実測したもの。
+   タップ判定はセル単位、記号・ラベルはセル中央に置く。
+   上段と下段でセル幅が異なる（特に治療計画の下段）ため、段ごとに別々に持つ。
+   枠の横線は top/mid/bot（実測）。記号・C値はいずれも歯根側（上顎=歯の上、下顎=歯の下）に置く */
 var CHART_S = {
-  x0: 462.2, x1: 783.2,
-  up: [473.6, 492.7, 515.5, 537.0, 555.1, 574.1, 593.9, 613.7, 634.3, 654.1, 673.3, 691.3, 709.3, 731.0, 752.7, 772.5],
-  lo: [476.8, 501.5, 527.2, 549.7, 568.6, 585.7, 601.1, 616.0, 631.1, 645.4, 661.0, 677.7, 695.5, 718.2, 743.9, 769.5],
-  symUpY: 95.0, symLoY: 110.1, carUpY: 33.5, carLoY: 184.5,
-  tapUp: [28, 107.7], tapLo: [107.8, 187],
+  bU: [464.6, 481.9, 502.8, 527.7, 545.7, 564.0, 583.9, 603.6, 623.2, 644.6, 663.1, 683.0, 699.1, 719.0, 742.5, 762.4, 782.1],
+  bL: [464.9, 488.4, 514.1, 540.0, 559.2, 577.4, 593.5, 608.1, 623.2, 638.1, 652.3, 669.3, 685.6, 704.8, 731.0, 756.2, 782.1],
+  top: 36.7, mid: 107.3, bot: 180.9,
+  symUpY: 40.5, carUpY: 49.8, symLoY: 168.5, carLoY: 178.8,
   countX: { 1: 487.5, 2: 575.6, 3: 663.8, 4: 751.9 }, countBase: 251
 };
 var CHART_K = {
-  x0: 455.9, x1: 777.2,
-  c: [465.6, 485.0, 508.0, 529.7, 548.1, 567.0, 587.2, 607.1, 628.0, 647.7, 667.1, 685.3, 703.5, 725.4, 747.3, 767.3],
-  valUpY: 108.7, valLoY: 123.3, tapUp: [52, 115.3], tapLo: [115.3, 180]
+  bU: [456.8, 474.0, 495.2, 520.3, 538.6, 556.8, 577.0, 597.1, 616.8, 638.4, 657.4, 677.0, 693.6, 713.3, 737.3, 757.2, 777.3],
+  bL: [456.8, 480.8, 506.9, 532.8, 552.3, 571.0, 587.1, 601.7, 616.8, 632.2, 646.3, 663.4, 680.2, 699.6, 726.0, 751.2, 777.6],
+  top: 46.8, mid: 117.9, bot: 192.5,
+  valUpY: 55.5, valLoY: 183.5
 };
+/* アフターの歯式図には枠線がないため、歯のイラスト自体の中心位置（実測）からセル境界を決める */
 var CHART_A = {
-  x0: 475.2, x1: 796.2,
-  up: [486.6, 505.7, 528.5, 550.0, 568.1, 587.1, 606.9, 627.7, 647.3, 667.1, 686.3, 704.3, 722.3, 744.0, 765.7, 785.5],
-  lo: [489.8, 514.5, 540.2, 562.7, 581.6, 598.7, 614.1, 629.0, 644.1, 658.4, 674.0, 690.7, 708.5, 731.2, 756.9, 782.5],
-  circUpY: 76, circLoY: 124, tapUp: [38, 99.4], tapLo: [99.4, 166]
+  bU: [477.4, 496.5, 517.3, 539.2, 559.3, 577.9, 596.4, 615.6, 636.0, 656.2, 675.2, 693.6, 712.2, 732.2, 754.0, 774.7, 793.5],
+  bL: [478.7, 502.6, 527.5, 552.2, 572.8, 590.2, 606.7, 622.5, 637.2, 651.3, 666.4, 682.6, 699.9, 719.8, 743.8, 768.9, 793.2],
+  top: 36, mid: 100.2, bot: 168,
+  cU: [486.9, 506.0, 528.5, 549.9, 568.6, 587.1, 605.7, 625.5, 646.4, 666.0, 684.3, 702.8, 721.6, 742.7, 765.3, 784.1],
+  cL: [490.6, 514.5, 540.5, 563.9, 581.6, 598.7, 614.6, 630.3, 644.1, 658.5, 674.3, 690.9, 708.8, 730.8, 756.7, 781.0],
+  circUpY: 76, circLoY: 124
 };
+function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
 /* 歯周病ブロック：ページごとに微妙に異なる元のレイアウトに合わせた位置。
    診断・グレードは、元の印字（大きな書き込み枠＋選択肢）を土台色で覆い、
    重ね描画で均等な配置に描き直す（下の perioOverlay 参照）。
@@ -477,8 +485,14 @@ var PERIO_GEO = {
     gradePatch: [238, 58.5, 182, 77.5], gradeCols: [279, 329, 379], gradeCy: 92,
     extC: { limited: [44.2, 177.4], generalized: [146.4, 178.5] },
     extHit: { limited: [28, 161, 108, 33], generalized: [131, 161, 140, 33] },
-    tobacco: [317, 157.5], hba1c: [334.6, 177.7],
-    tch: { icon: [260, 193], label: [272, 197.2], hit: [246, 181, 180, 26], patch: null },
+    rows: {
+      iconCX: 259,
+      tobacco: { labelX: 277, base: 158.4, valBase: 158.2, parenX: 299, line: [306.9, 338.9, 159.0], valCX: 322.9, closeX: 340.5, suffixX: 348 },
+      diabetes: { labelX: 270, base: 178.8, valBase: 178.6, parenX: 297.5, line: [324.5, 349.9, 179.4], valCX: 337.2, closeX: 351.5 },
+      tch: { labelX: 272, base: 199.3, iconCY: 196.0, valX: 356, hit: [250, 187, 190, 24], patch: null },
+      patchTobacco: [249, 144.5, 123, 17],
+      patchDiabetes: [249, 165.5, 109, 16.5]
+    },
     sampleCheck: true
   },
   keikaku: {
@@ -486,8 +500,14 @@ var PERIO_GEO = {
     gradePatch: [281, 58.5, 139, 65.5], gradeCols: [304, 350, 396], gradeCy: 88,
     extC: { limited: [46.2, 183.7], generalized: [148.5, 184.9] },
     extHit: { limited: [30, 167, 108, 33], generalized: [133, 167, 140, 33] },
-    tobacco: [354, 140], hba1c: [378, 165.5],
-    tch: { icon: [301, 179], label: [320, 183.9], hit: [290, 166, 162, 27], patch: [288, 165, 122, 30] },
+    rows: {
+      iconCX: 301.5,
+      tobacco: { labelX: 318, base: 141.5, valBase: 141.3, parenX: 341.5, line: [348.1, 380.0, 142.2], valCX: 364.1, closeX: 381.5, suffixX: 389 },
+      diabetes: { labelX: 316, base: 166.4, valBase: 166.2, parenX: 343, line: [370.9, 396.3, 167.0], valCX: 383.6, closeX: 397.8 },
+      tch: { labelX: 318, base: 187.2, iconCY: 183.9, valX: 402, hit: [292, 176, 150, 20], patch: [290, 173, 100, 22.5] },
+      patchTobacco: [290, 127, 122, 18],
+      patchDiabetes: [290, 153, 114, 17.5]
+    },
     sampleCheck: false
   }
 };
@@ -544,12 +564,6 @@ function symbolShape(val, cx, cy) {
   if (val === 4) return '<g stroke="#444" stroke-width="1.1"><line x1="' + (cx - 2.25) + '" y1="' + (cy - 2.65) + '" x2="' + (cx + 2.25) + '" y2="' + (cy + 2.65) + '"/><line x1="' + (cx + 2.25) + '" y1="' + (cy - 2.65) + '" x2="' + (cx - 2.25) + '" y2="' + (cy + 2.65) + '"/></g>';
   return '';
 }
-function cellBounds(centers, x0, x1) {
-  var b = [x0];
-  for (var i = 0; i < 15; i++) b.push((centers[i] + centers[i + 1]) / 2);
-  b.push(x1);
-  return b;
-}
 function fmtDate(v) {
   if (!v) return '';
   var parts = v.split('-');
@@ -559,15 +573,30 @@ function fmtDate(v) {
 function nameOverlay() {
   var h = '';
   if (state.patient) {
-    h += '<text x="30" y="15" font-size="9.5" fill="#555" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
+    h += '<text x="30" y="15" font-size="10.5" fill="#444" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
   }
   if (state.date) {
-    h += sTxt(815, 15, '検査日：' + fmtDate(state.date), { size: 9, fill: '#555', anchor: 'end' });
+    h += sTxt(815, 15, '検査日：' + fmtDate(state.date), { size: 9.5, fill: '#444', anchor: 'end' });
   }
   return h;
 }
 
 /* 歯のアイコン（喫煙・糖尿病のアイコンと同じ slate 色の線画調） */
+/* 喫煙・糖尿病・食いしばりの3行を同じ書式で描き直すためのアイコン（元の印字の絵柄に合わせた線画調） */
+function cigIcon(cx, base) {
+  var x = cx - 8.75, y = base - 4.6;
+  return '<g pointer-events="none">' +
+    '<path d="M' + (x + 2.2) + ' ' + (y - 1.4) + ' C ' + (x + 0.8) + ' ' + (y - 3.6) + ' ' + (x + 3.8) + ' ' + (y - 4.8) + ' ' + (x + 2.4) + ' ' + (y - 7.0) + '" fill="none" stroke="#8fa6bd" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<path d="M' + (x + 5.8) + ' ' + (y - 1.4) + ' C ' + (x + 4.4) + ' ' + (y - 3.6) + ' ' + (x + 7.4) + ' ' + (y - 4.8) + ' ' + (x + 6.0) + ' ' + (y - 7.0) + '" fill="none" stroke="#8fa6bd" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<rect x="' + x + '" y="' + y + '" width="17.5" height="4.6" rx="0.8" fill="#fff" stroke="#7d90a5" stroke-width="1"/>' +
+    '<line x1="' + (x + 3.4) + '" y1="' + y + '" x2="' + (x + 3.4) + '" y2="' + (y + 4.6) + '" stroke="#7d90a5" stroke-width="1"/>' +
+    '<path d="M' + (x + 11.8) + ' ' + y + ' h4.9 a0.8 0.8 0 0 1 0.8 0.8 v3 a0.8 0.8 0 0 1 -0.8 0.8 h-4.9 Z" fill="#8fa6bd"/></g>';
+}
+function dropIcon(cx, cy) {
+  return '<g transform="translate(' + cx + ' ' + cy + ')" pointer-events="none">' +
+    '<path d="M0 -6.2 C 2.6 -2.2 5.2 0.6 5.2 3.0 A 5.2 5.4 0 1 1 -5.2 3.0 C -5.2 0.6 -2.6 -2.2 0 -6.2 Z" fill="#8fa6bd"/>' +
+    '<path d="M1.8 -1.6 C 3.1 0.3 3.9 1.6 3.9 2.9 A 3.3 3.5 0 1 1 -0.6 3.3 C 0.1 1.4 0.9 0.1 1.8 -1.6 Z" fill="#fff" opacity="0.9"/></g>';
+}
 function toothIcon(cx, cy) {
   return '<g transform="translate(' + cx + ' ' + cy + ') scale(0.62)" pointer-events="none">' +
     '<path d="M-6.5 -4 C-6.5 -8 -3 -9.5 0 -9.5 C3 -9.5 6.5 -8 6.5 -4 C6.5 -1 5 1.5 4.4 4.5 C4 7 3.4 9.5 2.2 9.5 C1 9.5 0.9 4.5 0 4.5 C-0.9 4.5 -1 9.5 -2.2 9.5 C-3.4 9.5 -4 7 -4.4 4.5 C-5 1.5 -6.5 -1 -6.5 -4 Z" fill="#eef2f6" stroke="#7d90a5" stroke-width="1.6"/></g>';
@@ -617,41 +646,54 @@ function perioOverlay(doc) {
     var r = G.extHit[v];
     h += sHit(r[0], r[1], r[2], r[3], 'extent', ' data-val="' + v + '"');
   });
-  /* タバコ・糖尿病：シート内の他の文字と同じ書体・大きさで下線の上に値を置く */
+  /* 喫煙・糖尿病・歯ぎしり食いしばりの3行は、元の印字を土台色で消し、
+     アイコン・ラベル・値の書き方・フォントを完全に統一して描き直す。
+     位置と下線は元の印字の実測値。入力連動（本数・HbA1c・食いしばり）は従来どおり */
+  var R = G.rows;
+  h += sRect(R.patchTobacco[0], R.patchTobacco[1], R.patchTobacco[2], R.patchTobacco[3], { fill: '#fefffe' });
+  h += sRect(R.patchDiabetes[0], R.patchDiabetes[1], R.patchDiabetes[2], R.patchDiabetes[3], { fill: '#fefffe' });
+  if (R.tch.patch) h += sRect(R.tch.patch[0], R.tch.patch[1], R.tch.patch[2], R.tch.patch[3], { fill: '#fefffe' });
+  var rt = R.tobacco;
+  h += cigIcon(R.iconCX, rt.base);
+  h += sTxt(rt.labelX, rt.base, '喫煙', { size: 9, weight: 600, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(rt.parenX, rt.base, '（', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += '<line x1="' + rt.line[0] + '" y1="' + rt.line[2] + '" x2="' + rt.line[1] + '" y2="' + rt.line[2] + '" stroke="#9a9a9a" stroke-width="0.7"/>';
   if (p.smokeStatus === 'yes' && String(p.smoking).trim() !== '') {
-    h += sTxt(G.tobacco[0], G.tobacco[1], p.smoking, { size: 10.5, fill: '#333' });
+    h += sTxt(rt.valCX, rt.valBase, p.smoking, { size: 9.5, weight: 600, fill: '#333' });
   }
+  h += sTxt(rt.closeX, rt.base, '）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += '<text x="' + rt.suffixX + '" y="' + rt.base + '" font-size="9" fill="#333" font-family="' + FONT + '" textLength="18" lengthAdjust="spacingAndGlyphs">本/1日</text>';
+  var rd = R.diabetes;
+  h += dropIcon(R.iconCX, rd.base - 4.8);
+  h += sTxt(rd.labelX, rd.base, '糖尿病', { size: 9, weight: 600, fill: '#333', anchor: 'start', pe: false });
+  h += '<text x="' + rd.parenX + '" y="' + rd.base + '" font-size="9" fill="#333" font-family="' + FONT + '" textLength="25" lengthAdjust="spacingAndGlyphs">（HbA1c</text>';
+  h += '<line x1="' + rd.line[0] + '" y1="' + rd.line[2] + '" x2="' + rd.line[1] + '" y2="' + rd.line[2] + '" stroke="#9a9a9a" stroke-width="0.7"/>';
   if (p.diabStatus === 'yes' && String(p.hba1c).trim() !== '') {
-    h += sTxt(G.hba1c[0], G.hba1c[1], p.hba1c, { size: 10.5, fill: '#333' });
+    h += sTxt(rd.valCX, rd.valBase, p.hba1c, { size: 9.5, weight: 600, fill: '#333' });
   }
-  /* 食いしばり・歯ぎしり：喫煙・糖尿病と同じ書式（アイコン＋ラベル＋（値））で描く。
-     治療計画は元の印字（チェック枠＋ラベル）を覆って描き直し、精密検査は糖尿病の下の余白に新設 */
-  var T = G.tch;
-  if (T) {
-    if (T.patch) h += sRect(T.patch[0], T.patch[1], T.patch[2], T.patch[3], { fill: '#fefffe' });
-    h += toothIcon(T.icon[0], T.icon[1]);
-    h += sTxt(T.label[0], T.label[1], '食いしばり・歯ぎしり', { size: 9, weight: 600, fill: '#333', anchor: 'start', pe: false });
-    var tchVal = p.biteAns === 'yes' ? '（あり）' : p.biteAns === 'no' ? '（なし）' : '（　　）';
-    h += sTxt(T.label[0] + 93, T.label[1], tchVal, { size: 9, fill: '#333', anchor: 'start', pe: false });
-    h += sHit(T.hit[0], T.hit[1], T.hit[2], T.hit[3], 'bite', '');
-  }
+  h += sTxt(rd.closeX, rd.base, '）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  var rc = R.tch;
+  h += toothIcon(R.iconCX, rc.iconCY);
+  h += '<text x="' + rc.labelX + '" y="' + rc.base + '" font-size="9" font-weight="600" fill="#333" font-family="' + FONT + '" textLength="80" lengthAdjust="spacingAndGlyphs">食いしばり・歯ぎしり</text>';
+  var tchVal = p.biteAns === 'yes' ? '（あり）' : p.biteAns === 'no' ? '（なし）' : '（　　）';
+  h += sTxt(rc.valX, rc.base, tchVal, { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += sHit(rc.hit[0], rc.hit[1], rc.hit[2], rc.hit[3], 'bite', '');
   return h;
 }
 
 /* ============ 歯式図の重ね描き ============ */
 function chartOverlayS() {
   var G = CHART_S, h = '';
-  var bU = cellBounds(G.up, G.x0, G.x1), bL = cellBounds(G.lo, G.x0, G.x1);
   var i, key, cx;
   for (i = 0; i < 16; i++) {
-    key = toothKey('U', i); cx = G.up[i];
-    h += sHit(bU[i], G.tapUp[0], bU[i + 1] - bU[i], G.tapUp[1] - G.tapUp[0], 'tooth', ' data-chart="chartS" data-key="' + key + '"');
+    key = toothKey('U', i); cx = cellCenter(G.bU, i);
+    h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symUpY) + '</g>';
     if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carUpY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
   }
   for (i = 0; i < 16; i++) {
-    key = toothKey('L', i); cx = G.lo[i];
-    h += sHit(bL[i], G.tapLo[0], bL[i + 1] - bL[i], G.tapLo[1] - G.tapLo[0], 'tooth', ' data-chart="chartS" data-key="' + key + '"');
+    key = toothKey('L', i); cx = cellCenter(G.bL, i);
+    h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symLoY) + '</g>';
     if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carLoY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
   }
@@ -667,27 +709,23 @@ function countsOverlay() {
   }
   var h = '';
   COUNT_DEFS.forEach(function (cd) {
-    if (counts[cd.v] > 0) {
-      h += sTxt(CHART_S.countX[cd.v], CHART_S.countBase, counts[cd.v], { size: 22, weight: 700, fill: '#37474f' });
-    }
+    h += sTxt(CHART_S.countX[cd.v], CHART_S.countBase, counts[cd.v], { size: 22, weight: 700, fill: '#37474f' });
   });
   return h;
 }
 function chartOverlayK() {
   var G = CHART_K, h = '';
-  var b = cellBounds(G.c, G.x0, G.x1);
   for (var i = 0; i < 16; i++) {
-    var ku = toothKey('U', i), kl = toothKey('L', i), cx = G.c[i];
-    h += sHit(b[i], G.tapUp[0], b[i + 1] - b[i], G.tapUp[1] - G.tapUp[0], 'tooth', ' data-chart="chartK" data-key="' + ku + '"');
-    if (state.chartK[ku]) h += sTxt(cx, G.valUpY, state.chartK[ku], { size: 5.5, weight: 600, fill: '#37474f', pe: false });
-    h += sHit(b[i], G.tapLo[0], b[i + 1] - b[i], G.tapLo[1] - G.tapLo[0], 'tooth', ' data-chart="chartK" data-key="' + kl + '"');
-    if (state.chartK[kl]) h += sTxt(cx, G.valLoY, state.chartK[kl], { size: 5.5, weight: 600, fill: '#37474f', pe: false });
+    var ku = toothKey('U', i), kl = toothKey('L', i);
+    h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartK" data-key="' + ku + '"');
+    if (state.chartK[ku]) h += sTxt(cellCenter(G.bU, i), G.valUpY, state.chartK[ku], { size: 5.5, weight: 600, fill: '#37474f', pe: false });
+    h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartK" data-key="' + kl + '"');
+    if (state.chartK[kl]) h += sTxt(cellCenter(G.bL, i), G.valLoY, state.chartK[kl], { size: 5.5, weight: 600, fill: '#37474f', pe: false });
   }
   return h;
 }
 function chartOverlayA() {
   var G = CHART_A, h = '';
-  var bU = cellBounds(G.up, G.x0, G.x1), bL = cellBounds(G.lo, G.x0, G.x1);
   function mark(key, cx, cy) {
     var v = state.chartA[key];
     if (!v) return '';
@@ -698,10 +736,10 @@ function chartOverlayA() {
   }
   for (var i = 0; i < 16; i++) {
     var ku = toothKey('U', i), kl = toothKey('L', i);
-    h += sHit(bU[i], G.tapUp[0], bU[i + 1] - bU[i], G.tapUp[1] - G.tapUp[0], 'tooth', ' data-chart="chartA" data-key="' + ku + '"');
-    h += mark(ku, G.up[i], G.circUpY);
-    h += sHit(bL[i], G.tapLo[0], bL[i + 1] - bL[i], G.tapLo[1] - G.tapLo[0], 'tooth', ' data-chart="chartA" data-key="' + kl + '"');
-    h += mark(kl, G.lo[i], G.circLoY);
+    h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartA" data-key="' + ku + '"');
+    h += mark(ku, G.cU[i], G.circUpY);
+    h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartA" data-key="' + kl + '"');
+    h += mark(kl, G.cL[i], G.circLoY);
   }
   return h;
 }
@@ -724,10 +762,11 @@ function snackOverlay(doc) {
   var found = null;
   SNACKS.forEach(function (s) { if (s.v === state.snack) found = s; });
   if (!found) return '';
-  /* むし歯セクション（C0〜C4イラストと説明文）の下・表の見出しの上の余白に、
-     セクション左端（表の左端）に揃えて置く。位置は土台画像の実測 */
-  var pos = doc === 'seimitsu' ? [430.5, 472.5] : [426.5, 384];
-  return sTxt(pos[0], pos[1], '間食：' + found.label, { size: 8.5, fill: '#555', anchor: 'start' });
+  /* 点線の見出し（下端）と表の上端の罫線の間の帯の中央に、表の左端に揃えて置く。
+     以前は罫線の真上に重なって詰まって見えたため、帯の中央へ移し、少し大きく・濃くした。
+     帯の実測：精密検査は見出し下端461〜罫線471.75、治療計画は見出し下端371〜罫線385 */
+  var pos = doc === 'seimitsu' ? [430.5, 470.0] : [426.5, 381.5];
+  return sTxt(pos[0], pos[1], '間食：' + found.label, { size: 9.5, weight: 600, fill: '#444', anchor: 'start' });
 }
 
 /* ============ 歯周病治療計画ブロック ============ */
@@ -746,28 +785,26 @@ function planAnswered() {
 }
 /* 治療計画シート：元のPDFに印刷済みのブロックへ値と✓を重ねる */
 function planOverlayKeikaku() {
+  /* 治療計画では歯周病治療が「治療なし」になることはないため、
+     精密検査で「治療なし」が選ばれていてもここでは無視する */
   var pp = state.perioPlan, t = planTotals(), h = '';
-  if (!pp.none && t.total !== '') {
+  /* 工程3の名称は元の印字（「歯茎の下の歯石やプラークの除去と治療効果の確認」）を
+     土台色で消し、新しい名称「歯ぐきの下の歯石やプラークの除去」で描き直す。
+     位置・大きさは元の印字の実測（x=91開始、ベースライン518.8、他の工程名と同じ書式） */
+  h += sRect(88, 508, 212, 13, { fill: '#fefffe' });
+  h += sTxt(91, 518.8, '歯ぐきの下の歯石やプラークの除去', { size: 9.5, fill: '#333', anchor: 'start' });
+  if (t.total !== '') {
     h += sTxt(108, 443.5, t.total, { size: 11, weight: 700, fill: '#333' });
   }
   var centers = [[56.8, 462.1], [56.8, 488.4], [56.8, 514.7]];
   /* ブラッシング指導は常にあるものとして常にチェック表示にする */
   var ons = [true, t.hasUp && t.up >= 1, t.hasLo && t.lo >= 1];
-  if (pp.none) ons = [true, false, false];
   for (var i = 0; i < 3; i++) {
     if (ons[i]) h += sCheck(centers[i][0], centers[i][1], 15);
   }
-  if (!pp.none) {
-    if (String(pp.upper).trim() !== '') h += sTxt(239, 492.7, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
-    if (String(pp.lower).trim() !== '') h += sTxt(302, 519.0, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
-  }
+  if (String(pp.upper).trim() !== '') h += sTxt(239, 492.7, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  if (String(pp.lower).trim() !== '') h += sTxt(302, 519.0, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
   h += sHit(40, 450, 330, 24, 'periostep', ' data-idx="0"');
-  if (pp.none) {
-    h += sRect(47.7, 532.5, 17, 17, { rx: 2.5, fill: '#fff', stroke: '#8a8a8a', sw: 1 });
-    h += sCheck(56.2, 541.2, 13);
-    h += sTxt(90.3, 545.9, '治療なし', { size: 9, fill: '#333', anchor: 'start' });
-    h += sHit(40, 530, 200, 26, 'plannone', '');
-  }
   return h;
 }
 /* 精密検査シート：質問⑦で回数が入ったときだけ、左下に治療計画と同じデザインのブロックを出す。
@@ -775,14 +812,14 @@ function planOverlayKeikaku() {
 function planOverlaySeimitsu() {
   var pp = state.perioPlan, t = planTotals(), h = '';
   h += sRect(13, 412, 404, 176, { fill: '#fefffe' });
-  h += sTxt(28.6, 429.1, '・・・歯周病治療計画', { size: 8, fill: '#777', anchor: 'start' });
+  h += sTxt(28.6, 429.1, '・・・歯周病治療計画', { size: 9, fill: '#666', anchor: 'start' });
   h += '<line x1="112" y1="426.3" x2="402" y2="426.3" stroke="#c9c9c9" stroke-width="1.8" stroke-dasharray="0.1 4.5" stroke-linecap="round"/>';
   h += sTxt(30.3, 454.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start' });
   if (t.total !== '') {
     h += sTxt(110, 455.2, t.total, { size: 10, weight: 700, fill: '#333' });
     h += sTxt(124, 454.3, '回', { size: 10, fill: '#333', anchor: 'start' });
   }
-  h += sTxt(148, 454.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8, fill: '#666', anchor: 'start' });
+  h += sTxt(148, 454.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start' });
   var rowsY = [465.0, 491.3, 517.6];
   var baseY = [477.7, 504.0, 530.3];
   /* ブラッシング指導は常にあるものとして常にチェック表示にする */
@@ -957,7 +994,7 @@ function openCellEditor(hitEl) {
   ed.style.top = (y / 595 * 100) + '%';
   ed.style.width = (w / 842 * 100) + '%';
   ed.style.height = (rowH / 595 * 100) + '%';
-  ed.style.fontSize = Math.max(10, sheet.clientWidth * 8.5 / 842) + 'px';
+  ed.style.fontSize = Math.max(12, sheet.clientWidth * 9.5 / 842) + 'px';
   ed.value = rowObj[field] || '';
   editing = { doc: doc, tbl: tbl, field: field, akey: akey, midx: midx };
   ed.focus();
@@ -997,7 +1034,10 @@ function unansweredItems() {
   /* biteAns='unanswered'（未回答を明示選択）は意図的な回答なので警告対象にしない */
   if (!p.biteAns) list.push({ id: 'bite', label: 'TCH' });
   var pp = state.perioPlan;
-  if (!(pp.none || (String(pp.upper).trim() !== '' && String(pp.lower).trim() !== ''))) list.push({ id: 'counts', label: '歯周病治療の回数（縁上・縁下）' });
+  var countsOk = (state.doc !== 'keikaku' && pp.none) || (String(pp.upper).trim() !== '' && String(pp.lower).trim() !== '');
+  if (!countsOk) list.push({ id: 'counts', label: '歯周病治療の回数（縁上・縁下）' });
+  /* snack='unanswered'（「未」を明示選択）は意図的な回答なので警告対象にしない。
+     シートにも間食表示は出ない（snackOverlay は SNACKS に無い値では何も描かない） */
   if (!state.snack) list.push({ id: 'snack', label: '間食' });
   return list;
 }
@@ -1070,17 +1110,18 @@ function renderQuestions() {
   h += '<div class="' + cls('bite') + '" id="q-bite"><div class="q-title"><span class="q-num">6</span>TCHは？' + badge + '</div><div class="q-opts">' +
     qBtn('biteans', 'yes', 'あり', p.biteAns === 'yes') +
     qBtn('biteans', 'no', 'なし', p.biteAns === 'no') +
-    qBtn('biteans', 'unanswered', '未回答', p.biteAns === 'unanswered') + '</div></div>';
+    qBtn('biteans', 'unanswered', '未', p.biteAns === 'unanswered') + '</div></div>';
   /* 7. 歯周病治療の回数（「治療なし」と回数入力は排他） */
   var pp = state.perioPlan;
   h += '<div class="' + cls('counts') + '" id="q-counts"><div class="q-title"><span class="q-num">7</span>歯周病治療の回数は？' + badge + '</div><div class="q-opts">' +
     '<span class="q-note">縁上（歯ぐきの上） <input type="text" inputmode="numeric" id="qp-upper" data-bind="pupper" value="' + esc(pp.upper) + '"> 回</span>' +
     '<span class="q-note">縁下（歯茎の下） <input type="text" inputmode="numeric" id="qp-lower" data-bind="plower" value="' + esc(pp.lower) + '"> 回</span>' +
-    qBtn('plannone', '', '治療なし', !!pp.none) +
+    (state.doc === 'seimitsu' ? qBtn('plannone', '', '治療なし', !!pp.none) : '') +
     '</div></div>';
   /* 8. 間食 */
   h += '<div class="' + cls('snack') + '" id="q-snack"><div class="q-title"><span class="q-num">8</span>間食は？' + badge + '</div><div class="q-opts">';
   SNACKS.forEach(function (s) { h += qBtn('snack', s.v, s.label, state.snack === s.v); });
+  h += qBtn('snack', 'unanswered', '未', state.snack === 'unanswered');
   h += '</div></div>';
   body.innerHTML = h;
   renderProgress();
@@ -1142,7 +1183,7 @@ function paletteHTML() {
   h += '</div>';
   return h;
 }
-var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 46 392 144', after: '380 30 432 142' };
+var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', after: '380 28 432 148' };
 function renderWizardChart() {
   var doc = state.doc;
   var inner = '<image href="' + IMG[doc + '1'] + '" x="0" y="0" width="842" height="595"/>';
@@ -1161,7 +1202,7 @@ function renderWizardChart() {
       legend.innerHTML = modeBtns + symbolLegendHTML();
     } else {
       title.textContent = 'むし歯の状態を入力してください（歯をタップして C分類を選んでください）';
-      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の外側に赤字で出ます）</span>';
+      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字で出ます）</span>';
     }
   } else if (doc === 'keikaku') {
     title.textContent = '歯をタップして、状態を選んでください';
