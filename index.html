@@ -187,8 +187,10 @@
     .screen-ui { display: none !important; }
     .doc { display: none !important; }
     .doc.active { display: block !important; }
-    .sheet { margin: 0; box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
-    .sheet.cover { display: block; }
+    html, body { height: auto; }
+    /* シートはA4横1枚に必ず収める。210mmちょうどだと端末によって次ページへはみ出すため一回り小さくする */
+    .sheet { margin: 0; box-shadow: none; width: 296mm; height: 209.5mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
+    .sheet.cover { display: block; page-break-after: auto; break-after: auto; }
     .addrow, .cell-editor, #tooth-palette { display: none !important; }
     .ov .hit { fill: transparent !important; }
   }
@@ -364,8 +366,10 @@ function defaultState() {
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {},
     caries: -1,
-    tableS: emptyTable(),
-    tableK: emptyTable(),
+    tableS: [],
+    tableK: [],
+    memoS: {},
+    memoK: {},
     maintS: 0,
     riskS: [false, false, false, false, false, false, false, false],
     perioPlan: { times: '', steps: [false, false, false], upper: '', lower: '', none: false },
@@ -385,6 +389,26 @@ try {
     state = d0;
   }
 } catch (e) { /* 保存データが壊れている場合は初期状態で開始 */ }
+function migrateTable(tblName, memoName) {
+  var memo = state[memoName];
+  var manual = [];
+  (state[tblName] || []).forEach(function (r) {
+    if (!r) return;
+    if (r.auto) {
+      var a = String(r.auto), kind = '', key = a;
+      if (a.indexOf('S:') === 0) { kind = 'S'; key = a.slice(2); }
+      else if (a.indexOf('C:') === 0) { kind = 'C'; key = a.slice(2); }
+      else kind = (tblName === 'tableS') ? 'S' : 'K';
+      var m = memo[key] || (memo[key] = { status: '', treat: '', count: '' });
+      if (kind === 'C' && !m.status && r.status) m.status = r.status;
+      if (!m.treat && r.treat) m.treat = r.treat;
+      if (!m.count && r.count) m.count = r.count;
+    } else if (r.part || r.status || r.treat || r.count) {
+      manual.push({ part: r.part || '', status: r.status || '', treat: r.treat || '', count: r.count || '' });
+    }
+  });
+  state[tblName] = manual;
+}
 (function normalizeState() {
   var d = defaultState();
   var k;
@@ -396,10 +420,12 @@ try {
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
   if (!state.perio.smokeStatus && state.perio.smoking) state.perio.smokeStatus = 'yes';
   if (!state.perio.diabStatus && state.perio.hba1c) state.perio.diabStatus = 'yes';
-  /* 旧形式の自動行（auto=歯キー）は記号由来として扱う */
-  (state.tableS || []).forEach(function (r) {
-    if (r.auto && String(r.auto).indexOf(':') < 0) r.auto = 'S:' + r.auto;
-  });
+  if (state.memoS === undefined || typeof state.memoS !== 'object') state.memoS = {};
+  if (state.memoK === undefined || typeof state.memoK !== 'object') state.memoK = {};
+  /* 旧形式の自動行はメモ（歯ごとの手入力保持）へ移し、表本体からは取り除く。
+     同じ歯の自動行が複数残っていても、最初に見つけた手入力値を優先して1つにまとめる */
+  migrateTable('tableS', 'memoS');
+  migrateTable('tableK', 'memoK');
 })();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -435,22 +461,24 @@ var CHART_A = {
 var PERIO_GEO = {
   seimitsu: {
     diagBox: [32.5, 110.2], gradeBox: [268.1, 97.4],
-    gradeRows: { A: [298, 68, 104, 25], B: [298, 93, 104, 23], C: [298, 116, 104, 24] },
-    extC: { limited: [44.2, 177.5], generalized: [146.5, 178.7] },
+    gradeRows: { A: [298, 71, 104, 22], B: [298, 93, 104, 23], C: [298, 116, 104, 24] },
+    extC: { limited: [44.2, 177.4], generalized: [146.4, 178.5] },
     extHit: { limited: [28, 161, 108, 33], generalized: [131, 161, 140, 33] },
-    tobacco: [317, 157.5], hba1c: [334.6, 177.7], tch: null, sampleCheck: true
+    tobacco: [317, 157.5], hba1c: [334.6, 177.7], tch: null, sampleCheck: true,
+    boxPatch: { diag: [7.9, 85.6, 49.0, 49.0], grade: [243.3, 72.7, 49.2, 49.0] }
   },
   keikaku: {
     diagBox: [32.5, 110.2], gradeBox: [311.1, 89.3],
-    gradeRows: { A: [338, 54, 76, 25], B: [338, 79, 76, 23], C: [338, 102, 76, 25] },
+    gradeRows: { A: [338, 60, 76, 19], B: [338, 79, 76, 23], C: [338, 102, 76, 25] },
     extC: { limited: [46.2, 183.7], generalized: [148.5, 184.9] },
     extHit: { limited: [30, 167, 108, 33], generalized: [133, 167, 140, 33] },
-    tobacco: [354, 140], hba1c: [378, 165.5], tch: [303.8, 184.7], sampleCheck: false
+    tobacco: [354, 140], hba1c: [378, 165.5], tch: [303.8, 184.7], sampleCheck: false,
+    boxPatch: { diag: [7.9, 85.6, 49.0, 49.0], grade: [286.2, 64.5, 49.1, 49.3] }
   }
 };
 var DIAG_HITS = {
-  H: [58, 70, 82, 29], G: [58, 99, 82, 29],
-  I: [138, 70, 100, 29], II: [138, 99, 100, 26], III: [138, 125, 100, 26], IV: [138, 151, 100, 28]
+  H: [58, 64, 82, 24], G: [58, 88, 82, 24],
+  I: [138, 64, 100, 24], II: [138, 88, 100, 24], III: [138, 112, 100, 24], IV: [138, 136, 100, 24]
 };
 var TABLE_GEO = {
   tableS: { doc: 'seimitsu', xs: [430.2, 507.0, 608.9, 746.2, 810.5], headBot: 490.5, bot: 578.5, minRows: 3 },
@@ -481,6 +509,10 @@ function sRect(x, y, w, h, o) {
 }
 function sHit(x, y, w, h, act, attrs) {
   return '<rect class="hit" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" data-act="' + act + '"' + (attrs || '') + '/>';
+}
+/* 選んだ項目そのものを丸で囲む（手書きで囲んだような見た目にする） */
+function sEllipse(cx, cy, rx, ry) {
+  return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="#37474f" stroke-width="1.4"/>';
 }
 function sCheck(cx, cy, size, color) {
   return '<text x="' + cx + '" y="' + cy + '" font-size="' + size + '" font-weight="700" fill="' + (color || '#37474f') + '" text-anchor="middle" dominant-baseline="central" font-family="' + FONT + '">✓</text>';
@@ -520,19 +552,23 @@ function nameOverlay() {
 /* ============ 歯周病ブロックの重ね描き ============ */
 function perioOverlay(doc) {
   var G = PERIO_GEO[doc], p = state.perio, h = '';
-  /* 精密検査の元PDFには見本の✓が広汎型に印刷されているため、白で消してチェック枠を引き直す */
-  if (G.sampleCheck) {
-    h += sRect(135, 162.5, 30, 25.5, { fill: '#fff' });
-    h += sRect(138.1, 170.3, 16.9, 16.9, { rx: 3, fill: '#fff', stroke: '#929292', sw: 1.1 });
+  /* 元のPDFにある「結果を書き込む大きな枠」は使わないため、土台色（実測 #fefffe）で消す。
+     選択の表示は、選んだ項目そのものを丸で囲む形にする。未選択のときは何も出ない */
+  if (G.boxPatch) {
+    h += sRect(G.boxPatch.diag[0], G.boxPatch.diag[1], G.boxPatch.diag[2], G.boxPatch.diag[3], { fill: '#fefffe' });
+    h += sRect(G.boxPatch.grade[0], G.boxPatch.grade[1], G.boxPatch.grade[2], G.boxPatch.grade[3], { fill: '#fefffe' });
   }
-  /* 診断：選択中の行を囲み、大きな枠に文字を入れる */
+  /* 精密検査の元PDFには見本の✓が広汎型に印刷されているため、土台色で消し、
+     チェック枠だけを元の位置（実測 x137.5〜155.3, y169.6〜187.4）・元の色で引き直す */
+  if (G.sampleCheck) {
+    h += sRect(136.5, 164.0, 27.3, 24.5, { fill: '#fefffe' });
+    h += sRect(137.5, 169.6, 17.8, 17.8, { rx: 2.5, fill: '#fefffe', stroke: '#919191', sw: 1.1 });
+  }
+  /* 診断：選んだ項目を丸で囲む */
   DIAGS.forEach(function (dg) {
     var r = DIAG_HITS[dg.sym];
-    if (p.diag === dg.sym) {
-      h += sRect(r[0] - 4, r[1] - 2, r[2] + 8, r[3] + 3, { rx: 5, fill: 'rgba(31,58,147,0.07)', stroke: 'rgba(31,58,147,0.45)', sw: 0.9 });
-    }
+    if (p.diag === dg.sym) h += sEllipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] / 2, r[3] / 2 - 0.5);
   });
-  if (p.diag) h += sTxt(G.diagBox[0], G.diagBox[1], p.diag, { size: 24, weight: 700, fill: '#1e3a6e', base: 'central' });
   DIAGS.forEach(function (dg) {
     var r = DIAG_HITS[dg.sym];
     h += sHit(r[0], r[1], r[2], r[3], 'diag', ' data-val="' + dg.sym + '"');
@@ -542,11 +578,8 @@ function perioOverlay(doc) {
   if (!gradeNA) {
     GRADES.forEach(function (g) {
       var r = G.gradeRows[g.sym];
-      if (p.grade === g.sym) {
-        h += sRect(r[0] - 4, r[1] - 2, r[2] + 8, r[3] + 3, { rx: 5, fill: 'rgba(31,58,147,0.07)', stroke: 'rgba(31,58,147,0.45)', sw: 0.9 });
-      }
+      if (p.grade === g.sym) h += sEllipse(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] / 2, r[3] / 2 - 0.5);
     });
-    if (p.grade) h += sTxt(G.gradeBox[0], G.gradeBox[1], p.grade, { size: 24, weight: 700, fill: '#1e3a6e', base: 'central' });
     GRADES.forEach(function (g) {
       var r = G.gradeRows[g.sym];
       h += sHit(r[0], r[1], r[2], r[3], 'grade', ' data-val="' + g.sym + '"');
@@ -702,15 +735,15 @@ function planOverlayKeikaku() {
   }
   return h;
 }
-/* 精密検査シート：質問⑦に答えたときだけ、左下に治療計画と同じデザインのブロックを出す。
-   元の医院の記入例（精検P処）でも左下はこのブロックに置き換わっており、リスク欄は出ない */
+/* 精密検査シート：質問⑦で回数が入ったときだけ、左下に治療計画と同じデザインのブロックを出す。
+   「治療なし」・未回答のときは元のPDFどおりメンテナンス＋リスクチェックのままにする */
 function planOverlaySeimitsu() {
   var pp = state.perioPlan, t = planTotals(), h = '';
-  h += sRect(13, 412, 404, 176, { fill: '#fff' });
+  h += sRect(13, 412, 404, 176, { fill: '#fefffe' });
   h += sTxt(28.6, 429.1, '・・・歯周病治療計画', { size: 8, fill: '#777', anchor: 'start' });
   h += '<line x1="112" y1="426.3" x2="402" y2="426.3" stroke="#c9c9c9" stroke-width="1.8" stroke-dasharray="0.1 4.5" stroke-linecap="round"/>';
   h += sTxt(30.3, 454.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start' });
-  if (!pp.none && t.total !== '') {
+  if (t.total !== '') {
     h += sTxt(110, 455.2, t.total, { size: 10, weight: 700, fill: '#333' });
     h += sTxt(124, 454.3, '回', { size: 10, fill: '#333', anchor: 'start' });
   }
@@ -718,32 +751,27 @@ function planOverlaySeimitsu() {
   var rowsY = [465.0, 491.3, 517.6];
   var baseY = [477.7, 504.0, 530.3];
   var ons = [pp.steps[0], t.hasUp && t.up >= 1, t.hasLo && t.lo >= 1];
-  if (pp.none) ons = [pp.steps[0], false, false];
   for (var i = 0; i < 3; i++) {
-    h += sRect(46.7, rowsY[i], 17, 17, { rx: 2.5, fill: '#fff', stroke: '#8a8a8a', sw: 1 });
+    h += sRect(46.7, rowsY[i], 17, 17, { rx: 2.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 1 });
     if (ons[i]) h += sCheck(55.2, rowsY[i] + 8.5, 14);
     h += sTxt(89.3, baseY[i], PERIO_STEPS[i], { size: 9, fill: '#333', anchor: 'start' });
   }
-  if (!pp.none) {
-    if (String(pp.upper).trim() !== '') h += sTxt(238, 504.0, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
-    if (String(pp.lower).trim() !== '') h += sTxt(301, 530.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
-  }
-  h += sRect(46.7, 543.9, 17, 17, { rx: 2.5, fill: '#fff', stroke: '#8a8a8a', sw: 1 });
-  if (pp.none) h += sCheck(55.2, 552.4, 14);
-  h += sTxt(89.3, 556.6, '治療なし', { size: 9, fill: '#333', anchor: 'start' });
+  if (String(pp.upper).trim() !== '') h += sTxt(238, 504.0, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start' });
+  if (String(pp.lower).trim() !== '') h += sTxt(301, 530.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start' });
   h += sHit(40, 460, 330, 24, 'periostep', ' data-idx="0"');
-  h += sHit(40, 539, 200, 26, 'plannone', '');
   return h;
 }
 
 /* ============ 表の重ね描き ============ */
 function tableOverlay(tblName) {
-  var G = TABLE_GEO[tblName], rows = state[tblName];
+  var G = TABLE_GEO[tblName], rows = buildRows(tblName);
   var n = Math.max(G.minRows, rows.length);
   var bodyH = G.bot - G.headBot, rowH = bodyH / n;
+  /* 行が増えても文字が重ならないよう、行の高さに合わせて文字サイズを落とす */
+  var fontSize = Math.max(5.5, Math.min(8.5, rowH * 0.62));
   var x0 = G.xs[0], x4 = G.xs[4];
   var h = '';
-  h += sRect(x0 - 0.7, G.headBot + 0.4, (x4 - x0) + 1.4, bodyH - 0.2, { fill: '#fff' });
+  h += sRect(x0 - 0.7, G.headBot + 0.4, (x4 - x0) + 1.4, bodyH - 0.2, { fill: '#fefffe' });
   var grid = '';
   G.xs.forEach(function (x) {
     grid += '<line x1="' + x + '" y1="' + G.headBot + '" x2="' + x + '" y2="' + G.bot + '" stroke="#d5d5d5" stroke-width="0.7"/>';
@@ -755,23 +783,24 @@ function tableOverlay(tblName) {
   h += grid;
   var fields = ['part', 'status', 'treat', 'count'];
   rows.forEach(function (r, ri) {
-    var top = G.headBot + rowH * ri, base = top + rowH / 2 + 3;
+    var top = G.headBot + rowH * ri, base = top + rowH / 2 + fontSize * 0.36;
     fields.forEach(function (f, ci) {
       var cx0 = G.xs[ci], cw = G.xs[ci + 1] - cx0;
       var val = r[f] || '';
-      var isAuto = !!r.auto;
-      var editable = !isAuto || f === 'treat' || f === 'count' || (f === 'status' && String(r.auto).indexOf('C:') === 0);
+      var isAuto = !!r.akey;
+      var editable = !isAuto || f === 'treat' || f === 'count' || (f === 'status' && r.kind === 'C');
       if (val !== '') {
         if (f === 'count') {
-          h += sTxt(cx0 + cw / 2, base, val, { size: 8.5, fill: '#333' });
+          h += sTxt(cx0 + cw / 2, base, val, { size: fontSize, fill: '#333' });
         } else if (f === 'part' && isAuto) {
-          h += sTxt(cx0 + 4, base, val, { size: 8.5, weight: 600, fill: '#20507e', anchor: 'start' });
+          h += sTxt(cx0 + 4, base, val, { size: fontSize, weight: 600, fill: '#20507e', anchor: 'start' });
         } else {
-          h += sTxt(cx0 + 4, base, val, { size: 8.5, fill: '#333', anchor: 'start' });
+          h += sTxt(cx0 + 4, base, val, { size: fontSize, fill: '#333', anchor: 'start' });
         }
       }
       if (editable) {
-        h += sHit(cx0 + 0.5, top + 0.5, cw - 1, rowH - 1, 'cell', ' data-doc="' + G.doc + '" data-tbl="' + tblName + '" data-row="' + ri + '" data-field="' + f + '"');
+        var idAttrs = isAuto ? ' data-akey="' + r.akey + '" data-kind="' + r.kind + '"' : ' data-midx="' + r.midx + '"';
+        h += sHit(cx0 + 0.5, top + 0.5, cw - 1, rowH - 1, 'cell', ' data-doc="' + G.doc + '" data-tbl="' + tblName + '"' + idAttrs + ' data-field="' + f + '"');
       }
     });
   });
@@ -793,7 +822,8 @@ function renderSheet(doc) {
     h += countsOverlay();
     h += snackOverlay('seimitsu');
     h += tableOverlay('tableS');
-    h += planAnswered() ? planOverlaySeimitsu() : riskOverlay('riskS');
+    var pt = planTotals();
+    h += (pt.hasUp || pt.hasLo) ? planOverlaySeimitsu() : riskOverlay('riskS');
   } else if (doc === 'keikaku') {
     h += perioOverlay('keikaku');
     h += chartOverlayK();
@@ -824,53 +854,39 @@ function chartEntries(chartName) {
   });
   return res;
 }
-/* 精密検査：○□△×の行（部位＋状態が自動）と、C分類の行（部位だけ自動・状態は手入力）を分けて作る */
-function syncAutoRowsS() {
-  var existing = state.tableS || [];
-  var byKey = {}, manual = [];
-  existing.forEach(function (r) {
-    if (r.auto) byKey[r.auto] = r; else manual.push(r);
-  });
-  var autoRows = [];
-  ['U', 'L'].forEach(function (row) {
-    for (var idx = 0; idx < 16; idx++) {
-      var key = toothKey(row, idx);
-      var sv = state.chartS[key] || 0;
-      if (sv) {
-        var prevS = byKey['S:' + key];
-        autoRows.push({
-          part: partLabel(key), status: COUNT_DEFS[sv - 1].label,
-          treat: prevS ? prevS.treat : '', count: prevS ? prevS.count : '', auto: 'S:' + key
-        });
+/* ============ 表の表示行（自動行は歯式図の現在の選択から毎回作り直す） ============ */
+/* 自動行を保存データとして溜め込まないので、行の重複は起きない。
+   手入力した「治療内容」「おおよその回数」（C分類のみ「現在の状態」も）は
+   歯をキーにした memo で保持し、歯の選択を外したらそのメモも捨てる。
+   同じ歯に記号とC分類の両方が付いている場合は、記号の行にまとめて1行だけにする */
+function buildRows(tblName) {
+  var memo = state[tblName === 'tableS' ? 'memoS' : 'memoK'];
+  var rows = [];
+  if (tblName === 'tableS') {
+    ['U', 'L'].forEach(function (row) {
+      for (var idx = 0; idx < 16; idx++) {
+        var key = toothKey(row, idx);
+        var sv = state.chartS[key] || 0, cv = state.chartSC[key];
+        if (!sv && !cv) { delete memo[key]; continue; }
+        var m = memo[key] || {};
+        if (sv) {
+          rows.push({ part: partLabel(key), status: COUNT_DEFS[sv - 1].label, treat: m.treat || '', count: m.count || '', akey: key, kind: 'S' });
+        } else {
+          rows.push({ part: partLabel(key), status: m.status || '', treat: m.treat || '', count: m.count || '', akey: key, kind: 'C' });
+        }
       }
-      var cv = state.chartSC[key];
-      if (cv) {
-        var prevC = byKey['C:' + key];
-        autoRows.push({
-          part: partLabel(key), status: prevC ? prevC.status : '',
-          treat: prevC ? prevC.treat : '', count: prevC ? prevC.count : '', auto: 'C:' + key
-        });
-      }
-    }
+    });
+  } else {
+    chartEntries('chartK').forEach(function (en) {
+      var m = memo[en.key] || {};
+      rows.push({ part: partLabel(en.key), status: String(en.val), treat: m.treat || '', count: m.count || '', akey: en.key, kind: 'K' });
+    });
+    for (var k in memo) { if (!state.chartK[k]) delete memo[k]; }
+  }
+  (state[tblName] || []).forEach(function (r, i) {
+    rows.push({ part: r.part || '', status: r.status || '', treat: r.treat || '', count: r.count || '', midx: i });
   });
-  state.tableS = autoRows.concat(manual);
-}
-/* 治療計画：選んだ値（C2／破折など）をそのまま「現在の状態」にする */
-function syncAutoRowsK() {
-  var entries = chartEntries('chartK');
-  var existing = state.tableK || [];
-  var byKey = {}, manual = [];
-  existing.forEach(function (r) {
-    if (r.auto) byKey[r.auto] = r; else manual.push(r);
-  });
-  var autoRows = entries.map(function (en) {
-    var prev = byKey[en.key];
-    return {
-      part: partLabel(en.key), status: String(en.val),
-      treat: prev ? prev.treat : '', count: prev ? prev.count : '', auto: en.key
-    };
-  });
-  state.tableK = autoRows.concat(manual);
+  return rows;
 }
 
 /* ============ 表セルの直接編集（画面のみ） ============ */
@@ -878,22 +894,30 @@ var editing = null;
 function openCellEditor(hitEl) {
   closeCellEditor(true);
   var doc = hitEl.dataset.doc, tbl = hitEl.dataset.tbl;
-  var row = Number(hitEl.dataset.row), field = hitEl.dataset.field;
+  var field = hitEl.dataset.field;
+  var akey = hitEl.dataset.akey || null;
+  var midx = (hitEl.dataset.midx !== undefined && hitEl.dataset.midx !== '') ? Number(hitEl.dataset.midx) : null;
   var sheet = document.getElementById('sheet-' + doc);
   var ed = sheet.querySelector('.cell-editor');
   var G = TABLE_GEO[tbl];
-  var n = Math.max(G.minRows, state[tbl].length);
+  var rows = buildRows(tbl);
+  var rowIdx = -1, rowObj = null;
+  rows.forEach(function (r, i) {
+    if (akey ? (r.akey === akey) : (r.midx === midx)) { rowIdx = i; rowObj = r; }
+  });
+  if (!rowObj) return;
+  var n = Math.max(G.minRows, rows.length);
   var rowH = (G.bot - G.headBot) / n;
   var ci = ['part', 'status', 'treat', 'count'].indexOf(field);
-  var x = G.xs[ci], w = G.xs[ci + 1] - x, y = G.headBot + rowH * row;
+  var x = G.xs[ci], w = G.xs[ci + 1] - x, y = G.headBot + rowH * rowIdx;
   ed.style.display = 'block';
   ed.style.left = (x / 842 * 100) + '%';
   ed.style.top = (y / 595 * 100) + '%';
   ed.style.width = (w / 842 * 100) + '%';
   ed.style.height = (rowH / 595 * 100) + '%';
   ed.style.fontSize = Math.max(10, sheet.clientWidth * 8.5 / 842) + 'px';
-  ed.value = state[tbl][row][field] || '';
-  editing = { doc: doc, tbl: tbl, row: row, field: field };
+  ed.value = rowObj[field] || '';
+  editing = { doc: doc, tbl: tbl, field: field, akey: akey, midx: midx };
   ed.focus();
   try { ed.select(); } catch (e) {}
 }
@@ -903,7 +927,13 @@ function closeCellEditor(commit) {
   var ed = sheet ? sheet.querySelector('.cell-editor') : null;
   if (ed) {
     if (commit !== false) {
-      state[editing.tbl][editing.row][editing.field] = ed.value;
+      if (editing.akey) {
+        var memo = state[editing.tbl === 'tableS' ? 'memoS' : 'memoK'];
+        var m = memo[editing.akey] || (memo[editing.akey] = { status: '', treat: '', count: '' });
+        m[editing.field] = ed.value;
+      } else if (editing.midx !== null && state[editing.tbl][editing.midx]) {
+        state[editing.tbl][editing.midx][editing.field] = ed.value;
+      }
       save();
     }
     ed.style.display = 'none';
@@ -1140,8 +1170,6 @@ function refreshChart(chart) {
 
 /* ============ 描画 ============ */
 function renderAll() {
-  syncAutoRowsS();
-  syncAutoRowsK();
   renderTabs();
   ['seimitsu', 'keikaku', 'after'].forEach(function (d) { renderSheet(d); });
   document.querySelectorAll('img.base[data-base]').forEach(function (img) {
@@ -1252,8 +1280,6 @@ document.addEventListener('click', function (e) {
       var ch = pendingPalette.chart, ky = pendingPalette.key;
       if (nv) state[ch][ky] = nv;
       else delete state[ch][ky];
-      if (ch === 'chartK') syncAutoRowsK();
-      if (ch === 'chartSC') syncAutoRowsS();
       save();
       refreshChart(ch);
     }
@@ -1279,7 +1305,6 @@ document.addEventListener('click', function (e) {
       state[chart][key] = (cur2 + 1) % (max + 1);
       if (state[chart][key] === 0) delete state[chart][key];
     }
-    if (chart === 'chartS') syncAutoRowsS();
     save();
     refreshChart(chart);
   } else if (act === 'risk') {
