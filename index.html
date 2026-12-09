@@ -728,7 +728,8 @@ function toothType(num) {
 function toothPathD(type) {
   switch (type) {
     case 'molar':
-      return 'M8 76 C6 58 6 42 8 30 L11 13 C12 5 17 4 19 11 L21 24 L23.5 11 C24.5 4 29 4 30.5 11 L33 24 L35 11 C37 4 42 5 43 13 L45 30 C46.5 42 46 58 44 76 C37 69 31 69 26 74 C21 69 15 69 8 76 Z';
+      /* 歯の外形中心がセルの中心(x=24)に来るよう、他の歯と中心を揃えてある */
+      return 'M5.75 76 C3.75 58 3.75 42 5.75 30 L8.75 13 C9.75 5 14.75 4 16.75 11 L18.75 24 L21.25 11 C22.25 4 26.75 4 28.25 11 L30.75 24 L32.75 11 C34.75 4 39.75 5 40.75 13 L42.75 30 C44.25 42 43.75 58 41.75 76 C34.75 69 28.75 69 23.75 74 C18.75 69 12.75 69 5.75 76 Z';
     case 'premolar':
       return 'M14 76 C12 54 13 36 16 20 C18 7 22 5 24 13 C26 5 30 7 32 20 C35 36 36 54 34 76 C28 70 20 70 14 76 Z';
     case 'canine':
@@ -742,6 +743,24 @@ var ORDER = [8, 7, 6, 5, 4, 3, 2, 1, 1, 2, 3, 4, 5, 6, 7, 8];
 function toothKey(row, idx) {
   var side = idx < 8 ? 'R' : 'L';
   return row + side + ORDER[idx];
+}
+/* 記号はフォント文字（○□△×）だと端末のフォントで大きさ・位置が変わるため、
+   座標で中心を決めた図形（ベクター）で描く。cx, cy が記号の中心。 */
+function symbolShape(val, cx, cy) {
+  var sw = 'stroke="#444" stroke-width="1.6" fill="none"';
+  if (val === 1) { /* ○ */
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="5.6" ' + sw + '/>';
+  }
+  if (val === 2) { /* □ */
+    return '<rect x="' + (cx - 5.2) + '" y="' + (cy - 5.2) + '" width="10.4" height="10.4" ' + sw + '/>';
+  }
+  if (val === 3) { /* △ */
+    return '<path d="M' + cx + ' ' + (cy - 5.8) + ' L' + (cx + 6.2) + ' ' + (cy + 5) + ' L' + (cx - 6.2) + ' ' + (cy + 5) + ' Z" ' + sw + ' stroke-linejoin="round"/>';
+  }
+  if (val === 4) { /* × */
+    return '<g stroke="#444" stroke-width="1.8"><line x1="' + (cx - 4.8) + '" y1="' + (cy - 4.8) + '" x2="' + (cx + 4.8) + '" y2="' + (cy + 4.8) + '"/><line x1="' + (cx + 4.8) + '" y1="' + (cy - 4.8) + '" x2="' + (cx - 4.8) + '" y2="' + (cy + 4.8) + '"/></g>';
+  }
+  return '';
 }
 function buildChart(chartName, mode) {
   var data = state[chartName];
@@ -792,11 +811,11 @@ function buildChart(chartName, mode) {
     if (isUpper) {
       num = '<text x="' + (x + W / 2) + '" y="' + (numY + 12) + '" font-size="11" fill="#777" text-anchor="middle">' + ORDER[idx] + '</text>';
     }
-    /* 記号 */
+    /* 記号（歯の中心の真下・記号行の中央に図形で描く） */
     var sym = '';
     if (mode === 'symbol' && val >= 1) {
-      var sy = isUpper ? upperSymY + 13 : lowerSymY + 13;
-      sym = '<text x="' + (x + W / 2) + '" y="' + sy + '" font-size="13" fill="#444" text-anchor="middle">' + SYMBOLS[val] + '</text>';
+      var symBandY = isUpper ? upperSymY : lowerSymY;
+      sym = symbolShape(val, x + W / 2, symBandY + symH / 2);
     }
     return g + num + sym;
   }
