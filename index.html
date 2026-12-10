@@ -66,6 +66,11 @@
     padding: 1px 4px; font-family: inherit; color: #333;
   }
   .cell-editor:focus { outline: none; }
+  .row-del-btn {
+    position: absolute; z-index: 60; background: #fff; color: #b71c1c;
+    border: 1.5px solid #ef9a9a; border-radius: 999px; padding: 5px 14px;
+    font-size: 12.5px; font-family: inherit; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  }
   .addrow {
     position: absolute; right: 10px; bottom: 8px; z-index: 15;
     font-size: 12px; background: #eceff1; border: 1px solid #b0bec5;
@@ -202,7 +207,7 @@
     .sheet { margin: 0 auto; box-shadow: none; width: 283mm; height: 200mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
     /* 裏面（表紙）は両面印刷で上下逆に出るため、180°回転させて印刷する */
     .sheet.cover { display: block; page-break-after: auto; break-after: auto; transform: rotate(180deg); }
-    .addrow, .cell-editor, #tooth-palette { display: none !important; }
+    .addrow, .cell-editor, #tooth-palette, .row-del-btn { display: none !important; }
     .ov .hit { fill: transparent !important; }
   }
 </style>
@@ -385,7 +390,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {}, hiddenK: {},
     caries: -1,
     tableS: [],
     tableK: [],
@@ -441,6 +446,7 @@ function migrateTable(tblName, memoName) {
   for (k in d.perioPlan) { if (state.perioPlan[k] === undefined) state.perioPlan[k] = d.perioPlan[k]; }
   if (state.chartSC === undefined || typeof state.chartSC !== 'object') state.chartSC = {};
   if (state.deci === undefined || typeof state.deci !== 'object') state.deci = {};
+  if (state.hiddenK === undefined || typeof state.hiddenK !== 'object') state.hiddenK = {};
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -996,14 +1002,26 @@ function buildRows(tblName) {
       }
     });
   } else {
-    chartEntries('chartK').forEach(function (en) {
+    var entriesK = chartEntries('chartK');
+    var c0list = entriesK.filter(function (en) { return en.val === 'C0'; });
+    entriesK.forEach(function (en) {
+      if (en.val === 'C0') return;
+      if (state.hiddenK && state.hiddenK[en.key]) return;
       var m = memo[en.key] || {};
       /* 「×」を選んだ歯は、表の「現在の状態」に「欠損」と入れる。
          セルをタップして書き換えた場合は、その上書き（statusOv）を優先する */
       var derived = en.val === '×' ? '欠損' : String(en.val);
       rows.push({ part: partLabel(en.key), status: m.statusOv !== undefined ? m.statusOv : derived, treat: m.treat || '', count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
     });
-    for (var k in memo) { if (!state.chartK[k]) delete memo[k]; }
+    /* C0はすべて経過観察のため、該当歯を1行にまとめる（治療内容の初期値は「経過観察」） */
+    if (c0list.length && !(state.hiddenK && state.hiddenK['C0GROUP'])) {
+      var gm = memo['C0GROUP'] || {};
+      rows.push({ part: c0list.map(function (en) { return partLabel(en.key); }).join('、'), status: gm.statusOv !== undefined ? gm.statusOv : 'C0', treat: gm.treat || '経過観察', count: gm.count || '', akey: 'C0GROUP', kind: 'K', rid: 'A:C0GROUP' });
+    }
+    for (var k in memo) {
+      if (k === 'C0GROUP') { if (!c0list.length) delete memo[k]; }
+      else if (!state.chartK[k]) delete memo[k];
+    }
   }
   (state[tblName] || []).forEach(function (r, i) {
     rows.push({ part: r.part || '', status: r.status || '', treat: r.treat || '', count: r.count || '', midx: i, rid: 'M:' + i });
@@ -1020,6 +1038,23 @@ function buildRows(tblName) {
     rows = placed.concat(rest);
   }
   return rows;
+}
+
+/* ============ 表の行削除（治療計画のみ。自動行は隠すだけ＝歯式図はそのまま、
+   その歯の状態を選び直すと行は戻る。手入力行はデータごと削除） ============ */
+function deleteTableRow(tbl, akey, midx) {
+  if (akey) {
+    if (!state.hiddenK) state.hiddenK = {};
+    state.hiddenK[akey] = 1;
+  } else if (midx !== null && state[tbl] && state[tbl][midx]) {
+    state[tbl].splice(midx, 1);
+    var ordName = tbl === 'tableS' ? 'orderS' : 'orderK';
+    var ord = state[ordName] || [];
+    state[ordName] = ord.filter(function (id) { return id !== 'M:' + midx; }).map(function (id) {
+      if (id.indexOf('M:') === 0 && Number(id.slice(2)) > midx) return 'M:' + (Number(id.slice(2)) - 1);
+      return id;
+    });
+  }
 }
 
 /* ============ 表セルの直接編集（画面のみ） ============ */
@@ -1051,6 +1086,21 @@ function openCellEditor(hitEl) {
   ed.style.fontSize = Math.max(12, sheet.clientWidth * 9.5 / 842) + 'px';
   ed.value = rowObj[field] || '';
   editing = { doc: doc, tbl: tbl, field: field, akey: akey, midx: midx };
+  var oldDel = sheet.querySelector('.row-del-btn');
+  if (oldDel) oldDel.remove();
+  if (tbl === 'tableK') {
+    var del = document.createElement('button');
+    del.className = 'row-del-btn';
+    del.type = 'button';
+    del.textContent = 'この行を削除';
+    del.dataset.act = 'rowdel';
+    del.dataset.doc = doc; del.dataset.tbl = tbl;
+    if (akey) del.dataset.akey = akey;
+    if (midx !== null) del.dataset.midx = midx;
+    del.style.left = (G.xs[0] / 842 * 100) + '%';
+    del.style.top = ((y + rowH + 3) / 595 * 100) + '%';
+    sheet.appendChild(del);
+  }
   ed.focus();
   try { ed.select(); } catch (e) {}
 }
@@ -1073,6 +1123,9 @@ function closeCellEditor(commit) {
     }
     ed.style.display = 'none';
   }
+  var sh2 = document.getElementById('sheet-' + editing.doc);
+  var del2 = sh2 ? sh2.querySelector('.row-del-btn') : null;
+  if (del2) del2.remove();
   var d = editing.doc;
   editing = null;
   renderSheet(d);
@@ -1233,6 +1286,7 @@ function openTreatPalette(hitEl, x, y) {
   });
   h += '<button class="tp-btn" data-act="ttreat" data-val="__other">その他（手入力）</button>';
   h += '<button class="tp-btn danger" data-act="ttreat" data-val="">消す</button>';
+  if (tbl === 'tableK') h += '<button class="tp-btn danger" data-act="trowdel">この行を削除</button>';
   pal.innerHTML = h;
   pal.style.display = 'flex';
   var left = Math.min(x + 12, window.innerWidth - 310);
@@ -1658,6 +1712,10 @@ document.addEventListener('click', function (e) {
       var ch = pendingPalette.chart, ky = pendingPalette.key;
       if (nv) state[ch][ky] = nv;
       else delete state[ch][ky];
+      if (ch === 'chartK' && state.hiddenK) {
+        delete state.hiddenK[ky];
+        if (nv === 'C0') delete state.hiddenK['C0GROUP'];
+      }
       save();
       refreshChart(ch);
     }
@@ -1702,6 +1760,23 @@ document.addEventListener('click', function (e) {
     /* ブラッシング指導（idx=0）は常時チェックのため外せない */
     state.perioPlan.steps[si] = si === 0 ? true : !state.perioPlan.steps[si];
     save(); renderPerioSheets();
+  } else if (act === 'trowdel') {
+    if (pendingTreat) {
+      var ptDel = pendingTreat;
+      closeCellEditor(false);
+      deleteTableRow(ptDel.tbl, ptDel.akey, ptDel.midx);
+      save();
+      renderSheet(ptDel.doc);
+    }
+    closeToothPalette();
+  } else if (act === 'rowdel') {
+    var rdoc = el.dataset.doc, rtbl = el.dataset.tbl;
+    var rakey = el.dataset.akey || null;
+    var rmidx = (el.dataset.midx !== undefined && el.dataset.midx !== '') ? Number(el.dataset.midx) : null;
+    closeCellEditor(false);
+    deleteTableRow(rtbl, rakey, rmidx);
+    save();
+    renderSheet(rdoc);
   } else if (act === 'ttreat') {
     if (pendingTreat) {
       var tv = el.dataset.val;
