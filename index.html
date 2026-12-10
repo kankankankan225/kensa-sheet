@@ -780,11 +780,17 @@ function chartOverlayA() {
 }
 
 /* ============ リスクチェックの重ね描き（元のPDFのチェック位置そのまま・各項目1行） ============ */
+/* リスクチェックの「間食・甘いものが多い」（idx=3）は土台画像に印刷されているため、
+   紙色で覆って消し、チェックもタップ判定も出さない（覆い範囲は土台画像の実測） */
+var RISK_COVER = { riskS: [52, 552, 108, 16], riskA: [582, 439, 108, 15] };
 function riskOverlay(listName) {
   var pos = RISK_POS[listName], list = state[listName], h = '';
+  var cov = RISK_COVER[listName];
+  if (cov) h += sRect(cov[0], cov[1], cov[2], cov[3], { fill: '#fefffe', pe: false });
   for (var i = 0; i < 8; i++) {
     var xy = pos[i];
     if (!xy) continue;
+    if (i === 3) continue;
     if (list[i]) h += sCheck(xy[0], xy[1], 11);
     h += sHit(xy[0] - 10, xy[1] - 8.5, listName === 'riskS' ? (i < 4 ? 148 : 128) : (i === 4 || i === 5 || i === 6 ? 118 : 140), 17, 'risk', ' data-list="' + listName + '" data-idx="' + i + '"');
   }
