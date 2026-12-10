@@ -390,7 +390,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {}, hiddenK: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {}, hiddenK: {}, hiddenS: {},
     caries: -1,
     tableS: [],
     tableK: [],
@@ -447,6 +447,7 @@ function migrateTable(tblName, memoName) {
   if (state.chartSC === undefined || typeof state.chartSC !== 'object') state.chartSC = {};
   if (state.deci === undefined || typeof state.deci !== 'object') state.deci = {};
   if (state.hiddenK === undefined || typeof state.hiddenK !== 'object') state.hiddenK = {};
+  if (state.hiddenS === undefined || typeof state.hiddenS !== 'object') state.hiddenS = {};
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -991,16 +992,25 @@ function buildRows(tblName) {
   if (tblName === 'tableS') {
     /* 精密検査の表に自動で行を作るのはC分類を選んだ歯だけ（部位のみ自動。
        状態・治療内容・回数はメモ＝手入力）。○△□×の記号は表に反映しない
-       （本数の自動集計は countsOverlay で従来どおり行う） */
+       （本数の自動集計は countsOverlay で従来どおり行う）。
+       C0の歯は治療計画と同じく1行にまとめる */
+    var c0keysS = [];
     ['U', 'L'].forEach(function (row) {
       for (var idx = 0; idx < 16; idx++) {
         var key = toothKey(row, idx);
         var cv = state.chartSC[key];
         if (!cv) { if (!state.chartS[key]) delete memo[key]; continue; }
+        if (cv === 'C0') { c0keysS.push(key); continue; }
+        if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
         rows.push({ part: partLabel(key), status: m.status || '', treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
       }
     });
+    if (c0keysS.length && !(state.hiddenS && state.hiddenS['C0GROUPS'])) {
+      var gmS = memo['C0GROUPS'] || {};
+      rows.push({ part: c0keysS.map(function (k2) { return partLabel(k2); }).join('、'), status: gmS.status || '', treat: gmS.treat || '', count: gmS.count || '', akey: 'C0GROUPS', kind: 'C', rid: 'A:C0GROUPS' });
+    }
+    if (!c0keysS.length) delete memo['C0GROUPS'];
   } else {
     var entriesK = chartEntries('chartK');
     var c0list = entriesK.filter(function (en) { return en.val === 'C0'; });
@@ -1044,8 +1054,9 @@ function buildRows(tblName) {
    その歯の状態を選び直すと行は戻る。手入力行はデータごと削除） ============ */
 function deleteTableRow(tbl, akey, midx) {
   if (akey) {
-    if (!state.hiddenK) state.hiddenK = {};
-    state.hiddenK[akey] = 1;
+    var hm = tbl === 'tableS' ? 'hiddenS' : 'hiddenK';
+    if (!state[hm]) state[hm] = {};
+    state[hm][akey] = 1;
   } else if (midx !== null && state[tbl] && state[tbl][midx]) {
     state[tbl].splice(midx, 1);
     var ordName = tbl === 'tableS' ? 'orderS' : 'orderK';
@@ -1088,7 +1099,7 @@ function openCellEditor(hitEl) {
   editing = { doc: doc, tbl: tbl, field: field, akey: akey, midx: midx };
   var oldDel = sheet.querySelector('.row-del-btn');
   if (oldDel) oldDel.remove();
-  if (tbl === 'tableK') {
+  if (tbl === 'tableK' || tbl === 'tableS') {
     var del = document.createElement('button');
     del.className = 'row-del-btn';
     del.type = 'button';
@@ -1286,7 +1297,7 @@ function openTreatPalette(hitEl, x, y) {
   });
   h += '<button class="tp-btn" data-act="ttreat" data-val="__other">その他（手入力）</button>';
   h += '<button class="tp-btn danger" data-act="ttreat" data-val="">消す</button>';
-  if (tbl === 'tableK') h += '<button class="tp-btn danger" data-act="trowdel">この行を削除</button>';
+  h += '<button class="tp-btn danger" data-act="trowdel">この行を削除</button>';
   pal.innerHTML = h;
   pal.style.display = 'flex';
   var left = Math.min(x + 12, window.innerWidth - 310);
@@ -1715,6 +1726,10 @@ document.addEventListener('click', function (e) {
       if (ch === 'chartK' && state.hiddenK) {
         delete state.hiddenK[ky];
         if (nv === 'C0') delete state.hiddenK['C0GROUP'];
+      }
+      if (ch === 'chartSC' && state.hiddenS) {
+        delete state.hiddenS[ky];
+        if (nv === 'C0') delete state.hiddenS['C0GROUPS'];
       }
       save();
       refreshChart(ch);
