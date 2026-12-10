@@ -349,11 +349,6 @@ var GRADES = [
   { sym: 'B', label: '中リスク' },
   { sym: 'C', label: '高リスク' }
 ];
-var SNACKS = [
-  { v: 'rare', label: 'あまりしない' },
-  { v: 'regular', label: '規則的' },
-  { v: 'irregular', label: '不規則' }
-];
 var PERIO_STEPS = [
   'ブラッシング指導',
   '歯ぐきの上の歯石やプラークの除去',
@@ -796,19 +791,6 @@ function riskOverlay(listName) {
   return h;
 }
 
-/* ============ 間食の表示（選択した値だけを「間食：○○」と出す） ============ */
-function snackOverlay(doc) {
-  if (!state.snack) return '';
-  var found = null;
-  SNACKS.forEach(function (s) { if (s.v === state.snack) found = s; });
-  if (!found) return '';
-  /* 点線の見出し（下端）と表の上端の罫線の間の帯の中央に、表の左端に揃えて置く。
-     以前は罫線の真上に重なって詰まって見えたため、帯の中央へ移し、少し大きく・濃くした。
-     帯の実測：精密検査は見出し下端461〜罫線471.75、治療計画は見出し下端371〜罫線385 */
-  var pos = doc === 'seimitsu' ? [430.5, 470.0] : [426.5, 381.5];
-  return sTxt(pos[0], pos[1], '間食：' + found.label, { size: 9.5, weight: 600, fill: '#444', anchor: 'start' });
-}
-
 /* ============ 歯周病治療計画ブロック ============ */
 function planTotals() {
   var pp = state.perioPlan;
@@ -940,14 +922,12 @@ function renderSheet(doc) {
     h += perioOverlay('seimitsu');
     h += chartOverlayS();
     h += countsOverlay();
-    h += snackOverlay('seimitsu');
     h += tableOverlay('tableS');
     var pt = planTotals();
     h += (pt.hasUp || pt.hasLo) ? planOverlaySeimitsu() : riskOverlay('riskS');
   } else if (doc === 'keikaku') {
     h += perioOverlay('keikaku');
     h += chartOverlayK();
-    h += snackOverlay('keikaku');
     h += tableOverlay('tableK');
     h += planOverlayKeikaku();
   } else {
@@ -1156,9 +1136,6 @@ function unansweredItems() {
   var pp = state.perioPlan;
   var countsOk = (state.doc !== 'keikaku' && pp.none) || (String(pp.upper).trim() !== '' && String(pp.lower).trim() !== '');
   if (!countsOk) list.push({ id: 'counts', label: '歯周病治療の回数（縁上・縁下）' });
-  /* snack='unanswered'（「未」を明示選択）は意図的な回答なので警告対象にしない。
-     シートにも間食表示は出ない（snackOverlay は SNACKS に無い値では何も描かない） */
-  if (!state.snack) list.push({ id: 'snack', label: '間食' });
   return list;
 }
 function qBtn(act, val, label, sel) {
@@ -1172,7 +1149,7 @@ function renderProgress() {
   else { el.textContent = 'あと' + un.length + '項目で完成'; el.classList.remove('done'); }
   var unMap = {};
   un.forEach(function (u) { unMap[u.id] = true; });
-  ['diag', 'grade', 'extent', 'smoke', 'diab', 'bite', 'counts', 'snack'].forEach(function (id) {
+  ['diag', 'grade', 'extent', 'smoke', 'diab', 'bite', 'counts'].forEach(function (id) {
     var q = document.getElementById('q-' + id);
     if (q) q.classList.toggle('unanswered', !!unMap[id]);
   });
@@ -1238,11 +1215,6 @@ function renderQuestions() {
     '<span class="q-note">縁下（歯茎の下） <input type="text" inputmode="numeric" id="qp-lower" data-bind="plower" value="' + esc(pp.lower) + '"> 回</span>' +
     (state.doc === 'seimitsu' ? qBtn('plannone', '', '治療なし', !!pp.none) : '') +
     '</div></div>';
-  /* 8. 間食 */
-  h += '<div class="' + cls('snack') + '" id="q-snack"><div class="q-title"><span class="q-num">8</span>間食は？' + badge + '</div><div class="q-opts">';
-  SNACKS.forEach(function (s) { h += qBtn('snack', s.v, s.label, state.snack === s.v); });
-  h += qBtn('snack', 'unanswered', '未', state.snack === 'unanswered');
-  h += '</div></div>';
   body.innerHTML = h;
   renderProgress();
 }
@@ -1706,10 +1678,6 @@ document.addEventListener('click', function (e) {
   } else if (act === 'plannone') {
     state.perioPlan.none = !state.perioPlan.none;
     if (state.perioPlan.none) { state.perioPlan.upper = ''; state.perioPlan.lower = ''; }
-    save(); renderPerioSheets(); renderQuestions();
-  } else if (act === 'snack') {
-    var sv = el.dataset.val;
-    state.snack = state.snack === sv ? '' : sv;
     save(); renderPerioSheets(); renderQuestions();
   } else if (act === 'smode') {
     seimitsuMode = el.dataset.val;
