@@ -477,7 +477,7 @@ function esc(s) {
 var CHART_S = {
   bU: [464.6, 481.9, 502.8, 527.7, 545.7, 564.0, 583.9, 603.6, 623.2, 644.6, 663.1, 683.0, 699.1, 719.0, 742.5, 762.4, 782.1],
   bL: [464.9, 488.4, 514.1, 540.0, 559.2, 577.4, 593.5, 608.1, 623.2, 638.1, 652.3, 669.3, 685.6, 704.8, 731.0, 756.2, 782.1],
-  top: 36.7, mid: 107.3, bot: 180.9, numUpY: 100.0, numLoY: 114.5,
+  top: 36.7, mid: 107.3, bot: 180.9, numUpY: 100.0, numLoY: 111.5,
   symUpY: 40.5, carUpY: 49.8, symLoY: 176.5, carLoY: 171.5,
   countX: { 1: 487.5, 2: 575.6, 3: 663.8, 4: 751.9 }, countBase: 251
 };
@@ -507,8 +507,8 @@ function deciMark(G, bounds, row, i, chart) {
   if (state.deci && state.deci[key]) {
     var d = key.slice(-1);
     if (d !== '6') {
-      h += '<rect x="' + (cx - 6.5) + '" y="' + (cy - 5.2) + '" width="13" height="10.4" fill="#fefffe" pointer-events="none"/>';
-      if (DECI_LETTERS[d]) h += sTxt(cx, cy + 0.2, DECI_LETTERS[d], { size: 7.5, fill: '#00897b', base: 'central', pe: false });
+      h += '<rect x="' + (cx - 4) + '" y="' + (cy - 2.4) + '" width="8" height="4.8" fill="#fefffe" pointer-events="none"/>';
+      if (DECI_LETTERS[d]) h += sTxt(cx, cy, DECI_LETTERS[d], { size: 5.5, fill: '#00897b', base: 'central', pe: false });
     }
   }
   h += sHit(bounds[i], cy - 6, bounds[i + 1] - bounds[i], 12, 'deci', ' data-chart="' + chart + '" data-key="' + key + '"');
