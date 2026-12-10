@@ -9,7 +9,7 @@
   html, body { margin: 0; padding: 0; }
   body {
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", "Noto Sans JP", sans-serif;
-    background: #eceff1;
+    background: #eef5fa;
     color: #333;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -75,8 +75,8 @@
 
   /* ===== 質問パネル（画面のみ） ===== */
   .qpanel {
-    max-width: 297mm; margin: 14px auto 0; background: #fff; border-radius: 6px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 16px 20px 18px;
+    max-width: 297mm; margin: 14px auto 0; background: #fff; border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.12); padding: 20px 22px 22px;
   }
   .qp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; flex-wrap: wrap; }
   .qp-title { font-weight: 700; font-size: 15px; color: #37474f; }
@@ -84,9 +84,9 @@
   .qp-progress.done { color: #2e7d32; background: #e8f5e9; }
   .qp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   @media (max-width: 760px) { .qp-grid { grid-template-columns: 1fr; } }
-  .q { border: 1.5px solid #cfd8dc; border-radius: 6px; padding: 12px 14px; }
+  .q { border: 1.5px solid #cfd8dc; border-radius: 12px; padding: 14px 16px; }
   .q.unanswered { border-color: #ef9a9a; background: #fffafa; }
-  .q-title { font-size: 14.5px; font-weight: 700; color: #37474f; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .q-title { font-size: 15.5px; font-weight: 700; color: #37474f; display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
   .q-num {
     background: #4fc3f7; color: #123; width: 21px; height: 21px; border-radius: 50%;
     font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
@@ -96,8 +96,8 @@
   .q.unanswered .q-badge { display: inline-block; }
   .q-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .qbtn {
-    border: 1px solid #90a4ae; background: #fff; border-radius: 999px; padding: 7px 14px;
-    font-size: 14px; cursor: pointer; color: #37474f; font-family: inherit;
+    border: 1px solid #90a4ae; background: #fff; border-radius: 999px; padding: 10px 18px;
+    font-size: 15px; cursor: pointer; color: #37474f; font-family: inherit;
   }
   .qbtn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; color: #123; }
   .q input[type="text"] {
@@ -108,7 +108,7 @@
 
   /* ===== ウィザード（画面のみ） ===== */
   .docselect {
-    max-width: 920px; margin: 30px auto; background: #fff; border-radius: 12px;
+    max-width: 920px; margin: 30px auto; background: #fff; border-radius: 16px;
     box-shadow: 0 2px 12px rgba(0,0,0,.18); padding: 26px 24px 30px;
   }
   .ds-title { font-size: 19px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 20px; }
@@ -126,27 +126,27 @@
     font-family: inherit; padding: 4px 2px; text-decoration: underline;
   }
   .stepbar { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 8px auto 4px; font-size: 15px; flex-wrap: wrap; }
-  .step-item { padding: 7px 16px; border-radius: 999px; background: #cfd8dc; color: #546e7a; }
+  .step-item { padding: 9px 18px; border-radius: 999px; background: #cfd8dc; color: #546e7a; }
   .step-item.cur { background: #4fc3f7; color: #123; font-weight: 700; }
   .step-item.done { background: #b2dfdb; color: #00695c; }
   .step-arrow { color: #90a4ae; font-weight: 700; }
   .wpanel {
-    max-width: 1000px; margin: 12px auto; background: #fff; border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 20px 22px 24px;
+    max-width: 1000px; margin: 12px auto; background: #fff; border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.12); padding: 22px 24px 26px;
     overflow: hidden; min-width: 0; box-sizing: border-box;
   }
-  .wchart-title { font-size: 16.5px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 10px; }
+  .wchart-title { font-size: 18px; font-weight: 700; color: #37474f; text-align: center; margin-bottom: 10px; }
   .wchart-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; font-size: 14px; color: #444; margin-bottom: 12px; align-items: center; }
   .wchart-legend .wl-item b { font-size: 16px; margin-right: 3px; }
   .mode-btn {
-    border: 1.5px solid #90a4ae; background: #fff; border-radius: 999px; padding: 8px 18px;
-    font-size: 13.5px; cursor: pointer; color: #37474f; font-family: inherit;
+    border: 1.5px solid #90a4ae; background: #fff; border-radius: 999px; padding: 10px 20px;
+    font-size: 14.5px; cursor: pointer; color: #37474f; font-family: inherit;
   }
   .mode-btn.sel { background: #37474f; border-color: #37474f; color: #fff; font-weight: 700; }
   /* アフター用カラーチップ（ウィザードの歯式入力ステップ） */
   .brush-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .brush-chip {
-    border: 2px solid #b0bec5; border-radius: 999px; padding: 8px 14px; font-size: 13.5px;
+    border: 2px solid #b0bec5; border-radius: 999px; padding: 10px 16px; font-size: 14.5px;
     cursor: pointer; color: #263238; font-family: inherit; background: #fff;
     display: inline-flex; align-items: center; gap: 6px;
   }
@@ -158,14 +158,14 @@
   .brush-chip.sel { border-color: #37474f; box-shadow: 0 0 0 2px #4fc3f7; font-weight: 700; }
   /* 歯タップで出す状態パレット（画面のみ） */
   .tooth-palette {
-    position: fixed; z-index: 300; background: #fff; border: 1.5px solid #90a4ae; border-radius: 10px;
+    position: fixed; z-index: 300; background: #fff; border: 1.5px solid #90a4ae; border-radius: 14px;
     box-shadow: 0 6px 22px rgba(0,0,0,.28); padding: 8px;
     display: flex; flex-wrap: wrap; gap: 6px; max-width: 302px;
   }
   .tooth-palette .tp-title { width: 100%; font-size: 13px; color: #546e7a; font-weight: 700; margin-bottom: 2px; }
   .tp-btn {
-    border: 1px solid #90a4ae; background: #fff; border-radius: 8px; padding: 9px 15px;
-    font-size: 14px; cursor: pointer; font-family: inherit; color: #263238;
+    border: 1px solid #90a4ae; background: #fff; border-radius: 10px; padding: 11px 17px;
+    font-size: 15px; cursor: pointer; font-family: inherit; color: #263238;
   }
   .tp-btn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; }
   .tp-btn.danger { color: #b71c1c; border-color: #ef9a9a; }
@@ -366,7 +366,11 @@ function toothKey(row, idx) {
 }
 function partLabel(key) {
   var quad = { UR: '右上', UL: '左上', LR: '右下', LL: '左下' };
-  return quad[key.substring(0, 2)] + key.substring(2);
+  var d = key.substring(2);
+  if (typeof state !== 'undefined' && state.deci && state.deci[key] && typeof DECI_LETTERS !== 'undefined' && DECI_LETTERS[d]) {
+    return quad[key.substring(0, 2)] + DECI_LETTERS[d];
+  }
+  return quad[key.substring(0, 2)] + d;
 }
 
 /* ============ 状態 ============ */
@@ -381,7 +385,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {},
     caries: -1,
     tableS: [],
     tableK: [],
@@ -436,6 +440,7 @@ function migrateTable(tblName, memoName) {
   for (k in d.perio) { if (state.perio[k] === undefined) state.perio[k] = d.perio[k]; }
   for (k in d.perioPlan) { if (state.perioPlan[k] === undefined) state.perioPlan[k] = d.perioPlan[k]; }
   if (state.chartSC === undefined || typeof state.chartSC !== 'object') state.chartSC = {};
+  if (state.deci === undefined || typeof state.deci !== 'object') state.deci = {};
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -468,26 +473,43 @@ function esc(s) {
 var CHART_S = {
   bU: [464.6, 481.9, 502.8, 527.7, 545.7, 564.0, 583.9, 603.6, 623.2, 644.6, 663.1, 683.0, 699.1, 719.0, 742.5, 762.4, 782.1],
   bL: [464.9, 488.4, 514.1, 540.0, 559.2, 577.4, 593.5, 608.1, 623.2, 638.1, 652.3, 669.3, 685.6, 704.8, 731.0, 756.2, 782.1],
-  top: 36.7, mid: 107.3, bot: 180.9,
+  top: 36.7, mid: 107.3, bot: 180.9, numUpY: 100.0, numLoY: 114.5,
   symUpY: 40.5, carUpY: 49.8, symLoY: 176.5, carLoY: 171.5,
   countX: { 1: 487.5, 2: 575.6, 3: 663.8, 4: 751.9 }, countBase: 251
 };
 var CHART_K = {
   bU: [456.8, 474.0, 495.2, 520.3, 538.6, 556.8, 577.0, 597.1, 616.8, 638.4, 657.4, 677.0, 693.6, 713.3, 737.3, 757.2, 777.3],
   bL: [456.8, 480.8, 506.9, 532.8, 552.3, 571.0, 587.1, 601.7, 616.8, 632.2, 646.3, 663.4, 680.2, 699.6, 726.0, 751.2, 777.6],
-  top: 46.8, mid: 117.9, bot: 192.5,
+  top: 46.8, mid: 117.9, bot: 192.5, numUpY: 110.9, numLoY: 125.6,
   valUpY: 55.5, valLoY: 183.5
 };
 /* アフターの歯式図には枠線がないため、歯のイラスト自体の中心位置（実測）からセル境界を決める */
 var CHART_A = {
   bU: [477.4, 496.5, 517.3, 539.2, 559.3, 577.9, 596.4, 615.6, 636.0, 656.2, 675.2, 693.6, 712.2, 732.2, 754.0, 774.7, 793.5],
   bL: [478.7, 502.6, 527.5, 552.2, 572.8, 590.2, 606.7, 622.5, 637.2, 651.3, 666.4, 682.6, 699.9, 719.8, 743.8, 768.9, 793.2],
-  top: 36, mid: 100.2, bot: 168,
+  top: 36, mid: 100.2, bot: 168, numUpY: 94.0, numLoY: 108.0,
   cU: [486.9, 506.0, 528.5, 549.9, 568.6, 587.1, 605.7, 625.5, 646.4, 666.0, 684.3, 702.8, 721.6, 742.7, 765.3, 784.1],
   cL: [490.6, 514.5, 540.5, 563.9, 581.6, 598.7, 614.6, 630.3, 644.1, 658.5, 674.3, 690.9, 708.8, 730.8, 756.7, 781.0],
   circUpY: 76, circLoY: 124
 };
 function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
+/* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし */
+var DECI_LETTERS = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' };
+function deciMark(G, bounds, row, i, chart) {
+  var key = toothKey(row, i);
+  var cx = cellCenter(bounds, i);
+  var cy = row === 'U' ? G.numUpY : G.numLoY;
+  var h = '';
+  if (state.deci && state.deci[key]) {
+    var d = key.slice(-1);
+    if (d !== '6') {
+      h += '<rect x="' + (cx - 6.5) + '" y="' + (cy - 5.2) + '" width="13" height="10.4" fill="#fefffe" pointer-events="none"/>';
+      if (DECI_LETTERS[d]) h += sTxt(cx, cy + 0.2, DECI_LETTERS[d], { size: 7.5, weight: 700, fill: '#00897b', base: 'central', pe: false });
+    }
+  }
+  h += sHit(bounds[i], cy - 6, bounds[i + 1] - bounds[i], 12, 'deci', ' data-chart="' + chart + '" data-key="' + key + '"');
+  return h;
+}
 /* 歯周病ブロック：土台画像側で元の印字（見出し・大きな書き込み枠・選択肢・罫線・
    範囲の行・喫煙／糖尿病／食いしばりの行）をすべて除去済みのため、
    ブロック内の全要素を重ね描画で描く（下の perioOverlay 参照）。
@@ -681,12 +703,14 @@ function chartOverlayS() {
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symUpY) + '</g>';
     if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carUpY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
+    h += deciMark(G, G.bU, 'U', i, 'chartS');
   }
   for (i = 0; i < 16; i++) {
     key = toothKey('L', i); cx = cellCenter(G.bL, i);
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symLoY) + '</g>';
     if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carLoY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
+    h += deciMark(G, G.bL, 'L', i, 'chartS');
   }
   return h;
 }
@@ -724,8 +748,10 @@ function chartOverlayK() {
     var ku = toothKey('U', i), kl = toothKey('L', i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartK" data-key="' + ku + '"');
     if (state.chartK[ku]) h += keikakuValMark(cellCenter(G.bU, i), (G.top + G.mid) / 2, G.valUpY, state.chartK[ku]);
+    h += deciMark(G, G.bU, 'U', i, 'chartK');
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartK" data-key="' + kl + '"');
     if (state.chartK[kl]) h += keikakuValMark(cellCenter(G.bL, i), (G.mid + G.bot) / 2, G.valLoY, state.chartK[kl]);
+    h += deciMark(G, G.bL, 'L', i, 'chartK');
   }
   return h;
 }
@@ -743,8 +769,10 @@ function chartOverlayA() {
     var ku = toothKey('U', i), kl = toothKey('L', i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartA" data-key="' + ku + '"');
     h += mark(ku, G.cU[i], G.circUpY);
+    h += deciMark(G, G.bU, 'U', i, 'chartA');
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartA" data-key="' + kl + '"');
     h += mark(kl, G.cL[i], G.circLoY);
+    h += deciMark(G, G.bL, 'L', i, 'chartA');
   }
   return h;
 }
@@ -1277,6 +1305,7 @@ function renderWizardChart() {
     title.textContent = '治療の色を選んでから、歯をタップしてください';
     legend.innerHTML = paletteHTML();
   }
+  legend.innerHTML += '<span class="wl-item">番号タップで乳歯（A〜E）に切替</span>';
 }
 function renderWizard() {
   var sel = document.getElementById('docselect');
@@ -1633,6 +1662,12 @@ document.addEventListener('click', function (e) {
       refreshChart(ch);
     }
     closeToothPalette();
+  } else if (act === 'deci') {
+    var dkey2 = el.dataset.key;
+    if (state.deci[dkey2]) delete state.deci[dkey2];
+    else state.deci[dkey2] = 1;
+    save();
+    refreshChart(el.dataset.chart);
   } else if (act === 'tooth') {
     var chart = el.dataset.chart, key = el.dataset.key;
     var inWizard = !!(el.closest && el.closest('#wchart'));
