@@ -626,7 +626,6 @@ function perioOverlay(doc) {
   /* 診断・グレード・範囲は選んだ項目だけを出す。診断のステージとグレードの
      英字は塗りつぶしの丸で囲み、グレードは下に小さくリスク表記。
      範囲は見出しの下の行に小さく説明を出す */
-  h += sTxt(30, 46, '診断結果', { size: 10, fill: '#666', anchor: 'start', pe: false });
   var dgLabel = '';
   DIAGS.forEach(function (dg) { if (p.diag === dg.sym) dgLabel = dg.label; });
   var isStage = (p.diag === 'I' || p.diag === 'II' || p.diag === 'III' || p.diag === 'IV');
@@ -637,7 +636,7 @@ function perioOverlay(doc) {
   } else if (p.diag) {
     h += sTxt(30, 76, dgLabel, { size: 15, weight: 700, fill: '#44586c', anchor: 'start', pe: false });
   }
-  h += sHit(24, 52, 190, 32, 'diagcycle', '');
+  h += sHit(24, 58, 190, 30, 'diagcycle', '');
   h += sTxt(240, 46, 'グレード（進行リスク）', { size: 10, fill: '#666', anchor: 'start', pe: false });
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
   if (gradeNA) {
@@ -660,10 +659,43 @@ function perioOverlay(doc) {
 
 /* 題名の共通スタイル（太字＋下にスカイブルーの線） */
 function sheetTitle(x, y, text, lineTo) {
-  return sTxt(x, y, text, { size: 10, weight: 700, fill: '#333', anchor: 'start', pe: false })
-    + '<line x1="' + x + '" y1="' + (y + 4) + '" x2="' + lineTo + '" y2="' + (y + 4) + '" stroke="#8ec9ec" stroke-width="1.6" pointer-events="none"/>';
+  return sTxt(x, y, text, { size: 9, fill: '#444', anchor: 'start', pe: false })
+    + '<line x1="' + x + '" y1="' + (y + 3.5) + '" x2="' + lineTo + '" y2="' + (y + 3.5) + '" stroke="#c3ddef" stroke-width="1.2" pointer-events="none"/>';
 }
 /* 印刷された見出しを覆って、共通スタイルで描き直す（歯周病検査の結果は削除） */
+var PROG_COLS = [
+  { chip: 'C0', color: '#e6eaee', name: '初期むし歯', desc: ['歯の表面がわずかに', '溶け始めた状態'], treat: ['予防・経過観察'] },
+  { chip: 'C1', color: '#dee5ed', name: '表面の小さなむし歯', desc: ['エナメル質のむし歯'], treat: ['小さい詰め物'] },
+  { chip: 'C2', color: '#f9d6d4', name: '深いむし歯', desc: ['象牙質まで進んだむし歯'], treat: ['むし歯治療', '（詰め物・被せ物）'] },
+  { chip: 'C3', color: '#f8cbc9', name: '神経のむし歯', desc: ['神経（歯髄）まで', '進行した状態'], treat: ['神経の治療', '（根の治療）'] },
+  { chip: 'C4', color: '#fba59e', name: '重度のむし歯', desc: ['歯がほとんど崩れた状態'], treat: ['抜歯の可能性'] }
+];
+/* むし歯の進行と治療方法：イラストだけ元の画像を使い、文字は全部打ち直す */
+function progOverlay(doc) {
+  var P = doc === 'keikaku' ? {
+    centers: [475.3, 541.8, 617.4, 692.1, 768.3], x0: 432,
+    chipCoverY: 220, chipBase: 234, textCoverY: 241, nameBase: 254,
+    descBase: [269.5, 281], treatCoverY: 339, treatBase: [346.5, 357]
+  } : {
+    centers: [468, 534.7, 610.4, 685.2, 761.3], x0: 425,
+    chipCoverY: 305, chipBase: 319, textCoverY: 326, nameBase: 338.5,
+    descBase: [354, 365.5], treatCoverY: 426, treatBase: [434, 443.5]
+  };
+  var h = '';
+  h += sRect(P.x0, P.chipCoverY, 381, 18, { fill: '#fefffe' });
+  h += sRect(P.x0, P.textCoverY, 381, 44, { fill: '#fefffe' });
+  h += sRect(P.x0, P.treatCoverY, 381, 23, { fill: '#fefffe' });
+  for (var i = 0; i < 5; i++) {
+    var c = PROG_COLS[i], cx = P.centers[i];
+    h += sRect(cx - 24, P.chipBase - 12, 48, 15, { rx: 7.5, fill: c.color });
+    h += sTxt(cx, P.chipBase, c.chip, { size: 10.5, weight: 600, fill: '#444', pe: false });
+    h += sTxt(cx, P.nameBase, c.name, { size: 8.5, weight: 600, fill: '#333', pe: false });
+    for (var d = 0; d < c.desc.length; d++) h += sTxt(cx, P.descBase[d], c.desc[d], { size: 7.5, fill: '#555', pe: false });
+    for (var t = 0; t < c.treat.length; t++) h += sTxt(cx, P.treatBase[t], c.treat[t], { size: 8.5, fill: '#333', pe: false });
+  }
+  return h;
+}
+
 function sheetTitles(doc) {
   var h = '';
   if (doc === 'keikaku') {
@@ -784,10 +816,10 @@ function riskOverlay(listName) {
        82pt上に描き直す（ポケットの空白が広すぎるため） */
     h += sRect(13, 330, 404, 258, { fill: '#fefffe' });
     h += sheetTitle(28.6, 347, 'メンテナンス推奨期間', 402);
-    h += sTxt(92, 382, 'メンテナンス', { size: 17, weight: 700, fill: '#333', anchor: 'start', pe: false });
-    h += sTxt(232, 382, 'ヶ月ごと', { size: 17, weight: 700, fill: '#333', anchor: 'start', pe: false });
-    h += '<line x1="200" y1="390.8" x2="318" y2="390.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
-    h += sheetTitle(57, 404.5, 'リスクについて', 190);
+    h += sTxt(77, 382, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+    h += sTxt(234, 382, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+    h += '<line x1="199" y1="390.8" x2="315" y2="390.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
+    h += sheetTitle(57, 404.5, 'リスクについて', 402);
     for (var i = 0; i < 8; i++) {
       var xy = pos[i];
       if (!xy || i === 3) continue;
@@ -825,15 +857,15 @@ function planAnswered() {
 /* 治療計画シート：元のPDFに印刷済みのブロックへ値と✓を重ねる */
 function riskKeikaku() {
   var p = state.perio, h = '';
-  h += sheetTitle(28, 428, 'リスクについて', 210);
+  h += sheetTitle(28, 485, 'リスクについて', 336);
   var items = [
-    { x: 54, y: 450, label: '磨き残しが多い', kind: 'rk', idx: 0 },
-    { x: 54, y: 469, label: '歯石・着色がある', kind: 'rk', idx: 1 },
-    { x: 54, y: 488, label: '歯ぎしり・くいしばりがある', kind: 'bite' },
-    { x: 54, y: 507, label: '不適合の詰め物がある', kind: 'rk', idx: 3 },
-    { x: 213, y: 450, label: '出血率が20％以上', kind: 'rk', idx: 2 },
-    { x: 213, y: 469, label: '喫煙をしている', kind: 'smoke' },
-    { x: 213, y: 488, label: '糖尿病がある', kind: 'diab' }
+    { x: 54, y: 507, label: '磨き残しが多い', kind: 'rk', idx: 0 },
+    { x: 54, y: 526, label: '歯石・着色がある', kind: 'rk', idx: 1 },
+    { x: 54, y: 545, label: '歯ぎしり・くいしばりがある', kind: 'bite' },
+    { x: 54, y: 564, label: '不適合の詰め物がある', kind: 'rk', idx: 3 },
+    { x: 213, y: 507, label: '出血率が20％以上', kind: 'rk', idx: 2 },
+    { x: 213, y: 526, label: '喫煙をしている', kind: 'smoke' },
+    { x: 213, y: 545, label: '糖尿病がある', kind: 'diab' }
   ];
   items.forEach(function (it) {
     var on = it.kind === 'rk' ? !!state.riskK[it.idx]
@@ -863,23 +895,23 @@ function planOverlayKeikaku() {
   /* ポケット見出し（※注記はなし） */
   h += sheetTitle(28, 140, '歯周ポケットの検査結果', 336);
   /* 治療計画ブロック */
-  h += sheetTitle(28, 280, '歯周病治療計画', 336);
-  h += sTxt(32, 306, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
+  h += sheetTitle(28, 350, '歯周病治療計画', 336);
+  h += sTxt(32, 376, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
   if (t.total !== '') {
-    h += sTxt(108, 307, t.total, { size: 11, weight: 700, fill: '#333' });
-    h += sTxt(122, 306, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
+    h += sTxt(108, 377, t.total, { size: 11, weight: 700, fill: '#333' });
+    h += sTxt(122, 376, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
   }
-  h += sTxt(148, 306, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
-  var centersY = [326, 352, 378];
+  h += sTxt(148, 376, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
+  var centersY = [396, 422, 448];
   var ons = [true, t.hasUp && t.up >= 1, t.hasLo && t.lo >= 1];
   for (var i = 0; i < 3; i++) {
     h += sRect(48.6, centersY[i] - 8.5, 17, 17, { rx: 2.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 1 });
     if (ons[i]) h += sCheck(57.1, centersY[i], 14);
     h += sTxt(91, centersY[i] + 3.5, PERIO_STEPS[i], { size: 9.5, fill: '#333', anchor: 'start', pe: false });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(250, 355.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  if (String(pp.lower).trim() !== '') h += sTxt(250, 381.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += sHit(40, 314, 330, 24, 'periostep', ' data-idx="0"');
+  if (String(pp.upper).trim() !== '') h += sTxt(250, 425.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.lower).trim() !== '') h += sTxt(250, 451.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += sHit(40, 384, 330, 24, 'periostep', ' data-idx="0"');
   h += riskKeikaku();
   return h;
 }
@@ -1054,6 +1086,7 @@ function renderSheet(doc) {
   if (doc === 'seimitsu') {
     h += perioOverlay('seimitsu');
     h += sheetTitles('seimitsu');
+    h += progOverlay('seimitsu');
     h += chartOverlayS();
     h += countsOverlay();
     h += tableOverlay('tableS');
@@ -1062,6 +1095,7 @@ function renderSheet(doc) {
   } else if (doc === 'keikaku') {
     h += perioOverlay('keikaku');
     h += sheetTitles('keikaku');
+    h += progOverlay('keikaku');
     h += chartOverlayK();
     h += tableOverlay('tableK');
     h += planOverlayKeikaku();
