@@ -477,7 +477,7 @@ function esc(s) {
 var CHART_S = {
   bU: [464.6, 481.9, 502.8, 527.7, 545.7, 564.0, 583.9, 603.6, 623.2, 644.6, 663.1, 683.0, 699.1, 719.0, 742.5, 762.4, 782.1],
   bL: [464.9, 488.4, 514.1, 540.0, 559.2, 577.4, 593.5, 608.1, 623.2, 638.1, 652.3, 669.3, 685.6, 704.8, 731.0, 756.2, 782.1],
-  top: 36.7, mid: 107.3, bot: 180.9, numUpY: 100.0, numLoY: 111.5,
+  top: 36.7, mid: 107.3, bot: 180.9, numUpY: 100.0, numLoY: 114.3,
   symUpY: 40.5, carUpY: 49.8, symLoY: 176.5, carLoY: 171.5,
   countX: { 1: 487.5, 2: 575.6, 3: 663.8, 4: 751.9 }, countBase: 251
 };
@@ -507,7 +507,8 @@ function deciMark(G, bounds, row, i, chart) {
   if (state.deci && state.deci[key]) {
     var d = key.slice(-1);
     if (d !== '6') {
-      h += '<rect x="' + (cx - 4) + '" y="' + (cy - 2.4) + '" width="8" height="4.8" fill="#fefffe" pointer-events="none"/>';
+      var chh = (chart === 'seimitsu' && row === 'L') ? 5.8 : 4.8;
+      h += '<rect x="' + (cx - 4) + '" y="' + (cy - chh / 2) + '" width="8" height="' + chh + '" fill="#fefffe" pointer-events="none"/>';
       if (DECI_LETTERS[d]) h += sTxt(cx, cy, DECI_LETTERS[d], { size: 5.5, fill: '#00897b', base: 'central', pe: false });
     }
   }
@@ -696,7 +697,7 @@ function progOverlay(doc) {
     var c = PROG_COLS[i], cx = P.centers[i];
     var sc = Math.min(40 / PROG_DIMS[i][1], 40 / PROG_DIMS[i][0]);
     var dw = PROG_DIMS[i][0] * sc, dh = PROG_DIMS[i][1] * sc;
-    h += '<image href="' + PROG_IMGS[i] + '" x="' + (cx - dw / 2).toFixed(1) + '" y="' + P.imgTop + '" width="' + dw.toFixed(1) + '" height="' + dh.toFixed(1) + '" pointer-events="none"/>';
+    h += '<image href="' + PROG_IMGS[i] + '" x="' + (cx - dw / 2).toFixed(1) + '" y="' + (P.imgTop + (50.5 - dh)).toFixed(1) + '" width="' + dw.toFixed(1) + '" height="' + dh.toFixed(1) + '" pointer-events="none"/>';
     h += sRect(cx - 22, P.chipBase - 11, 44, 14, { rx: 7, fill: c.color });
     h += sTxt(cx, P.chipBase, c.chip, { size: 10, weight: 600, fill: '#444', pe: false });
     h += sTxt(cx, P.nameBase, c.name, { size: 7.5, weight: 600, fill: '#333', pe: false });
@@ -711,7 +712,7 @@ function sheetTitles(doc) {
   if (doc === 'keikaku') {
     h += sRect(16, 21, 340, 17, { fill: '#fefffe' });
     h += sheetTitle(28, 33.5, '歯周病診断結果', 402);
-    h += sRect(430, 21, 320, 18, { fill: '#fefffe' });
+    h += sRect(424, 19, 386, 20, { fill: '#fefffe' });
     h += sheetTitle(445, 34.5, 'むし歯の検査結果', 790);
     h += sRect(430, 196, 325, 18, { fill: '#fefffe' });
     h += sheetTitle(445, 209.5, 'むし歯の進行と治療方法', 790);
@@ -720,7 +721,7 @@ function sheetTitles(doc) {
   } else if (doc === 'seimitsu') {
     h += sRect(16, 12, 340, 18, { fill: '#fefffe' });
     h += sheetTitle(28, 25.5, '歯周病診断結果', 402);
-    h += sRect(430, 12, 305, 18, { fill: '#fefffe' });
+    h += sRect(424, 10, 386, 20, { fill: '#fefffe' });
     h += sheetTitle(446, 25.5, 'むし歯の検査結果', 794);
     h += sRect(428, 282, 378, 16, { fill: '#fefffe' });
     h += sheetTitle(446, 294.5, 'むし歯の進行と治療方法', 794);
@@ -852,17 +853,24 @@ function planAnswered() {
 /* 治療計画シート：元のPDFに印刷済みのブロックへ値と✓を重ねる */
 /* 精密検査のリスクチェック（歯周病治療計画・メンテナンスの両方で必ず左下に出す） */
 function riskSeimitsu() {
-  var h = '';
-  h += sheetTitle(28.6, 505, 'リスクについて', 402);
-  var rows = [523, 540, 557, 574];
+  var p = state.perio, h = '';
+  h += sheetTitle(28.6, 493, 'リスクについて', 402);
+  var rows = [511, 528, 545, 562];
   for (var i = 0; i < 8; i++) {
     if (i === 3) continue;
     var cx = i < 4 ? 55.2 : 207.8;
     var cy = rows[i < 4 ? i : i - 4];
+    var kind = i === 2 ? 'bite' : i === 5 ? 'smoke' : i === 6 ? 'diab' : '';
+    var on, lab = RISKS[i];
+    if (kind === 'bite') on = p.biteAns === 'yes';
+    else if (kind === 'smoke') { on = p.smokeStatus === 'yes'; if (on && String(p.smoking).trim() !== '') lab += '（' + p.smoking + '本/1日）'; }
+    else if (kind === 'diab') { on = p.diabStatus === 'yes'; if (on && String(p.hba1c).trim() !== '') lab += '（HbA1c ' + p.hba1c + '）'; }
+    else on = !!state.riskS[i];
     h += sRect(cx - 6.25, cy - 6.25, 12.5, 12.5, { rx: 2, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
-    if (state.riskS[i]) h += sCheck(cx, cy, 10.5);
-    h += sTxt(cx + 11, cy + 3, RISKS[i], { size: 8.5, fill: '#333', anchor: 'start', pe: false });
-    h += sHit(cx - 10, cy - 8, i < 4 ? 148 : 128, 16, 'risk', ' data-list="riskS" data-idx="' + i + '"');
+    if (on) h += sCheck(cx, cy, 10.5);
+    h += sTxt(cx + 11, cy + 3, lab, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+    if (kind) h += sHit(cx - 10, cy - 8, 175, 16, 'riskderived', ' data-kind="' + kind + '"');
+    else h += sHit(cx - 10, cy - 8, i < 4 ? 148 : 128, 16, 'risk', ' data-list="riskS" data-idx="' + i + '"');
   }
   return h;
 }
@@ -871,38 +879,38 @@ function planOverlayKeikaku() {
   var pp = state.perioPlan, t = planTotals(), h = '';
   h += sRect(16, 152, 400, 76, { fill: '#fefffe' });
   h += sheetTitle(28, 160, '歯周ポケットの検査結果', 402);
-  h += sRect(16, 385, 404, 210, { fill: '#fefffe' });
-  h += sheetTitle(28, 398, '歯周病治療計画', 402);
-  h += sTxt(32, 420.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
+  h += sRect(16, 348, 404, 247, { fill: '#fefffe' });
+  h += sheetTitle(28, 361, '歯周病治療計画', 402);
+  h += sTxt(32, 383.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
   if (t.total !== '') {
-    h += sTxt(108, 421.2, t.total, { size: 11, weight: 700, fill: '#333' });
-    h += sTxt(122, 420.3, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
+    h += sTxt(108, 384.2, t.total, { size: 11, weight: 700, fill: '#333' });
+    h += sTxt(122, 383.3, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
   }
-  h += sTxt(148, 420.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
-  var centersY = [436, 457, 478];
+  h += sTxt(148, 383.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
+  var centersY = [393, 414, 435];
   var ons = [true, t.hasUp && t.up >= 1, t.hasLo && t.lo >= 1];
   for (var i = 0; i < 3; i++) {
     h += sRect(48.6, centersY[i] - 8.5, 17, 17, { rx: 2.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 1 });
     if (ons[i]) h += sCheck(57.1, centersY[i], 14);
     h += sTxt(91, centersY[i] + 3.5, PERIO_STEPS[i], { size: 9.5, fill: '#333', anchor: 'start', pe: false });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(250, 460.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  if (String(pp.lower).trim() !== '') h += sTxt(250, 481.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += sHit(40, 405, 330, 24, 'periostep', ' data-idx="0"');
+  if (String(pp.upper).trim() !== '') h += sTxt(250, 417.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.lower).trim() !== '') h += sTxt(250, 438.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += sHit(40, 368, 330, 24, 'periostep', ' data-idx="0"');
   h += riskKeikaku();
   return h;
 }
 function riskKeikaku() {
   var p = state.perio, h = '';
-  h += sheetTitle(28, 505, 'リスクについて', 402);
+  h += sheetTitle(28, 483, 'リスクについて', 402);
   var items = [
-    { x: 51.6, y: 523, label: '磨き残しが多い', kind: 'rk', idx: 0 },
-    { x: 51.6, y: 540, label: '歯石・着色がある', kind: 'rk', idx: 1 },
-    { x: 51.6, y: 557, label: '歯ぎしり・くいしばりがある', kind: 'bite' },
-    { x: 51.6, y: 574, label: '不適合の詰め物がある', kind: 'rk', idx: 3 },
-    { x: 213, y: 523, label: '出血率が20％以上', kind: 'rk', idx: 2 },
-    { x: 213, y: 540, label: '喫煙をしている', kind: 'smoke' },
-    { x: 213, y: 557, label: '糖尿病がある', kind: 'diab' }
+    { x: 51.6, y: 502, label: '磨き残しが多い', kind: 'rk', idx: 0 },
+    { x: 51.6, y: 520, label: '歯石・着色がある', kind: 'rk', idx: 1 },
+    { x: 51.6, y: 538, label: '歯ぎしり・くいしばりがある', kind: 'bite' },
+    { x: 51.6, y: 556, label: '不適合の詰め物がある', kind: 'rk', idx: 3 },
+    { x: 213, y: 502, label: '出血率が20％以上', kind: 'rk', idx: 2 },
+    { x: 213, y: 520, label: '喫煙をしている', kind: 'smoke' },
+    { x: 213, y: 538, label: '糖尿病がある', kind: 'diab' }
   ];
   items.forEach(function (it) {
     var on = it.kind === 'rk' ? !!state.riskK[it.idx]
@@ -922,35 +930,35 @@ function riskKeikaku() {
 }
 function planOverlaySeimitsu() {
   var pp = state.perioPlan, t = planTotals(), h = '';
-  h += sRect(13, 385, 404, 210, { fill: '#fefffe' });
-  h += sheetTitle(28.6, 398, '歯周病治療計画', 402);
-  h += sTxt(30.3, 420.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
+  h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
+  h += sheetTitle(28.6, 381, '歯周病治療計画', 402);
+  h += sTxt(30.3, 403.3, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
   if (t.total !== '') {
-    h += sTxt(110, 421.2, t.total, { size: 10, weight: 700, fill: '#333' });
-    h += sTxt(124, 420.3, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
+    h += sTxt(110, 404.2, t.total, { size: 10, weight: 700, fill: '#333' });
+    h += sTxt(124, 403.3, '回', { size: 10, fill: '#333', anchor: 'start', pe: false });
   }
-  h += sTxt(148, 420.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
-  var rowsY = [427.5, 448.5, 469.5];
-  var baseY = [439.5, 460.5, 481.5];
+  h += sTxt(148, 403.1, '★むし歯治療と並行も可能です（週2回通院）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
+  var rowsY = [410.5, 431.5, 452.5];
+  var baseY = [422.5, 443.5, 464.5];
   var ons = [true, t.hasUp && t.up >= 1, t.hasLo && t.lo >= 1];
   for (var i = 0; i < 3; i++) {
     h += sRect(46.7, rowsY[i], 17, 17, { rx: 2.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 1 });
     if (ons[i]) h += sCheck(55.2, rowsY[i] + 8.5, 14);
     h += sTxt(89.3, baseY[i], PERIO_STEPS[i], { size: 9, fill: '#333', anchor: 'start', pe: false });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(240, 460.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  if (String(pp.lower).trim() !== '') h += sTxt(240, 481.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  h += sHit(40, 405, 330, 24, 'periostep', ' data-idx="0"');
+  if (String(pp.upper).trim() !== '') h += sTxt(240, 443.5, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.lower).trim() !== '') h += sTxt(240, 464.5, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  h += sHit(40, 388, 330, 24, 'periostep', ' data-idx="0"');
   h += riskSeimitsu();
   return h;
 }
 function maintOverlaySeimitsu() {
   var h = '';
-  h += sRect(13, 385, 404, 210, { fill: '#fefffe' });
-  h += sheetTitle(28.6, 398, 'メンテナンス推奨期間', 402);
-  h += sTxt(77, 433, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += sTxt(234, 433, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += '<line x1="199" y1="441.8" x2="315" y2="441.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
+  h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
+  h += sheetTitle(28.6, 381, 'メンテナンス推奨期間', 402);
+  h += sTxt(96, 416, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(253, 416, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += '<line x1="218" y1="424.8" x2="334" y2="424.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
   h += riskSeimitsu();
   return h;
 }
