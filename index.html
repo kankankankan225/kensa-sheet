@@ -386,7 +386,7 @@ function defaultState() {
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {}, hiddenK: {}, hiddenS: {},
-    riskK: [false, false, false, false],
+    riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
     tableK: [],
@@ -444,7 +444,8 @@ function migrateTable(tblName, memoName) {
   if (state.deci === undefined || typeof state.deci !== 'object') state.deci = {};
   if (state.hiddenK === undefined || typeof state.hiddenK !== 'object') state.hiddenK = {};
   if (state.hiddenS === undefined || typeof state.hiddenS !== 'object') state.hiddenS = {};
-  if (!Array.isArray(state.riskK) || state.riskK.length !== 4) state.riskK = [false, false, false, false];
+  if (!Array.isArray(state.riskK)) state.riskK = [false, false, false, false, false];
+  while (state.riskK.length < 5) state.riskK.push(false);
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -855,26 +856,47 @@ function planAnswered() {
 }
 /* 治療計画シート：元のPDFに印刷済みのブロックへ値と✓を重ねる */
 /* 精密検査のリスクチェック（歯周病治療計画・メンテナンスの両方で必ず左下に出す） */
+/* リスクの並び：左＝自動でチェックが入るもの（質問・歯式と連動）、
+   右＝衛生士が確認してチェックするもの。精密検査・治療計画で共通 */
+var RISK_ITEMS = [
+  { label: '喫煙をしている', kind: 'smoke' },
+  { label: '糖尿病がある', kind: 'diab' },
+  { label: '歯ぎしり・くいしばりがある', kind: 'bite' },
+  { label: '不適合の詰め物がある', kind: 'misfit', sIdx: 7, kIdx: 3 },
+  { label: '間食や甘いものが多い・不規則', kind: 'manual', sIdx: 3, kIdx: 4 },
+  { label: '出血率が20％以上', kind: 'manual', sIdx: 4, kIdx: 2 },
+  { label: '磨き残しが多い', kind: 'manual', sIdx: 0, kIdx: 0 },
+  { label: '歯石・着色がある', kind: 'manual', sIdx: 1, kIdx: 1 }
+];
+function hasMisfit() {
+  var k;
+  for (k in state.chartSC) if (state.chartSC[k] === '不適') return true;
+  for (k in state.chartK) if (state.chartK[k] === '不適') return true;
+  return false;
+}
+function riskItemState(it, doc) {
+  var p = state.perio, lab = it.label, on;
+  if (it.kind === 'smoke') { on = p.smokeStatus === 'yes'; if (on && String(p.smoking).trim() !== '') lab += '（' + p.smoking + '本/1日）'; }
+  else if (it.kind === 'diab') { on = p.diabStatus === 'yes'; if (on && String(p.hba1c).trim() !== '') lab += '（HbA1c ' + p.hba1c + '）'; }
+  else if (it.kind === 'bite') on = p.biteAns === 'yes';
+  else if (it.kind === 'misfit') on = hasMisfit() || !!(doc === 'seimitsu' ? state.riskS[it.sIdx] : state.riskK[it.kIdx]);
+  else on = !!(doc === 'seimitsu' ? state.riskS[it.sIdx] : state.riskK[it.kIdx]);
+  return { on: on, lab: lab };
+}
 function riskSeimitsu() {
-  var p = state.perio, h = '';
+  var h = '';
   h += sheetTitle(28.6, 493, 'リスクについて', 402);
-  var rows = [511, 528, 545, 562];
-  for (var i = 0; i < 8; i++) {
-    if (i === 3) continue;
-    var cx = i < 4 ? 55.2 : 207.8;
-    var cy = rows[i < 4 ? i : i - 4];
-    var kind = i === 2 ? 'bite' : i === 5 ? 'smoke' : i === 6 ? 'diab' : '';
-    var on, lab = RISKS[i];
-    if (kind === 'bite') on = p.biteAns === 'yes';
-    else if (kind === 'smoke') { on = p.smokeStatus === 'yes'; if (on && String(p.smoking).trim() !== '') lab += '（' + p.smoking + '本/1日）'; }
-    else if (kind === 'diab') { on = p.diabStatus === 'yes'; if (on && String(p.hba1c).trim() !== '') lab += '（HbA1c ' + p.hba1c + '）'; }
-    else on = !!state.riskS[i];
+  var rows = [508, 524, 540, 556, 572];
+  RISK_ITEMS.forEach(function (it, i) {
+    var cx = i < 5 ? 55.2 : 214;
+    var cy = rows[i < 5 ? i : i - 5];
+    var st = riskItemState(it, 'seimitsu');
     h += sRect(cx - 6.25, cy - 6.25, 12.5, 12.5, { rx: 2, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
-    if (on) h += sCheck(cx, cy, 10.5);
-    h += sTxt(cx + 11, cy + 3, lab, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
-    if (kind) h += sHit(cx - 10, cy - 8, 175, 16, 'riskderived', ' data-kind="' + kind + '"');
-    else h += sHit(cx - 10, cy - 8, i < 4 ? 148 : 128, 16, 'risk', ' data-list="riskS" data-idx="' + i + '"');
-  }
+    if (st.on) h += sCheck(cx, cy, 10.5);
+    h += sTxt(cx + 11, cy + 3, st.lab, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
+    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite') h += sHit(cx - 10, cy - 8, 150, 16, 'riskderived', ' data-kind="' + it.kind + '"');
+    else h += sHit(cx - 10, cy - 8, i < 5 ? 150 : 140, 16, 'risk', ' data-list="riskS" data-idx="' + it.sIdx + '"');
+  });
   return h;
 }
 function planOverlayKeikaku() {
@@ -904,30 +926,18 @@ function planOverlayKeikaku() {
   return h;
 }
 function riskKeikaku() {
-  var p = state.perio, h = '';
+  var h = '';
   h += sheetTitle(28, 483, 'リスクについて', 402);
-  var items = [
-    { x: 51.6, y: 502, label: '磨き残しが多い', kind: 'rk', idx: 0 },
-    { x: 51.6, y: 520, label: '歯石・着色がある', kind: 'rk', idx: 1 },
-    { x: 51.6, y: 538, label: '歯ぎしり・くいしばりがある', kind: 'bite' },
-    { x: 51.6, y: 556, label: '不適合の詰め物がある', kind: 'rk', idx: 3 },
-    { x: 213, y: 502, label: '出血率が20％以上', kind: 'rk', idx: 2 },
-    { x: 213, y: 520, label: '喫煙をしている', kind: 'smoke' },
-    { x: 213, y: 538, label: '糖尿病がある', kind: 'diab' }
-  ];
-  items.forEach(function (it) {
-    var on = it.kind === 'rk' ? !!state.riskK[it.idx]
-      : it.kind === 'bite' ? p.biteAns === 'yes'
-      : it.kind === 'smoke' ? p.smokeStatus === 'yes'
-      : p.diabStatus === 'yes';
-    h += sRect(it.x, it.y - 5.5, 11, 11, { rx: 1.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
-    if (on) h += sCheck(it.x + 5.5, it.y, 12);
-    var lab = it.label;
-    if (it.kind === 'smoke' && p.smokeStatus === 'yes' && String(p.smoking).trim() !== '') lab += '（' + p.smoking + '本/1日）';
-    if (it.kind === 'diab' && p.diabStatus === 'yes' && String(p.hba1c).trim() !== '') lab += '（HbA1c ' + p.hba1c + '）';
-    h += sTxt(it.x + 16, it.y + 3.5, lab, { size: 9.5, fill: '#333', anchor: 'start', pe: false });
-    if (it.kind === 'rk') h += sHit(it.x - 6, it.y - 9, 140, 18, 'risk', ' data-list="riskK" data-idx="' + it.idx + '"');
-    else h += sHit(it.x - 6, it.y - 9, 175, 18, 'riskderived', ' data-kind="' + it.kind + '"');
+  var rows = [500, 517, 534, 551, 568];
+  RISK_ITEMS.forEach(function (it, i) {
+    var x = i < 5 ? 51.6 : 224;
+    var y = rows[i < 5 ? i : i - 5];
+    var st = riskItemState(it, 'keikaku');
+    h += sRect(x, y - 5.5, 11, 11, { rx: 1.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
+    if (st.on) h += sCheck(x + 5.5, y, 12);
+    h += sTxt(x + 16, y + 3.5, st.lab, { size: 9.5, fill: '#333', anchor: 'start', pe: false });
+    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite') h += sHit(x - 6, y - 9, 160, 18, 'riskderived', ' data-kind="' + it.kind + '"');
+    else h += sHit(x - 6, y - 9, i < 5 ? 160 : 150, 18, 'risk', ' data-list="riskK" data-idx="' + it.kIdx + '"');
   });
   return h;
 }
