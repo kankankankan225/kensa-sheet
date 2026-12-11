@@ -360,7 +360,7 @@ var PERIO_STEPS = [
   '歯ぐきの上の歯石やプラークの除去',
   '歯ぐきの下の歯石やプラークの除去'
 ];
-var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', '注'];
+var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', 'WSD', '注'];
 /* 治療計画のパレットには「×（欠損）」も加える（精密検査のC分類パレットには入れない） */
 var CARIES_OPTS_K = CARIES_OPTS.concat(['×']);
 /* 表の「治療内容」セルの選択肢（タップでピッカーから選ぶ。「その他」は手入力） */
@@ -1125,7 +1125,7 @@ function buildRows(tblName) {
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
-        rows.push({ part: partLabel(key), status: m.status || '', treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
+        rows.push({ part: partLabel(key), status: m.status || (cv === 'WSD' ? '付け根が削れている' : ''), treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
       }
     });
     if (c0keysS.length && !(state.hiddenS && state.hiddenS['C0GROUPS'])) {
@@ -1143,7 +1143,7 @@ function buildRows(tblName) {
       if (en.val === 'C0') return;
       if (state.hiddenK && state.hiddenK[en.key]) return;
       var m = memo[en.key] || {};
-      var derived = en.val === '×' ? '欠損' : String(en.val);
+      var derived = en.val === '×' ? '欠損' : en.val === 'WSD' ? '付け根が削れている' : String(en.val);
       var status = m.statusOv !== undefined ? m.statusOv : derived;
       var treat = m.treat || '';
       if (treat) {
