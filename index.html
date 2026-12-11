@@ -216,8 +216,6 @@
 
 <div class="toolbar">
   <div style="font-weight:700;font-size:15px">検査結果シート作成</div>
-  <label>患者名 <input type="text" id="tb-patient" data-bind="patient" placeholder="山田 太郎" style="width:130px"></label>
-  <label>検査日 <input type="date" id="tb-date" data-bind="date"></label>
   <div class="spacer"></div>
   <button class="act clear-btn" data-act="clear">入力をクリア</button>
   <button class="act" data-act="print">通常印刷</button>
@@ -243,6 +241,10 @@
 
     <div id="wstep-q">
       <div class="qpanel" id="qpanel">
+        <div class="req-block" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 14px;margin-bottom:12px;border:2px solid #ef9a9a;border-radius:10px;background:#fffafa;font-weight:700">
+          <span>患者名（必須） <input type="text" class="req-patient" data-bind="patient" placeholder="山田 太郎" style="width:150px;font-size:16px;padding:6px"></span>
+          <span>検査日（必須） <input type="date" class="req-date" data-bind="date" style="font-size:16px;padding:6px"></span>
+        </div>
         <div class="qp-head"><span class="qp-title">質問に答えて作成</span><span class="qp-progress" id="qp-progress"></span></div>
         <div class="qp-grid" id="qp-body"></div>
       </div>
@@ -250,6 +252,10 @@
 
     <div id="wstep-chart" style="display:none">
       <div class="wpanel">
+        <div class="req-block" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 14px;margin-bottom:12px;border:2px solid #ef9a9a;border-radius:10px;background:#fffafa;font-weight:700">
+          <span>患者名（必須） <input type="text" class="req-patient" data-bind="patient" placeholder="山田 太郎" style="width:150px;font-size:16px;padding:6px"></span>
+          <span>検査日（必須） <input type="date" class="req-date" data-bind="date" style="font-size:16px;padding:6px"></span>
+        </div>
         <div class="wchart-title" id="wchart-title"></div>
         <div class="wchart-legend" id="wchart-legend"></div>
         <div class="chart-wrap big-chart" id="wchart"></div>
@@ -1261,6 +1267,8 @@ function closeCellEditor(commit) {
 /* ============ 質問パネル ============ */
 function unansweredItems() {
   var p = state.perio, list = [];
+  if (!String(state.patient || '').trim()) list.push({ id: 'patient', label: '患者名' });
+  if (!String(state.date || '').trim()) list.push({ id: 'date', label: '検査日' });
   if (!p.diag) list.push({ id: 'diag', label: '歯周病診断結果' });
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
   if (!gradeNA && !p.grade) list.push({ id: 'grade', label: 'グレード' });
@@ -1534,8 +1542,8 @@ function renderAll() {
   });
   renderQuestions();
   renderWizard();
-  var tp = document.getElementById('tb-patient'); if (tp && tp.value !== state.patient) tp.value = state.patient;
-  var td = document.getElementById('tb-date'); if (td && td.value !== state.date) td.value = state.date;
+  document.querySelectorAll('.req-patient').forEach(function (el) { if (document.activeElement !== el && el.value !== state.patient) el.value = state.patient; });
+  document.querySelectorAll('.req-date').forEach(function (el) { if (document.activeElement !== el && el.value !== state.date) el.value = state.date; });
 }
 function renderPerioSheets() {
   renderSheet('seimitsu');
@@ -1753,6 +1761,12 @@ document.addEventListener('click', function (e) {
     renderWizard();
     window.scrollTo(0, 0);
   } else if (act === 'wnext') {
+    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) {
+      window.alert('患者名と検査日を入れてください（必須です）');
+      var fe = document.querySelector(!String(state.patient || '').trim() ? '.req-patient' : '.req-date');
+      if (fe) fe.focus();
+      return;
+    }
     var stepsN = docSteps(state.doc);
     if (uiStepIdx < stepsN.length - 1) uiStepIdx++;
     renderWizard();
@@ -1762,6 +1776,7 @@ document.addEventListener('click', function (e) {
     renderWizard();
     window.scrollTo(0, 0);
   } else if (act === 'print') {
+    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) { window.alert('患者名と検査日を入れてください（必須です）'); return; }
     closeCellEditor(true);
     var un = state.doc === 'after' ? [] : unansweredItems();
     if (un.length > 0) {
@@ -1770,6 +1785,7 @@ document.addEventListener('click', function (e) {
     }
     window.print();
   } else if (act === 'printpdf') {
+    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) { window.alert('患者名と検査日を入れてください（必須です）'); return; }
     closeCellEditor(true);
     /* iPad Safariのポップアップブロックを避けるため、タブはクリック直後に先に開く */
     var win = null;
@@ -1978,6 +1994,7 @@ document.addEventListener('input', function (e) {
   if (bind === 'patient' || bind === 'date') {
     renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('after');
     renderCover('seimitsu'); renderCover('keikaku'); renderCover('after');
+    renderProgress();
   }
   if (bind === 'smoking' || bind === 'hba1c') {
     var statusChanged = false;
