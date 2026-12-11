@@ -1138,7 +1138,7 @@ function buildRows(tblName) {
     var c0list = entriesK.filter(function (en) { return en.val === 'C0'; });
     /* 同じ状態・同じ治療内容の歯は1行にまとめる（例：右上1・左上1の詰め物を同じ日に）。
        回数は「まとめて○回」と出す。治療内容が未入力の歯はまとめない */
-    var singlesK = [], groupsK = {}, groupOrderK = [];
+    var orderedK = [], groupsK = {};
     entriesK.forEach(function (en) {
       if (en.val === 'C0') return;
       if (state.hiddenK && state.hiddenK[en.key]) return;
@@ -1148,15 +1148,17 @@ function buildRows(tblName) {
       var treat = m.treat || '';
       if (treat) {
         var gk = 'G:' + status + '|' + treat;
-        if (!groupsK[gk]) { groupsK[gk] = { keys: [], status: status, treat: treat, count: '' }; groupOrderK.push(gk); }
+        if (!groupsK[gk]) { groupsK[gk] = { keys: [], status: status, treat: treat, count: '' }; orderedK.push({ gk: gk }); }
         groupsK[gk].keys.push(en.key);
         if (!groupsK[gk].count && m.count) groupsK[gk].count = m.count;
       } else {
-        singlesK.push({ part: partLabel(en.key), status: status, treat: '', count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
+        orderedK.push({ part: partLabel(en.key), status: status, treat: '', count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
       }
     });
-    singlesK.forEach(function (r) { rows.push(r); });
-    groupOrderK.forEach(function (gk) {
+    orderedK.forEach(function (item) {
+      if (!item.gk) { rows.push(item); return; }
+      var gk = item.gk;
+      if (state.hiddenK && state.hiddenK[gk]) return;
       var g = groupsK[gk];
       if (g.keys.length === 1) {
         var mm = memo[g.keys[0]] || {};
@@ -1166,7 +1168,7 @@ function buildRows(tblName) {
       var gm2 = memo[gk] || {};
       var cnt = gm2.count || g.count || '';
       if (cnt && cnt.indexOf('まとめて') !== 0) cnt = 'まとめて' + cnt;
-      rows.push({ part: g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.statusOv !== undefined ? gm2.statusOv : g.status, treat: gm2.treat || g.treat, count: cnt, akey: gk, kind: 'K', rid: 'A:' + gk });
+      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.statusOv !== undefined ? gm2.statusOv : g.status, treat: gm2.treat || g.treat, count: cnt, akey: gk, kind: 'K', rid: 'A:' + gk });
     });
     /* C0はすべて経過観察のため、該当歯を1行にまとめる（治療内容の初期値は「経過観察」） */
     if (c0list.length && !(state.hiddenK && state.hiddenK['C0GROUP'])) {
@@ -1908,6 +1910,7 @@ document.addEventListener('click', function (e) {
       else delete state[ch][ky];
       if (ch === 'chartK' && state.hiddenK) {
         delete state.hiddenK[ky];
+        Object.keys(state.hiddenK).forEach(function (hk) { if (hk.indexOf('G:') === 0) delete state.hiddenK[hk]; });
         if (nv === 'C0') delete state.hiddenK['C0GROUP'];
       }
       if (ch === 'chartSC' && state.hiddenS) {
