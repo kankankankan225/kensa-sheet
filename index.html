@@ -630,31 +630,32 @@ function perioOverlay(doc) {
   var dgLabel = '';
   DIAGS.forEach(function (dg) { if (p.diag === dg.sym) dgLabel = dg.label; });
   var isStage = (p.diag === 'I' || p.diag === 'II' || p.diag === 'III' || p.diag === 'IV');
-  /* 診断結果は範囲ブロックの真ん中（x=82）に寄せ、四角い枠で囲む */
-  h += sRect(34, 60, 96, 30, { rx: 2, fill: '#f7fafc', stroke: '#9db8cf', sw: 1.2, attrs: ' pointer-events="none"' });
+  /* 診断結果は範囲ブロックの真ん中（x=82）に寄せ、四角い枠で囲む。
+     ステージのマークは「歯周炎」の下に、同じく真ん中に置く */
+  h += sRect(34, 46, 96, 56, { rx: 2, fill: '#f7fafc', stroke: '#9db8cf', sw: 1.2, attrs: ' pointer-events="none"' });
   if (p.diag && isStage) {
-    h += sTxt(44.8, 82, '歯周炎', { size: 15, weight: 700, fill: '#44586c', anchor: 'start', pe: false });
-    h += '<circle cx="107.8" cy="74" r="11.5" fill="#d7e5f5" pointer-events="none"/>';
-    h += sTxt(107.8, 74, p.diag, { size: 10, weight: 700, fill: '#3a5a7c', base: 'central', pe: false });
+    h += sTxt(82, 68, '歯周炎', { size: 15, weight: 700, fill: '#44586c', pe: false });
+    h += '<circle cx="82" cy="88" r="11" fill="#d7e5f5" pointer-events="none"/>';
+    h += sTxt(82, 88, p.diag, { size: 10, weight: 700, fill: '#3a5a7c', base: 'central', pe: false });
   } else if (p.diag) {
     h += sTxt(82, 82, dgLabel, { size: 15, weight: 700, fill: '#44586c', pe: false });
   }
-  h += sHit(24, 64, 190, 30, 'diagcycle', '');
+  h += sHit(24, 42, 116, 64, 'diagcycle', '');
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
   if (!gradeNA) h += sTxt(240, 54, 'グレード（進行リスク）', { size: 10, fill: '#666', anchor: 'start', pe: false });
   if (!gradeNA && p.grade) {
     var gi = p.grade === 'A' ? 0 : p.grade === 'B' ? 1 : 2;
-    h += '<circle cx="252" cy="74" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
-    h += sTxt(252, 74, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
-    h += sTxt(252, 99, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
+    h += '<circle cx="290" cy="74" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
+    h += sTxt(290, 74, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
+    h += sTxt(290, 99, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
   }
-  if (!gradeNA) h += sHit(234, 58, 130, 46, 'gradecycle', '');
-  h += sTxt(30, 110, '範囲', { size: 10, fill: '#666', anchor: 'start', pe: false });
+  if (!gradeNA) h += sHit(230, 42, 120, 64, 'gradecycle', '');
+  h += sTxt(30, 118, '範囲', { size: 10, fill: '#666', anchor: 'start', pe: false });
   if (p.extent) {
-    h += sTxt(64, 110, p.extent === 'limited' ? '限局型' : '広汎型', { size: 12.5, weight: 700, fill: '#44586c', anchor: 'start', pe: false });
-    h += sTxt(64, 124, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
+    h += sTxt(64, 118, p.extent === 'limited' ? '限局型' : '広汎型', { size: 12.5, weight: 700, fill: '#44586c', anchor: 'start', pe: false });
+    h += sTxt(64, 132, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', anchor: 'start', pe: false });
   }
-  h += sHit(24, 96, 300, 32, 'extentcycle', '');
+  h += sHit(24, 106, 300, 36, 'extentcycle', '');
   return h;
 }
 
@@ -958,9 +959,9 @@ function maintOverlaySeimitsu() {
   var h = '';
   h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
   h += sheetTitle(28.6, 381, 'メンテナンス推奨期間', 402);
-  h += sTxt(96, 416, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += sTxt(253, 416, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += '<line x1="218" y1="424.8" x2="334" y2="424.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
+  h += sTxt(96, 444, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(253, 444, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += '<line x1="218" y1="452.8" x2="334" y2="452.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
   h += riskSeimitsu();
   return h;
 }
