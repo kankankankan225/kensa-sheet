@@ -644,33 +644,33 @@ function perioOverlay(doc) {
   /* 診断結果は範囲ブロックの真ん中（x=82）に寄せ、四角い枠で囲む。
      ステージのマークは「歯周炎」の下に、同じく真ん中に置く */
   /* 左：上に診断名（改行なし）、下にイラスト */
-  h += sRect(34, 42, 96, 104, { rx: 2, fill: '#ffffff', stroke: '#9db8cf', sw: 1.2, attrs: ' pointer-events="none"' });
+  h += sRect(34, 40, 96, 94, { rx: 2, fill: '#ffffff', attrs: ' pointer-events="none"' });
   if (p.diag && isStage) {
-    h += sTxt(72, 62, '歯周炎', { size: 14, weight: 700, fill: '#44586c', pe: false });
-    h += '<circle cx="106" cy="57" r="10" fill="#d7e5f5" pointer-events="none"/>';
-    h += sTxt(106, 57, p.diag, { size: 9, weight: 700, fill: '#3a5a7c', base: 'central', pe: false });
+    h += sTxt(72, 58, '歯周炎', { size: 14, weight: 700, fill: '#44586c', pe: false });
+    h += '<circle cx="106" cy="53" r="10" fill="#d7e5f5" pointer-events="none"/>';
+    h += sTxt(106, 53, p.diag, { size: 9, weight: 700, fill: '#3a5a7c', base: 'central', pe: false });
   } else if (p.diag) {
-    h += sTxt(82, 62, dgLabel, { size: 14, weight: 700, fill: '#44586c', pe: false });
+    h += sTxt(82, 58, dgLabel, { size: 14, weight: 700, fill: '#44586c', pe: false });
   }
   if (p.diag && PERIO_IMGS[p.diag]) {
-    h += '<image href="' + PERIO_IMGS[p.diag] + '" x="40" y="68" width="84" height="76" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    h += '<image href="' + PERIO_IMGS[p.diag] + '" x="42" y="62" width="80" height="68" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
   }
   h += sHit(24, 38, 116, 112, 'diagcycle', '');
   /* 真ん中：上に範囲、下に限局型/広汎型 */
-  h += sTxt(186, 68, '範囲', { size: 10, fill: '#666', pe: false });
+  h += sTxt(186, 62, '範囲', { size: 10, fill: '#666', pe: false });
   if (p.extent) {
-    h += sTxt(186, 100, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
-    h += sTxt(186, 118, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
+    h += sTxt(186, 92, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
+    h += sTxt(186, 110, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
   }
   h += sHit(140, 38, 92, 112, 'extentcycle', '');
   /* 右：グレード（今まで通り） */
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
-  if (!gradeNA) h += sTxt(240, 68, 'グレード（進行リスク）', { size: 10, fill: '#666', anchor: 'start', pe: false });
+  if (!gradeNA) h += sTxt(240, 62, 'グレード（進行リスク）', { size: 10, fill: '#666', anchor: 'start', pe: false });
   if (!gradeNA && p.grade) {
     var gi = p.grade === 'A' ? 0 : p.grade === 'B' ? 1 : 2;
-    h += '<circle cx="290" cy="94" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
-    h += sTxt(290, 94, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
-    h += sTxt(290, 120, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
+    h += '<circle cx="290" cy="88" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
+    h += sTxt(290, 88, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
+    h += sTxt(290, 114, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
   }
   if (!gradeNA) h += sHit(230, 42, 120, 64, 'gradecycle', '');
   return h;
