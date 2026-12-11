@@ -863,10 +863,11 @@ function riskOverlay(listName) {
 }
 function planTotals() {
   var pp = state.perioPlan;
-  var up = parseInt(pp.upper, 10), lo = parseInt(pp.lower, 10);
+  function maxNum(v) { var ns = String(v || '').match(/[0-9]+/g); return ns ? Math.max.apply(null, ns.map(Number)) : NaN; }
+  var up = maxNum(pp.upper), lo = maxNum(pp.lower);
   var hasUp = !isNaN(up), hasLo = !isNaN(lo);
   var total = '';
-  if (hasUp || hasLo) total = (hasUp ? up : 0) + (hasLo ? lo : 0);
+  if (hasUp || hasLo) { total = (hasUp ? up : 0) + (hasLo ? lo : 0); if (total === 0) total = ''; }
   else if (pp.times) total = pp.times;
   return { up: up, lo: lo, hasUp: hasUp, hasLo: hasLo, total: total };
 }
@@ -940,8 +941,8 @@ function planOverlayKeikaku() {
     if (ons[i]) h += sCheck(57.1, centersY[i], 14);
     h += sTxt(91, centersY[i] + 3.5, PERIO_STEPS[i], { size: 9.5, fill: '#333', anchor: 'start', pe: false });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(250, 432.6, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  if (String(pp.lower).trim() !== '') h += sTxt(250, 459.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.upper).trim() !== '' && String(pp.upper).trim() !== '0') h += sTxt(250, 432.6, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.lower).trim() !== '' && String(pp.lower).trim() !== '0') h += sTxt(250, 459.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
   h += sHit(40, 368, 330, 24, 'periostep', ' data-idx="0"');
   h += riskKeikaku();
   return h;
@@ -980,8 +981,8 @@ function planOverlaySeimitsu() {
     if (ons[i]) h += sCheck(55.2, rowsY[i] + 8.5, 14);
     h += sTxt(89.3, baseY[i], PERIO_STEPS[i], { size: 9, fill: '#333', anchor: 'start', pe: false });
   }
-  if (String(pp.upper).trim() !== '') h += sTxt(240, 446.6, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
-  if (String(pp.lower).trim() !== '') h += sTxt(240, 471.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.upper).trim() !== '' && String(pp.upper).trim() !== '0') h += sTxt(240, 446.6, '（' + pp.upper + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  if (String(pp.lower).trim() !== '' && String(pp.lower).trim() !== '0') h += sTxt(240, 471.3, '（' + pp.lower + '回）', { size: 9, fill: '#333', anchor: 'start', pe: false });
   h += sHit(40, 388, 330, 24, 'periostep', ' data-idx="0"');
   h += riskSeimitsu();
   return h;
@@ -1106,6 +1107,13 @@ function chartEntries(chartName) {
    手入力した「治療内容」「おおよその回数」（C分類のみ「現在の状態」も）は
    歯をキーにした memo で保持し、歯の選択を外したらそのメモも捨てる。
    同じ歯に記号とC分類の両方が付いている場合は、記号の行にまとめて1行だけにする */
+function fmtCount(c) {
+  c = String(c || '').trim();
+  if (!c) return '';
+  if (/^[0-9]+$/.test(c)) return c + '回';
+  if (/^[0-9]+[〜~\-][0-9]+$/.test(c)) return c + '回';
+  return c;
+}
 function buildRows(tblName) {
   var memo = state[tblName === 'tableS' ? 'memoS' : 'memoK'];
   var rows = [];
@@ -1123,12 +1131,12 @@ function buildRows(tblName) {
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
-        rows.push({ part: partLabel(key), status: m.status || (cv === 'WSD' ? '付け根が削れている' : ''), treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
+        rows.push({ part: partLabel(key), status: m.status || (cv === 'WSD' ? '付け根が削れている' : String(cv)), treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
       }
     });
     if (c0keysS.length && !(state.hiddenS && state.hiddenS['C0GROUPS'])) {
       var gmS = memo['C0GROUPS'] || {};
-      rows.push({ part: c0keysS.map(function (k2) { return partLabel(k2); }).join('、'), status: gmS.status || '', treat: gmS.treat || '', count: gmS.count || '', akey: 'C0GROUPS', kind: 'C', rid: 'A:C0GROUPS' });
+      rows.push({ part: c0keysS.map(function (k2) { return partLabel(k2); }).join('、'), status: gmS.status || 'C0', treat: gmS.treat || '', count: gmS.count || '', akey: 'C0GROUPS', kind: 'C', rid: 'A:C0GROUPS' });
     }
     if (!c0keysS.length) delete memo['C0GROUPS'];
   } else {
@@ -1184,6 +1192,7 @@ function buildRows(tblName) {
   });
   /* 長押しドラッグで並べ替えた順番（行IDの並び）を適用する。
      順番リストにある行はその順に、無い行（新しく増えた行）は元の順序のまま後ろに付ける */
+  rows.forEach(function (r) { r.count = fmtCount(r.count); });
   var ord = state[tblName === 'tableS' ? 'orderS' : 'orderK'];
   if (ord && ord.length) {
     var pos = {};
