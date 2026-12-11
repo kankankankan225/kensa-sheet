@@ -252,9 +252,6 @@
 
     <div id="wstep-chart" style="display:none">
       <div class="wpanel">
-        <div class="req-block" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 14px;margin-bottom:12px;border:2px solid #ef9a9a;border-radius:10px;background:#fffafa;font-weight:700">
-          <span>患者名（必須） <input type="text" class="req-patient" data-bind="patient" placeholder="山田 太郎" style="width:150px;font-size:16px;padding:6px"></span>
-          <span>検査日（必須） <input type="date" class="req-date" data-bind="date" style="font-size:16px;padding:6px"></span>
         </div>
         <div class="wchart-title" id="wchart-title"></div>
         <div class="wchart-legend" id="wchart-legend"></div>
@@ -265,6 +262,7 @@
     <div id="wstep-confirm" style="display:none">
       <div class="wpanel confirm-panel">
         <div class="confirm-title">シートのプレビュー</div>
+        <div id="confirm-who" style="font-size:16px;font-weight:700;color:#37474f;background:#e3f2fd;border-radius:8px;padding:10px 14px;margin-bottom:10px"></div>
         <p>下にシート（本編）が表示されています。内容を確認し、直したいところはそのままタップして直してください。<br>歯式図で記号を付けた歯は、表の「部位」「現在の状態」に自動で入っています（表のセルをタップすると文字を直せます）。<br>表の行は、長押ししてそのまま動かすと順番を入れ替えられます（治療する順番に並べられます）。<br><span style="font-size:12.5px;color:#78909c">※表紙は編集画面には表示されません。印刷すると2ページ目（両面印刷の裏面）に自動で付きます。</span></p>
         <button class="big-print" data-act="printpdf">PDFを開く</button>
         <div style="margin-top:10px"><button class="sub-print" data-act="print">通常印刷（ブラウザ）</button></div>
@@ -1542,6 +1540,8 @@ function renderWizard() {
   document.getElementById('wstep-q').style.display = cur === 'q' ? '' : 'none';
   document.getElementById('wstep-chart').style.display = cur === 'chart' ? '' : 'none';
   document.getElementById('wstep-confirm').style.display = cur === 'confirm' ? '' : 'none';
+  var cw = document.getElementById('confirm-who');
+  if (cw) cw.textContent = '患者名：' + (state.patient || '（未入力）') + '　／　検査日：' + (state.date || '（未入力）');
   document.getElementById('wback').style.visibility = uiStepIdx === 0 ? 'hidden' : 'visible';
   document.getElementById('wnext').style.display = uiStepIdx === steps.length - 1 ? 'none' : '';
   if (uiPhase !== 'select' && cur === 'chart') renderWizardChart();
