@@ -648,7 +648,7 @@ function perioOverlay(doc) {
   /* 診断結果は範囲ブロックの真ん中（x=82）に寄せ、四角い枠で囲む。
      ステージのマークは「歯周炎」の下に、同じく真ん中に置く */
   /* 左：上に診断名（改行なし）、下にイラスト */
-  h += sRect(34, 40, 96, 94, { rx: 2, fill: '#ffffff', attrs: ' pointer-events="none"' });
+  h += sRect(28, 38, 336, 98, { fill: '#ffffff', attrs: ' pointer-events="none"' });
   if (p.diag && isStage) {
     h += sTxt(72, 58, '歯周炎', { size: 14, weight: 700, fill: '#44586c', pe: false });
     h += '<circle cx="106" cy="53" r="10" fill="#d7e5f5" pointer-events="none"/>';
