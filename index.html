@@ -448,6 +448,8 @@ function migrateTable(tblName, memoName) {
   while (state.riskK.length < 5) state.riskK.push(false);
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
+  var snackMap = { 'あまりしない': 'rare', '規則的': 'regular', '不規則': 'irregular' };
+  if (snackMap[state.snack]) state.snack = snackMap[state.snack];
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
   if (!state.perio.smokeStatus && state.perio.smoking) state.perio.smokeStatus = 'yes';
   if (!state.perio.diabStatus && state.perio.hba1c) state.perio.diabStatus = 'yes';
@@ -863,7 +865,7 @@ var RISK_ITEMS = [
   { label: '糖尿病がある', kind: 'diab' },
   { label: '歯ぎしり・くいしばりがある', kind: 'bite' },
   { label: '不適合の詰め物がある', kind: 'misfit', sIdx: 7, kIdx: 3 },
-  { label: '間食や甘いものが多い・不規則', kind: 'manual', sIdx: 3, kIdx: 4 },
+  { label: '間食や甘いものが多い・不規則', kind: 'snack' },
   { label: '出血率が20％以上', kind: 'manual', sIdx: 4, kIdx: 2 },
   { label: '磨き残しが多い', kind: 'manual', sIdx: 0, kIdx: 0 },
   { label: '歯石・着色がある', kind: 'manual', sIdx: 1, kIdx: 1 }
@@ -879,6 +881,7 @@ function riskItemState(it, doc) {
   if (it.kind === 'smoke') { on = p.smokeStatus === 'yes'; if (on && String(p.smoking).trim() !== '') lab += '（' + p.smoking + '本/1日）'; }
   else if (it.kind === 'diab') { on = p.diabStatus === 'yes'; if (on && String(p.hba1c).trim() !== '') lab += '（HbA1c ' + p.hba1c + '）'; }
   else if (it.kind === 'bite') on = p.biteAns === 'yes';
+  else if (it.kind === 'snack') on = state.snack === 'irregular';
   else if (it.kind === 'misfit') on = hasMisfit() || !!(doc === 'seimitsu' ? state.riskS[it.sIdx] : state.riskK[it.kIdx]);
   else on = !!(doc === 'seimitsu' ? state.riskS[it.sIdx] : state.riskK[it.kIdx]);
   return { on: on, lab: lab };
@@ -894,7 +897,7 @@ function riskSeimitsu() {
     h += sRect(cx - 6.25, cy - 6.25, 12.5, 12.5, { rx: 2, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
     if (st.on) h += sCheck(cx, cy, 10.5);
     h += sTxt(cx + 11, cy + 3, st.lab, { size: 8.5, fill: '#333', anchor: 'start', pe: false });
-    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite') h += sHit(cx - 10, cy - 8, 150, 16, 'riskderived', ' data-kind="' + it.kind + '"');
+    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite' || it.kind === 'snack') h += sHit(cx - 10, cy - 8, 150, 16, 'riskderived', ' data-kind="' + it.kind + '"');
     else h += sHit(cx - 10, cy - 8, i < 5 ? 150 : 140, 16, 'risk', ' data-list="riskS" data-idx="' + it.sIdx + '"');
   });
   return h;
@@ -936,7 +939,7 @@ function riskKeikaku() {
     h += sRect(x, y - 5.5, 11, 11, { rx: 1.5, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9 });
     if (st.on) h += sCheck(x + 5.5, y, 12);
     h += sTxt(x + 16, y + 3.5, st.lab, { size: 9.5, fill: '#333', anchor: 'start', pe: false });
-    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite') h += sHit(x - 6, y - 9, 160, 18, 'riskderived', ' data-kind="' + it.kind + '"');
+    if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite' || it.kind === 'snack') h += sHit(x - 6, y - 9, 160, 18, 'riskderived', ' data-kind="' + it.kind + '"');
     else h += sHit(x - 6, y - 9, i < 5 ? 160 : 150, 18, 'risk', ' data-list="riskK" data-idx="' + it.kIdx + '"');
   });
   return h;
@@ -1255,6 +1258,7 @@ function unansweredItems() {
   var pp = state.perioPlan;
   var countsOk = (state.doc !== 'keikaku' && pp.none) || (String(pp.upper).trim() !== '' && String(pp.lower).trim() !== '');
   if (!countsOk) list.push({ id: 'counts', label: '歯周病治療の回数（縁上・縁下）' });
+  if (!state.snack) list.push({ id: 'snack', label: '間食' });
   return list;
 }
 function qBtn(act, val, label, sel) {
@@ -1268,7 +1272,7 @@ function renderProgress() {
   else { el.textContent = 'あと' + un.length + '項目で完成'; el.classList.remove('done'); }
   var unMap = {};
   un.forEach(function (u) { unMap[u.id] = true; });
-  ['diag', 'grade', 'extent', 'smoke', 'diab', 'bite', 'counts'].forEach(function (id) {
+  ['diag', 'grade', 'extent', 'smoke', 'diab', 'bite', 'counts', 'snack'].forEach(function (id) {
     var q = document.getElementById('q-' + id);
     if (q) q.classList.toggle('unanswered', !!unMap[id]);
   });
@@ -1334,6 +1338,11 @@ function renderQuestions() {
     '<span class="q-note">縁下（歯茎の下） <input type="text" inputmode="numeric" id="qp-lower" data-bind="plower" value="' + esc(pp.lower) + '"> 回</span>' +
     (state.doc === 'seimitsu' ? qBtn('plannone', '', '治療なし', !!pp.none) : '') +
     '</div></div>';
+  /* 8. 間食（不規則のときリスク欄に自動でチェック） */
+  h += '<div class="' + cls('snack') + '" id="q-snack"><div class="q-title"><span class="q-num">8</span>間食は？' + badge + '</div><div class="q-opts">' +
+    qBtn('snackans', 'rare', 'あまりしない', state.snack === 'rare') +
+    qBtn('snackans', 'regular', '規則的', state.snack === 'regular') +
+    qBtn('snackans', 'irregular', '不規則', state.snack === 'irregular') + '</div></div>';
   body.innerHTML = h;
   renderProgress();
 }
@@ -1790,6 +1799,9 @@ document.addEventListener('click', function (e) {
       var curb = state.perio.biteAns;
       state.perio.biteAns = curb === 'yes' ? 'no' : curb === 'no' ? 'unanswered' : 'yes';
       state.perio.bite = state.perio.biteAns === 'yes';
+    } else if (rk === 'snack') {
+      var sOrder = ['', 'rare', 'regular', 'irregular'];
+      state.snack = sOrder[(sOrder.indexOf(state.snack) + 1) % sOrder.length];
     }
     save(); renderPerioSheets(); renderQuestions();
   } else if (act === 'diag') {
@@ -1820,6 +1832,9 @@ document.addEventListener('click', function (e) {
   } else if (act === 'biteans') {
     state.perio.biteAns = el.dataset.val;
     state.perio.bite = el.dataset.val === 'yes';
+    save(); renderPerioSheets(); renderQuestions();
+  } else if (act === 'snackans') {
+    state.snack = state.snack === el.dataset.val ? '' : el.dataset.val;
     save(); renderPerioSheets(); renderQuestions();
   } else if (act === 'plannone') {
     state.perioPlan.none = !state.perioPlan.none;
