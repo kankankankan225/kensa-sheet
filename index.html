@@ -1046,6 +1046,20 @@ function tableOverlay(tblName) {
   return h;
 }
 
+/* アフターの題名も他シートと同じスタイル（9pt＋スカイブルーの線）に揃える。
+   土台の点線題名は白で消してから重ねる */
+function afterTitles() {
+  var h = '';
+  function cover(x, y, w) { h += sRect(x, y - 11, w, 15, { fill: '#ffffff', attrs: ' pointer-events="none"' }); }
+  cover(24, 25.5, 382); h += sheetTitle(28, 25.5, '治療前後の比較', 402);
+  cover(442, 25.5, 356); h += sheetTitle(446, 25.5, '治療した歯', 794);
+  cover(442, 185, 356); h += sheetTitle(446, 185, '歯周ポケット', 794);
+  cover(442, 368, 150); h += sheetTitle(446, 368, '歯周ポケットの比較', 592);
+  cover(598, 368, 200); h += sheetTitle(602, 368, 'リスクチェック', 794);
+  cover(442, 502, 356); h += sheetTitle(446, 502, '推奨メンテナンス期間', 794);
+  return h;
+}
+
 /* ============ シート描画 ============ */
 function renderSheet(doc) {
   var sheet = document.getElementById('sheet-' + doc);
@@ -1072,6 +1086,7 @@ function renderSheet(doc) {
     h += tableOverlay('tableK');
     h += planOverlayKeikaku();
   } else {
+    h += afterTitles();
     h += chartOverlayA();
     h += riskOverlay('riskA');
   }
