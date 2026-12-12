@@ -1027,24 +1027,29 @@ function tableOverlay(tblName) {
       var editable = !isAuto || f === 'treat' || f === 'count' || f === 'status';
       if (val !== '') {
         /* 枠からはみ出さないよう、列幅に合わせて折り返す（部位のまとめ行など） */
-        var maxChars = Math.max(3, Math.floor((cw - 8) / (fontSize * 0.95)));
-        var lines = [], rest = String(val);
-        while (rest.length > maxChars) {
-          var cut = rest.lastIndexOf('、', maxChars);
-          if (cut < maxChars * 0.4) cut = maxChars - 1;
-          lines.push(rest.slice(0, cut + 1));
-          rest = rest.slice(cut + 1);
+        var fs = fontSize, lines = [];
+        for (var attempt = 0; attempt < 6; attempt++) {
+          var maxChars = Math.max(3, Math.floor((cw - 8) / (fs * 0.95)));
+          lines = []; var rest = String(val);
+          while (rest.length > maxChars) {
+            var cut = rest.lastIndexOf('、', maxChars);
+            if (cut < maxChars * 0.4) cut = maxChars - 1;
+            lines.push(rest.slice(0, cut + 1));
+            rest = rest.slice(cut + 1);
+          }
+          if (rest) lines.push(rest);
+          if (lines.length * fs * 1.15 <= rowH - 2 || fs <= 5) break;
+          fs -= 0.7;
         }
-        if (rest) lines.push(rest);
-        var lh = fontSize * 1.15;
-        var y0 = top + rowH / 2 - (lines.length - 1) * lh / 2 + fontSize * 0.36;
+        var lh = fs * 1.15;
+        var y0 = top + rowH / 2 - (lines.length - 1) * lh / 2 + fs * 0.36;
         lines.forEach(function (ln, li) {
           if (f === 'count') {
-            h += sTxt(cx0 + cw / 2, y0 + li * lh, ln, { size: fontSize, fill: '#333' });
+            h += sTxt(cx0 + cw / 2, y0 + li * lh, ln, { size: fs, fill: '#333' });
           } else if (f === 'part' && isAuto) {
-            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fontSize, weight: 600, fill: '#20507e', anchor: 'start' });
+            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fs, weight: 600, fill: '#20507e', anchor: 'start' });
           } else {
-            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fontSize, fill: '#333', anchor: 'start' });
+            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fs, fill: '#333', anchor: 'start' });
           }
         });
       }
