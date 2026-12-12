@@ -1026,13 +1026,27 @@ function tableOverlay(tblName) {
          歯式図からの自動値を初期値として、書き換え内容を上書きとして保持する） */
       var editable = !isAuto || f === 'treat' || f === 'count' || f === 'status';
       if (val !== '') {
-        if (f === 'count') {
-          h += sTxt(cx0 + cw / 2, base, val, { size: fontSize, fill: '#333' });
-        } else if (f === 'part' && isAuto) {
-          h += sTxt(cx0 + 4, base, val, { size: fontSize, weight: 600, fill: '#20507e', anchor: 'start' });
-        } else {
-          h += sTxt(cx0 + 4, base, val, { size: fontSize, fill: '#333', anchor: 'start' });
+        /* 枠からはみ出さないよう、列幅に合わせて折り返す（部位のまとめ行など） */
+        var maxChars = Math.max(3, Math.floor((cw - 8) / (fontSize * 0.95)));
+        var lines = [], rest = String(val);
+        while (rest.length > maxChars) {
+          var cut = rest.lastIndexOf('、', maxChars);
+          if (cut < maxChars * 0.4) cut = maxChars - 1;
+          lines.push(rest.slice(0, cut + 1));
+          rest = rest.slice(cut + 1);
         }
+        if (rest) lines.push(rest);
+        var lh = fontSize * 1.15;
+        var y0 = top + rowH / 2 - (lines.length - 1) * lh / 2 + fontSize * 0.36;
+        lines.forEach(function (ln, li) {
+          if (f === 'count') {
+            h += sTxt(cx0 + cw / 2, y0 + li * lh, ln, { size: fontSize, fill: '#333' });
+          } else if (f === 'part' && isAuto) {
+            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fontSize, weight: 600, fill: '#20507e', anchor: 'start' });
+          } else {
+            h += sTxt(cx0 + 4, y0 + li * lh, ln, { size: fontSize, fill: '#333', anchor: 'start' });
+          }
+        });
       }
       if (editable) {
         var idAttrs = isAuto ? ' data-akey="' + r.akey + '" data-kind="' + r.kind + '"' : ' data-midx="' + r.midx + '"';
@@ -1123,7 +1137,7 @@ function chartEntries(chartName) {
    歯をキーにした memo で保持し、歯の選択を外したらそのメモも捨てる。
    同じ歯に記号とC分類の両方が付いている場合は、記号の行にまとめて1行だけにする */
 function fmtCount(c) {
-  c = String(c || '').trim();
+  c = String(c || '').trim().replace(/^まとめて/, '');
   if (!c) return '';
   if (/^[0-9]+$/.test(c)) return c + '回';
   if (/^[0-9]+[〜~\-][0-9]+$/.test(c)) return c + '回';
@@ -1188,7 +1202,6 @@ function buildRows(tblName) {
       }
       var gm2 = memo[gk] || {};
       var cnt = gm2.count || g.count || '';
-      if (cnt && cnt.indexOf('まとめて') !== 0) cnt = 'まとめて' + cnt;
       rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.statusOv !== undefined ? gm2.statusOv : g.status, treat: gm2.treat || g.treat, count: cnt, akey: gk, kind: 'K', rid: 'A:' + gk });
     });
     /* C0はすべて経過観察のため、該当歯を1行にまとめる（治療内容の初期値は「経過観察」） */
