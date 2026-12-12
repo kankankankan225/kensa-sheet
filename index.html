@@ -1211,16 +1211,17 @@ function hotetsuChart(chartName, X, Y) {
       var key = toothKey(row, i), v = state[chartName][key];
       var x0 = tx(bounds[i]), x1 = tx(bounds[i + 1]);
       if (v) {
-        var cy0 = row === 'U' ? ty(86) : ty(119), cy1 = row === 'U' ? ty(117) : ty(150);
+        var cy0 = row === 'U' ? ty(85) : ty(129), cy1 = row === 'U' ? ty(107) : ty(151);
         if (v === '欠損') {
           h += sTxt((x0 + x1) / 2, (cy0 + cy1) / 2, '×', { size: 20, weight: 700, fill: '#888', base: 'central', pe: false });
         } else {
-          var ccx = (x0 + x1) / 2, cw2 = Math.min((x1 - x0) - 3, 21);
+          var ccx = (x0 + x1) / 2, cw2 = Math.min((x1 - x0) - 4, 20);
           var fill = v === 'むし歯' ? '#ffffff' : (HOTETSU_COLORS[v] || '#fff');
           h += '<path d="' + crownPath(ccx, cy0, cy1, cw2, row === 'U') + '" fill="' + fill + '" stroke="#7d90a5" stroke-width="0.9" pointer-events="none"/>';
           if (v === 'むし歯') h += '<circle cx="' + ccx + '" cy="' + ((cy0 + cy1) / 2) + '" r="4.5" fill="#6b4423" pointer-events="none"/><circle cx="' + (ccx + 4) + '" cy="' + ((cy0 + cy1) / 2 + 5) + '" r="2.4" fill="#8d5a3b" pointer-events="none"/>';
           if (v.indexOf('詰め物') === 0) h += '<ellipse cx="' + ccx + '" cy="' + (row === 'U' ? cy1 - 5 : cy0 + 5) + '" rx="' + (cw2 * 0.3) + '" ry="3.4" fill="' + (v.indexOf('銀') >= 0 ? '#8fa6b5' : '#e8e2d4') + '" stroke="#7d90a5" stroke-width="0.6" pointer-events="none"/>';
           if (v === 'インプラント') {
+            h += sRect(x0 + 1, row === 'U' ? ty(48) : ty(151), (x1 - x0) - 2, ty(85) - ty(48), { fill: '#fefffe', attrs: ' pointer-events="none"' });
             var sy = row === 'U' ? cy0 : cy1, dir = row === 'U' ? -1 : 1;
             h += '<path d="M' + (ccx - 3.5) + ' ' + sy + ' L' + (ccx + 3.5) + ' ' + sy + ' L' + ccx + ' ' + (sy + dir * 17) + ' Z" fill="#b0bec5" stroke="#78909c" stroke-width="0.7" pointer-events="none"/>';
             for (var sr = 1; sr <= 3; sr++) h += '<line x1="' + (ccx - 3.5 + sr * 0.8) + '" y1="' + (sy + dir * sr * 4.5) + '" x2="' + (ccx + 3.5 - sr * 0.8) + '" y2="' + (sy + dir * sr * 4.5) + '" stroke="#78909c" stroke-width="0.7" pointer-events="none"/>';
@@ -1229,7 +1230,7 @@ function hotetsuChart(chartName, X, Y) {
             var nb = state[chartName][toothKey(row, i + 1)];
             if (nb === 'ブリッジ' && i < 15) {
               var nx1 = tx(bounds[i + 2]);
-              h += sRect(ccx, row === 'U' ? cy1 - 7 : cy0, nx1 - ccx - (x1 - x0) / 2, 7, { fill: '#eef3f6', stroke: '#7d90a5', sw: 0.7, attrs: ' pointer-events="none"' });
+              h += sRect(ccx, row === 'U' ? cy0 + 2 : cy1 - 9, nx1 - ccx - (x1 - x0) / 2, 7, { fill: '#eef3f6', stroke: '#7d90a5', sw: 0.7, attrs: ' pointer-events="none"' });
             }
           }
         }
