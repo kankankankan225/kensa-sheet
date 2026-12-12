@@ -1191,6 +1191,7 @@ function renderSheet(doc) {
     h += planOverlayKeikaku();
   } else if (doc === 'planonly') {
     h += planOnlyOverlay();
+    h += sRect(424, 19, 386, 20, { fill: '#fefffe' });
     h += sheetTitle(445, 34.5, 'むし歯の検査結果', 790);
     h += chartOverlayK();
     h += tableOverlay('tableP');
