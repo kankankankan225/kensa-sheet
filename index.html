@@ -2048,32 +2048,19 @@ function openSheetPdf(doc, win) {
     .then(function (bufs) {
       var blob = buildSheetPdf(bufs[0], bufs[1]);
       var url = URL.createObjectURL(blob);
-      if (win) {
-        try { win.location = url; } catch (e) {}
-        /* iPad Safariでは先に開いたタブへの blob 遷移が反映されないことがある。
-           少し待っても白紙のままなら、タップで開けるリンクをそのタブに表示する */
-        setTimeout(function () {
-          try {
-            if (win.closed) return;
-            var href = '';
-            try { href = win.location.href || ''; } catch (e) { return; }
-            if (href.indexOf('blob:') === 0) return;
-            win.document.open();
-            win.document.write('<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>検査結果シートPDF</title></head>' +
-              '<body style="font-family:sans-serif;text-align:center;padding:48px 20px;color:#263238">' +
-              '<p style="font-size:18px;font-weight:700">PDFができました</p>' +
-              '<p style="margin:28px 0"><a href="' + url + '" style="display:inline-block;font-size:18px;background:#4fc3f7;color:#0d2f45;padding:16px 44px;border-radius:999px;text-decoration:none;font-weight:700">PDFを開く</a></p>' +
-              '<p style="color:#78909c;font-size:13px;line-height:1.7">上のボタンをタップするとPDFが表示されます。<br>そのまま共有・印刷できます。</p>' +
-              '</body></html>');
-            win.document.close();
-          } catch (e) {}
-        }, 1500);
-        return;
-      }
-      var a = document.createElement('a');
-      a.href = url; a.target = '_blank'; a.rel = 'noopener';
-      a.download = '検査結果シート.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
+      if (win) { try { win.close(); } catch (e) {} }
+      var old = document.getElementById('pdf-ready');
+      if (old) old.remove();
+      var box = document.createElement('div');
+      box.id = 'pdf-ready';
+      box.style.cssText = 'position:fixed;inset:0;z-index:500;background:rgba(38,50,56,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+      box.innerHTML = '<div style="background:#fff;border-radius:18px;padding:28px 24px;text-align:center;max-width:340px;width:100%">' +
+        '<p style="font-size:18px;font-weight:700;margin:0 0 18px;color:#263238">PDFができました</p>' +
+        '<a href="' + url + '" target="_blank" rel="noopener" style="display:block;font-size:18px;background:#4fc3f7;color:#0d2f45;padding:16px 20px;border-radius:999px;text-decoration:none;font-weight:700">PDFを開く</a>' +
+        '<button id="pdf-ready-close" style="margin-top:14px;border:none;background:none;color:#78909c;font-size:14px;padding:8px">閉じる</button></div>';
+      document.body.appendChild(box);
+      document.getElementById('pdf-ready-close').addEventListener('click', function () { box.remove(); });
+      box.addEventListener('click', function (e) { if (e.target === box) box.remove(); });
     })
     .catch(function (err) {
       if (win) { try { win.close(); } catch (e) {} }
