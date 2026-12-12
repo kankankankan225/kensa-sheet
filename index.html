@@ -6,7 +6,7 @@
 <title>検査結果シート作成ツール｜ムラオ歯科クリニック</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; overflow-x: hidden; max-width: 100vw; }
   body {
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "YuGothic", "Noto Sans JP", sans-serif;
     background: #eef5fa;
@@ -174,7 +174,7 @@
   }
   .tp-btn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; }
   .tp-btn.danger { color: #b71c1c; border-color: #ef9a9a; }
-  .big-chart { max-width: 940px; margin: 0 auto; }
+  .big-chart { max-width: min(940px, 100vw); margin: 0 auto; }
   .big-chart svg { width: 100%; height: auto; display: block; }
   .wnav { display: flex; justify-content: space-between; max-width: 1000px; margin: 16px auto 26px; padding: 0 2px; }
   .wnav button { font-size: 17px; padding: 13px 38px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit; }
@@ -1724,8 +1724,8 @@ function openToothPalette(chart, key, x, y) {
   h += '<button class="tp-btn danger" data-act="tpick" data-val="">消す</button>';
   pal.innerHTML = h;
   pal.style.display = 'flex';
-  var left = Math.min(x + 12, window.innerWidth - 310);
-  var top = Math.min(y + 12, window.innerHeight - 190);
+  var left = Math.min(x + 12, window.innerWidth - pal.offsetWidth - 8);
+  var top = Math.min(y + 12, window.innerHeight - pal.offsetHeight - 8);
   pal.style.left = Math.max(8, left) + 'px';
   pal.style.top = Math.max(8, top) + 'px';
 }
@@ -2075,9 +2075,9 @@ function openSheetPdf(doc, win) {
       a.download = '検査結果シート.pdf';
       document.body.appendChild(a); a.click(); a.remove();
     })
-    .catch(function () {
+    .catch(function (err) {
       if (win) { try { win.close(); } catch (e) {} }
-      window.print();
+      alert('PDFを作れませんでした（' + (err && err.message ? err.message : err) + '）。画面を写真でマルに送ってください。');
     });
 }
 
