@@ -231,6 +231,7 @@
       <button class="docsel-btn" data-act="docsel" data-doc="seimitsu">精密検査<small>検査結果のシート</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="keikaku">治療計画<small>検査結果と治療の計画</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="planonly">治療計画のみ<small>診断・ポケットなし</small></button>
+      <button class="docsel-btn" data-act="docsel" data-doc="hotetsu">補綴カウンセリング<small>治療前後の比較</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="after">アフター<small>今回の治療のまとめ</small></button>
     </div>
   </div>
@@ -306,6 +307,15 @@
     <svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
     <input class="cell-editor" type="text">
     <button class="addrow" data-act="addrow" data-tbl="tableK">＋ 行を追加</button>
+  </div>
+  <div class="sheet cover"><img class="base" data-base="keikaku2" alt=""><svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+
+<!-- ================= 補綴カウンセリング ================= -->
+<div class="doc" id="doc-hotetsu">
+  <div class="sheet" id="sheet-hotetsu">
+    <img class="base" alt="">
+    <svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
   <div class="sheet cover"><img class="base" data-base="keikaku2" alt=""><svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg></div>
 </div>
@@ -401,7 +411,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -605,6 +615,7 @@ var COVER_NAME_POS = {
   seimitsu: { cx: 638, y1: 124, y2: 143 },
   keikaku: { cx: 626, y1: 144, y2: 163 },
   planonly: { cx: 626, y1: 144, y2: 163 },
+  hotetsu: { cx: 626, y1: 144, y2: 163 },
   after: { cx: 616, y1: 149, y2: 168 }
 };
 function coverNameOverlay(doc) {
@@ -1164,12 +1175,111 @@ function planOnlyOverlay() {
   return h;
 }
 
+
+/* 補綴カウンセリング：治療計画の歯式イラストを現在／治療後で並べ、状態で色を変える */
+var HOTETSU_OPTS1 = ['むし歯', '銀歯', '金歯', 'セラミック', '欠損', 'インプラント'];
+var HOTETSU_OPTS2 = ['詰め物（銀）', '詰め物（白）', '被せ物（銀）', '被せ物（金）', '被せ物（セラミック）', '被せ物（ハイブリッド）', 'インプラント', 'ブリッジ', '義歯'];
+var HOTETSU_COLORS = {
+  'むし歯': '#8d5a3b', '銀歯': '#aebfc9', '金歯': '#e3c15c', 'セラミック': '#ffffff',
+  '詰め物（銀）': '#aebfc9', '詰め物（白）': '#ffffff', '被せ物（銀）': '#aebfc9',
+  '被せ物（金）': '#e3c15c', '被せ物（セラミック）': '#ffffff', '被せ物（ハイブリッド）': '#f0e2cf',
+  'インプラント': '#ffffff', 'ブリッジ': '#eef3f6', '義歯': '#f6d9d4'
+};
+function hotetsuChart(chartName, X, Y) {
+  var sc = 374 / 355, h = '';
+  var cid = 'hclip' + chartName;
+  h += '<defs><clipPath id="' + cid + '"><rect x="' + X + '" y="' + Y + '" width="374" height="164"/></clipPath></defs>';
+  h += '<g clip-path="url(#' + cid + ')"><image href="' + IMG.keikaku1 + '" x="' + (X - 440 * sc).toFixed(1) + '" y="' + (Y - 42 * sc).toFixed(1) + '" width="' + (842 * sc).toFixed(1) + '" height="' + (595 * sc).toFixed(1) + '" pointer-events="none"/></g>';
+  function tx(x) { return X + (x - 440) * sc; }
+  function ty(y) { return Y + (y - 42) * sc; }
+  ['U', 'L'].forEach(function (row) {
+    var bounds = row === 'U' ? CHART_K.bU : CHART_K.bL;
+    for (var i = 0; i < 16; i++) {
+      var key = toothKey(row, i), v = state[chartName][key];
+      var x0 = tx(bounds[i]), x1 = tx(bounds[i + 1]);
+      if (v) {
+        var cy0 = row === 'U' ? ty(86) : ty(119), cy1 = row === 'U' ? ty(117) : ty(150);
+        if (v === '欠損') {
+          h += sTxt((x0 + x1) / 2, (cy0 + cy1) / 2, '×', { size: 20, weight: 700, fill: '#888', base: 'central', pe: false });
+        } else {
+          h += sRect(x0 + 1.5, cy0, (x1 - x0) - 3, cy1 - cy0, { rx: 5, fill: HOTETSU_COLORS[v] || '#fff', stroke: '#9db3c4', sw: 0.8, attrs: ' fill-opacity="0.88" pointer-events="none"' });
+          if (v === 'むし歯') h += '<circle cx="' + ((x0 + x1) / 2) + '" cy="' + ((cy0 + cy1) / 2) + '" r="4" fill="#5d3a22" pointer-events="none"/>';
+          if (v === 'インプラント') h += sTxt((x0 + x1) / 2, row === 'U' ? ty(72) : ty(166), '〰', { size: 10, fill: '#78909c', pe: false });
+        }
+      }
+      h += sHit(x0, ty(row === 'U' ? CHART_K.top : CHART_K.mid), x1 - x0, ty(row === 'U' ? CHART_K.mid : CHART_K.bot) - ty(row === 'U' ? CHART_K.top : CHART_K.mid), 'tooth', ' data-chart="' + chartName + '" data-key="' + key + '"');
+    }
+  });
+  return h;
+}
+function hotetsuOverlay() {
+  var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
+  h += sheetTitle(28, 33.5, '現在の状態', 402);
+  h += sheetTitle(445, 33.5, '治療後の状態', 814);
+  h += hotetsuChart('chartH1', 28, 44);
+  h += hotetsuChart('chartH2', 440, 44);
+  h += sTxt(421, 130, '▶', { size: 18, fill: '#7fb6d9', pe: false });
+  /* 左下：材料比較 */
+  h += sheetTitle(28, 238, '材料の比較', 402);
+  var mats = [
+    ['銀歯（保険）', '銀色で目立つ', '丈夫だが金属アレルギーの心配', '保険適用'],
+    ['金歯', '金色', '適合が良く長持ちしやすい', '自費'],
+    ['セラミック', '白く自然', '変色しにくい・欠けることがある', '自費'],
+    ['ハイブリッド', '白く自然', 'やや変色・すり減りやすい', '自費（保険の場合も）']
+  ];
+  var mx = [28, 118, 208, 322, 402];
+  ['材料', '見た目', '特徴', '費用'].forEach(function (hd, ci) {
+    h += sTxt((mx[ci] + mx[ci + 1]) / 2, 256, hd, { size: 8, fill: '#555', pe: false });
+  });
+  mats.forEach(function (m, ri) {
+    var y = 262 + ri * 34;
+    h += '<line x1="28" y1="' + y + '" x2="402" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    m.forEach(function (cell, ci) {
+      var sw = ci === 0 ? [ '#aebfc9', '#e3c15c', '#ffffff', '#f0e2cf' ][ri] : null;
+      if (sw) h += sRect(mx[0] + 2, y + 9, 12, 12, { rx: 3, fill: sw, stroke: '#9db3c4', sw: 0.8 });
+      h += sTxt(mx[ci] + (ci === 0 ? 18 : 4), y + 19, cell, { size: ci === 2 ? 7.5 : 8.5, weight: ci === 0 ? 600 : 400, fill: '#333', anchor: 'start', pe: false });
+    });
+  });
+  h += '<line x1="28" y1="398" x2="402" y2="398" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+  h += sheetTitle(28, 428, 'メモ', 402);
+  [462, 500, 538, 576].forEach(function (y) {
+    h += '<line x1="28" y1="' + y + '" x2="402" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
+  });
+  /* 右下：部位ごとの前後 */
+  h += sheetTitle(445, 238, '部位ごとの変化', 814);
+  var keys = {};
+  Object.keys(state.chartH1).forEach(function (k) { keys[k] = 1; });
+  Object.keys(state.chartH2).forEach(function (k) { keys[k] = 1; });
+  var list = [];
+  ['U', 'L'].forEach(function (row) {
+    for (var i = 0; i < 16; i++) { var k = toothKey(row, i); if (keys[k]) list.push(k); }
+  });
+  var txs = [440, 510, 650, 814];
+  ['部位', '現在', '治療後'].forEach(function (hd, ci) {
+    h += sTxt((txs[ci] + txs[ci + 1]) / 2, 256, hd, { size: 8, fill: '#555', pe: false });
+  });
+  var n = Math.max(6, list.length), rowH = (576 - 262) / n;
+  for (var r = 0; r <= n; r++) {
+    h += '<line x1="440" y1="' + (262 + rowH * r) + '" x2="814" y2="' + (262 + rowH * r) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+  }
+  txs.forEach(function (x) {
+    h += '<line x1="' + x + '" y1="262" x2="' + x + '" y2="576" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+  });
+  list.forEach(function (k, ri) {
+    var base = 262 + rowH * ri + rowH / 2 + 3.5;
+    h += sTxt(446, base, partLabel(k), { size: 9, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+    h += sTxt(516, base, state.chartH1[k] || '—', { size: 9, fill: '#333', anchor: 'start', pe: false });
+    h += sTxt(656, base, state.chartH2[k] || '—', { size: 9, fill: '#333', anchor: 'start', pe: false });
+  });
+  return h;
+}
+
 /* ============ シート描画 ============ */
 function renderSheet(doc) {
   var sheet = document.getElementById('sheet-' + doc);
   if (!sheet) return;
   var img = sheet.querySelector('img.base');
-  if (img && !img.getAttribute('src')) img.setAttribute('src', IMG[(doc === 'planonly' ? 'keikaku' : doc) + '1']);
+  if (img && !img.getAttribute('src')) img.setAttribute('src', IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + '1']);
   var svg = sheet.querySelector('svg.ov');
   if (!svg) return;
   var h = '';
@@ -1189,6 +1299,8 @@ function renderSheet(doc) {
     h += chartOverlayK();
     h += tableOverlay('tableK');
     h += planOverlayKeikaku();
+  } else if (doc === 'hotetsu') {
+    h += hotetsuOverlay();
   } else if (doc === 'planonly') {
     h += planOnlyOverlay();
     h += sRect(424, 19, 386, 20, { fill: '#fefffe' });
@@ -1210,7 +1322,7 @@ function renderCover(doc) {
   if (svg) svg.innerHTML = coverNameOverlay(doc);
 }
 function renderTabs() {
-  ['seimitsu', 'keikaku', 'planonly', 'after'].forEach(function (d) {
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).classList.toggle('active', d === state.doc);
   });
 }
@@ -1449,6 +1561,7 @@ function unansweredItems() {
   var p = state.perio, list = [];
   if (!String(state.patient || '').trim()) list.push({ id: 'patient', label: '患者名' });
   if (!String(state.date || '').trim()) list.push({ id: 'date', label: '検査日' });
+  if (state.doc === 'hotetsu') return list;
   if (state.doc !== 'planonly') {
     if (!p.diag) list.push({ id: 'diag', label: '歯周病診断結果' });
     var gradeNA = (p.diag === 'H' || p.diag === 'G');
@@ -1499,6 +1612,11 @@ function renderQuestions() {
   function cls(id) { return 'q' + (unMap[id] ? ' unanswered' : ''); }
   var badge = '<span class="q-badge">未回答</span>';
   var h = '';
+  if (state.doc === 'hotetsu') {
+    body.innerHTML = '<div class="q"><div class="q-title">患者名と検査日を入れて「次へ」を押してください</div><div class="q-note">次の画面で、現在の状態と治療後の状態を歯をタップして選びます。</div></div>';
+    renderProgress();
+    return;
+  }
   if (state.doc !== 'planonly') {
   /* 1. 歯周病診断結果 */
   h += '<div class="' + cls('diag') + '" id="q-diag"><div class="q-title"><span class="q-num">1</span>歯周病診断結果は？' + badge + '</div><div class="q-opts">';
@@ -1565,7 +1683,7 @@ function openToothPalette(chart, key, x, y) {
   if (!pal) return;
   var cur = state[chart][key] || '';
   var h = '<div class="tp-title">' + partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態') + '</div>';
-  var opts = chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
+  var opts = chart === 'chartH1' ? HOTETSU_OPTS1 : chart === 'chartH2' ? HOTETSU_OPTS2 : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
     h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + o + '</button>';
   });
@@ -1648,11 +1766,12 @@ function paletteHTML() {
   h += '</div>';
   return h;
 }
-var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', after: '380 28 432 148' };
+var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', hotetsu: '13 10 816 210', after: '380 28 432 148' };
 function renderWizardChart() {
   var doc = state.doc;
-  var inner = '<image href="' + IMG[(doc === 'planonly' ? 'keikaku' : doc) + '1'] + '" x="0" y="0" width="842" height="595"/>';
+  var inner = '<image href="' + IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + '1'] + '" x="0" y="0" width="842" height="595"/>';
   if (doc === 'seimitsu') inner += chartOverlayS() + countsOverlay();
+  else if (doc === 'hotetsu') inner += hotetsuOverlay();
   else if (doc === 'keikaku' || doc === 'planonly') inner += chartOverlayK();
   else inner += chartOverlayA();
   document.getElementById('wchart').innerHTML =
@@ -1669,6 +1788,9 @@ function renderWizardChart() {
       title.textContent = 'むし歯の状態を入力してください（歯をタップして C分類を選んでください）';
       legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字で出ます）</span>';
     }
+  } else if (doc === 'hotetsu') {
+    title.textContent = '左が現在の状態、右が治療後の状態です。歯をタップして選んでください';
+    legend.innerHTML = '<span class="wl-item">むし歯・銀歯などの現在と、詰め物・被せ物などの治療後を選べます</span>';
   } else if (doc === 'keikaku' || doc === 'planonly') {
     title.textContent = '歯をタップして、状態を選んでください';
     legend.innerHTML = '<span class="wl-item">' + CARIES_OPTS_K.join(' ／ ') + ' から選べます</span>';
@@ -1706,15 +1828,15 @@ function renderWizard() {
   document.getElementById('wnext').style.display = uiStepIdx === steps.length - 1 ? 'none' : '';
   if (uiPhase !== 'select' && cur === 'chart') renderWizardChart();
   var showDocs = uiPhase !== 'select' && cur === 'confirm';
-  ['seimitsu', 'keikaku', 'planonly', 'after'].forEach(function (d) {
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).style.display = (showDocs && d === state.doc) ? '' : 'none';
   });
 }
 /* 歯式図が変わったときの再描画（シート側＋ウィザード側） */
 function refreshChart(chart) {
-  var doc = chart === 'chartS' || chart === 'chartSC' ? 'seimitsu' : chart === 'chartK' ? (state.doc === 'planonly' ? 'planonly' : 'keikaku') : 'after';
+  var doc = chart === 'chartS' || chart === 'chartSC' ? 'seimitsu' : chart === 'chartH1' || chart === 'chartH2' ? 'hotetsu' : chart === 'chartK' ? (state.doc === 'planonly' ? 'planonly' : 'keikaku') : 'after';
   renderSheet(doc);
-  if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && wizardChartName() === (chart === 'chartSC' ? 'chartS' : chart)) {
+  if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && (state.doc === 'hotetsu' || wizardChartName() === (chart === 'chartSC' ? 'chartS' : chart))) {
     renderWizardChart();
   }
 }
@@ -1722,7 +1844,7 @@ function refreshChart(chart) {
 /* ============ 描画 ============ */
 function renderAll() {
   renderTabs();
-  ['seimitsu', 'keikaku', 'planonly', 'after'].forEach(function (d) { renderSheet(d); renderCover(d); });
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) { renderSheet(d); renderCover(d); });
   document.querySelectorAll('img.base[data-base]').forEach(function (img) {
     if (!img.getAttribute('src')) img.setAttribute('src', IMG[img.getAttribute('data-base')]);
   });
@@ -1735,6 +1857,7 @@ function renderPerioSheets() {
   renderSheet('seimitsu');
   renderSheet('keikaku');
   renderSheet('planonly');
+  renderSheet('hotetsu');
 }
 
 /* ============ PDF生成（A4横・2ページ固定） ============ */
@@ -2091,7 +2214,7 @@ document.addEventListener('click', function (e) {
   } else if (act === 'tooth') {
     var chart = el.dataset.chart, key = el.dataset.key;
     var inWizard = !!(el.closest && el.closest('#wchart'));
-    if (chart === 'chartK' || chart === 'chartSC') {
+    if (chart === 'chartK' || chart === 'chartSC' || chart === 'chartH1' || chart === 'chartH2') {
       openToothPalette(chart, key, e.clientX || 0, e.clientY || 0);
       return;
     }
@@ -2180,8 +2303,8 @@ document.addEventListener('input', function (e) {
   else if (bind === 'plower') state.perioPlan.lower = el.value;
   save();
   if (bind === 'patient' || bind === 'date') {
-    renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('after');
-    renderCover('seimitsu'); renderCover('keikaku'); renderCover('planonly'); renderCover('after');
+    renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('after');
+    renderCover('seimitsu'); renderCover('keikaku'); renderCover('planonly'); renderCover('hotetsu'); renderCover('after');
     renderProgress();
   }
   if (bind === 'smoking' || bind === 'hba1c') {
