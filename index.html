@@ -1185,18 +1185,24 @@ var HOTETSU_COLORS = {
   '被せ物（金）': '#e3c15c', '被せ物（セラミック）': '#ffffff', '被せ物（ハイブリッド）': '#f0e2cf',
   'インプラント': '#ffffff', 'ブリッジ': '#eef3f6', '義歯': '#f6d9d4'
 };
-function crownPath(cx, y0, y1, w, upper) {
+function crownPath(cx, y0, y1, w, upper, num) {
   var hw = w / 2, h = y1 - y0;
+  /* 歯の種類で形を変える：1・2前歯は平ら、3犬歯は尖る、4・5小臼歯は丸い、6・7・8大臼歯は幅広 */
+  var tip = num === 3 ? h * 0.32 : num <= 2 ? h * 0.06 : h * 0.16;
   if (upper) {
-    return 'M' + (cx - hw) + ' ' + (y0 + h * 0.25) +
-      ' C' + (cx - hw) + ' ' + y0 + ' ' + (cx - hw * 0.4) + ' ' + (y0 - 1) + ' ' + cx + ' ' + (y0 - 1) +
-      ' C' + (cx + hw * 0.4) + ' ' + (y0 - 1) + ' ' + (cx + hw) + ' ' + y0 + ' ' + (cx + hw) + ' ' + (y0 + h * 0.25) +
-      ' L' + (cx + hw * 0.92) + ' ' + y1 + ' L' + (cx - hw * 0.92) + ' ' + y1 + ' Z';
+    return 'M' + (cx - hw) + ' ' + (y0 + tip) +
+      ' Q' + (cx - hw) + ' ' + y0 + ' ' + (cx - hw * 0.45) + ' ' + (y0 + tip * 0.4) +
+      ' Q' + cx + ' ' + (y0 - (num === 3 ? 2 : 0)) + ' ' + (cx + hw * 0.45) + ' ' + (y0 + tip * 0.4) +
+      ' Q' + (cx + hw) + ' ' + y0 + ' ' + (cx + hw) + ' ' + (y0 + tip) +
+      ' L' + (cx + hw * 0.88) + ' ' + y1 +
+      ' Q' + cx + ' ' + (y1 - h * 0.14) + ' ' + (cx - hw * 0.88) + ' ' + y1 + ' Z';
   }
-  return 'M' + (cx - hw * 0.92) + ' ' + y0 + ' L' + (cx + hw * 0.92) + ' ' + y0 +
-    ' L' + (cx + hw) + ' ' + (y1 - h * 0.25) +
-    ' C' + (cx + hw) + ' ' + y1 + ' ' + (cx + hw * 0.4) + ' ' + (y1 + 1) + ' ' + cx + ' ' + (y1 + 1) +
-    ' C' + (cx - hw * 0.4) + ' ' + (y1 + 1) + ' ' + (cx - hw) + ' ' + y1 + ' ' + (cx - hw) + ' ' + (y1 - h * 0.25) + ' Z';
+  return 'M' + (cx - hw * 0.88) + ' ' + y0 +
+    ' Q' + cx + ' ' + (y0 + h * 0.14) + ' ' + (cx + hw * 0.88) + ' ' + y0 +
+    ' L' + (cx + hw) + ' ' + (y1 - tip) +
+    ' Q' + (cx + hw) + ' ' + y1 + ' ' + (cx + hw * 0.45) + ' ' + (y1 - tip * 0.4) +
+    ' Q' + cx + ' ' + (y1 + (num === 3 ? 2 : 0)) + ' ' + (cx - hw * 0.45) + ' ' + (y1 - tip * 0.4) +
+    ' Q' + (cx - hw) + ' ' + y1 + ' ' + (cx - hw) + ' ' + (y1 - tip) + ' Z';
 }
 function hotetsuChart(chartName, X, Y) {
   var sc = 374 / 355, h = '';
@@ -1217,7 +1223,7 @@ function hotetsuChart(chartName, X, Y) {
         } else {
           var ccx = (x0 + x1) / 2, cw2 = Math.min((x1 - x0) - 4, 20);
           var fill = v === 'むし歯' ? '#ffffff' : (HOTETSU_COLORS[v] || '#fff');
-          h += '<path d="' + crownPath(ccx, cy0, cy1, cw2, row === 'U') + '" fill="' + fill + '" stroke="#7d90a5" stroke-width="0.9" pointer-events="none"/>';
+          h += '<path d="' + crownPath(ccx, cy0, cy1, cw2, row === 'U', Number(key.slice(-1))) + '" fill="' + fill + '" stroke="#7d90a5" stroke-width="0.9" pointer-events="none"/>';
           if (v === 'むし歯') h += '<circle cx="' + ccx + '" cy="' + ((cy0 + cy1) / 2) + '" r="4.5" fill="#6b4423" pointer-events="none"/><circle cx="' + (ccx + 4) + '" cy="' + ((cy0 + cy1) / 2 + 5) + '" r="2.4" fill="#8d5a3b" pointer-events="none"/>';
           if (v.indexOf('詰め物') === 0) h += '<ellipse cx="' + ccx + '" cy="' + (row === 'U' ? cy1 - 5 : cy0 + 5) + '" rx="' + (cw2 * 0.3) + '" ry="3.4" fill="' + (v.indexOf('銀') >= 0 ? '#8fa6b5' : '#e8e2d4') + '" stroke="#7d90a5" stroke-width="0.6" pointer-events="none"/>';
           if (v === 'インプラント') {
