@@ -1151,7 +1151,7 @@ function buildRows(tblName) {
        状態・治療内容・回数はメモ＝手入力）。○△□×の記号は表に反映しない
        （本数の自動集計は countsOverlay で従来どおり行う）。
        C0の歯は治療計画と同じく1行にまとめる */
-    var c0keysS = [];
+    var c0keysS = [], entriesS = [];
     ['U', 'L'].forEach(function (row) {
       for (var idx = 0; idx < 16; idx++) {
         var key = toothKey(row, idx);
@@ -1160,8 +1160,31 @@ function buildRows(tblName) {
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
-        rows.push({ part: partLabel(key), status: m.status || (cv === 'WSD' ? '付け根が削れている' : String(cv)), treat: m.treat || '', count: m.count || '', akey: key, kind: 'C', rid: 'A:' + key });
+        entriesS.push({ key: key, status: m.status || (cv === 'WSD' ? '付け根が削れている' : String(cv)), treat: m.treat || '', count: m.count || '' });
       }
+    });
+    /* 同じ状態の歯は1行にまとめる。治療内容が未入力の歯も同じ状態の行に入る
+       （治療内容は入っているものを採用）。分けたいときは状態か治療内容を変える */
+    var firstTreatS = {};
+    entriesS.forEach(function (en) { if (en.treat && !firstTreatS[en.status]) firstTreatS[en.status] = en.treat; });
+    var orderedS = [], groupsS = {};
+    entriesS.forEach(function (en) {
+      var treat = en.treat || firstTreatS[en.status] || '';
+      var gk = 'G:' + en.status + '|' + treat;
+      if (!groupsS[gk]) { groupsS[gk] = { keys: [], status: en.status, treat: treat, count: '' }; orderedS.push(gk); }
+      groupsS[gk].keys.push(en.key);
+      if (!groupsS[gk].count && en.count) groupsS[gk].count = en.count;
+    });
+    orderedS.forEach(function (gk) {
+      if (state.hiddenS && state.hiddenS[gk]) return;
+      var g = groupsS[gk];
+      if (g.keys.length === 1) {
+        var mm = memo[g.keys[0]] || {};
+        rows.push({ part: partLabel(g.keys[0]), status: g.status, treat: g.treat, count: mm.count || '', akey: g.keys[0], kind: 'C', rid: 'A:' + g.keys[0] });
+        return;
+      }
+      var gm2 = memo[gk] || {};
+      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.status || g.status, treat: gm2.treat || g.treat, count: gm2.count || g.count || '', akey: gk, kind: 'C', rid: 'A:' + gk });
     });
     if (c0keysS.length && !(state.hiddenS && state.hiddenS['C0GROUPS'])) {
       var gmS = memo['C0GROUPS'] || {};
