@@ -1965,7 +1965,7 @@ function rasterizeSheet(doc, isCover) {
       clearTimeout(baseTimer);
       reject(new Error('base image load failed'));
     };
-    base.src = IMG[doc + (isCover ? '2' : '1')];
+    base.src = IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + (isCover ? '2' : '1')];
   });
 }
 function canvasToJpegBytes(cv) {
