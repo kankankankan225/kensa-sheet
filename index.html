@@ -1372,10 +1372,12 @@ function planCompareOverlay() {
   /* 左ページ上：現状 */
   h += sheetTitle(28, 33.5, '現状（今回治療を進めていく箇所）', 402);
   h += hotetsuChart('chartH1', 28, 44);
-  CURRENT_OPTS.forEach(function (o, oi) {
-    var lx = 30 + oi * 60;
-    h += '<circle cx="' + lx + '" cy="218" r="5" fill="' + CURRENT_COLORS[o] + '" opacity="0.55" pointer-events="none"/>';
-    h += sTxt(lx + 9, 221, o, { size: 8, fill: '#37474f', anchor: 'start', pe: false });
+  var legendDefs = [['RCT', '土台と被せ物'], ['In/On', '詰め物'], ['PZ', '被せ物'], ['MT', '欠損'], ['"', '二次むし歯']];
+  var legendX = 30;
+  legendDefs.forEach(function (ld) {
+    h += '<circle cx="' + legendX + '" cy="218" r="5" fill="' + CURRENT_COLORS[ld[0]] + '" opacity="0.55" pointer-events="none"/>';
+    h += sTxt(legendX + 9, 221, ld[1], { size: 8, fill: '#37474f', anchor: 'start', pe: false });
+    legendX += 22 + ld[1].length * 8.5;
   });
   /* 左ページ下：プラン1〜3 */
   [1, 2, 3].forEach(function (pn, pi) {
