@@ -726,6 +726,12 @@ function coverNameOverlay(doc) {
   var pos = COVER_NAME_POS[doc];
   if (!pos) return '';
   var h = '';
+  /* プラン比較の表紙だけ、土台画像の題名「検査結果と計画（歯科疾患管理）」を
+     白で消して「治療プラン」に差し替える（他のシートの表紙はそのまま） */
+  if (doc === 'plancompare') {
+    h += sRect(545, 70, 162, 56, { fill: '#ffffff', attrs: ' pointer-events="none"' });
+    h += sTxt(pos.cx, 98, '治療プラン', { size: 20, weight: 700, fill: '#000', pe: false });
+  }
   if (state.date) {
     h += sTxt(pos.cx, pos.y1, fmtDate(state.date), { size: 11.5, fill: '#444' });
   }
