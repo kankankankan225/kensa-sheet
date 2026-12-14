@@ -1544,7 +1544,7 @@ function planCompareOverlay() {
      欠損＝入れ歯2種＋ブリッジ4種＋インプラントで最も多く、土台と被せ物＝図＋コア2種＋被せ物3種、
      被せ物の種類＝3列のみで少なく、詰め物＝3列＋説明5行。
      どの組み合わせでも基準高さの比例でページ全体に広げる */
-  var baseMissing = 300, baseRCT = 200, basePZ = 118, baseInlay = 128;
+  var baseMissing = 330, baseRCT = 200, basePZ = 118, baseInlay = 128;
   var baseSum = (hasMissing ? baseMissing : 0) + (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
   var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
   var missingH = hasMissing ? baseMissing * SC : 0;
@@ -1569,7 +1569,7 @@ function planCompareOverlay() {
     /* ブリッジは種類が多い分、高さを多く配分（入れ歯・インプラントは狭く）。
        ただし欠損欄全体が狭いときは、メリデメ5行が重ならない高さを入れ歯・インプラントに確保し、残りをブリッジにする */
     var blocksArea = missingH - 20;
-    var sideH = Math.max(blocksArea * 0.78 / 3.11, Math.min(76, blocksArea * 0.30));
+    var sideH = Math.max(blocksArea * 0.72 / 3.0, Math.min(72, blocksArea * 0.28));
     var blockHs = [sideH, blocksArea - sideH * 2, sideH];
     var blockYs = [], accY = RY + 20;
     blockHs.forEach(function (bh) { blockYs.push(accY); accY += bh; });
@@ -1577,6 +1577,30 @@ function planCompareOverlay() {
       var blockH = blockHs[bi];
       var y0 = blockYs[bi];
       h += sheetTitle(RX, y0 + 11, b.title, RX2);
+      if (b.imgs.length === 4) {
+        /* ブリッジ：4種を横一列に大きく並べ、メリット・デメリットはその下に2列で置く */
+        var bAvail = blockH - 16;
+        var bImgH = Math.max(28, Math.min(64, bAvail * 0.52, bAvail - 51));
+        var bCellW = (RX2 - RX) / 4;
+        b.imgs.forEach(function (im, ii) {
+          var gx = RX + ii * bCellW;
+          h += '<image href="' + im[0] + '" x="' + (gx + 4) + '" y="' + (y0 + 15) + '" width="' + (bCellW - 8) + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(gx + bCellW / 2, y0 + 15 + bImgH + 10, im[1], { size: 7.5, weight: 600, fill: '#37474f', pe: false });
+        });
+        var bTextY = y0 + 15 + bImgH + 15;
+        var bLineH = Math.min(12 * SC, (y0 + blockH - bTextY) / 5);
+        var bFS = Math.min(FS, Math.max(6, bLineH * 0.8));
+        var bColW = (RX2 - RX) / 2;
+        h += sTxt(RX + 4, bTextY + bLineH * 0.8, 'メリット', { size: 8, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
+        h += sTxt(RX + bColW + 4, bTextY + bLineH * 0.8, 'デメリット', { size: 8, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+        b.merit.forEach(function (t, li) {
+          h += sTxt(RX + 4, bTextY + bLineH * (li + 1.8), '・' + t, { size: bFS, fill: '#333', anchor: 'start', pe: false });
+        });
+        b.demerit.forEach(function (t, li) {
+          h += sTxt(RX + bColW + 4, bTextY + bLineH * (li + 1.8), '・' + t, { size: bFS, fill: '#333', anchor: 'start', pe: false });
+        });
+        return;
+      }
       var imgW = Math.round(48 * Math.min(IS, 1.2));
       var imgCols = Math.min(b.imgs.length, 2);
       var imgRows = Math.ceil(b.imgs.length / 2);
@@ -1697,8 +1721,9 @@ function planCompareOverlay() {
       var inImgW = Math.round(64 * IS), inImgH = Math.round(38 * IS);
       h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="' + inImgW + '" height="' + inImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       h += sTxt(mx0 + inImgW / 2, iy + 16 + inImgH + 12, md[0], { size: 9, weight: 700, fill: '#37474f', pe: false });
+      var inLineH = Math.min(10.5 * SC, (inlayH - 18 - inImgH - 26) / 4);
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, iy + 16 + inImgH + 26 + li * 10.5 * SC, '・' + t, { size: FS - 0.6, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, iy + 16 + inImgH + 26 + li * inLineH, '・' + t, { size: Math.min(FS - 0.6, Math.max(6, inLineH * 0.85)), fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
