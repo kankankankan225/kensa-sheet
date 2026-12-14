@@ -1657,9 +1657,9 @@ function planCompareOverlay() {
   if (hasMissing) {
     var ms = Math.min(SC, 1.25);
     var mImgW = Math.round(48 * Math.min(IS, 1.2));
-    var needDenture = Math.max(24 + 5 * 11 * ms + 6, 15 + mImgW / 2.25 + 12);
-    var needBridge = Math.max(24 + 5 * 11 * ms + 6, 48 + 2 * mImgW / 1.55);
-    var needImplant = Math.max(24 + 4 * 11 * ms + 6, 18 + mImgW / 0.98 + 6);
+    var needDenture = Math.max(28 + 4 * LH + 6, 18 + mImgW / 2.25 + 16);
+    var needBridge = Math.max(28 + 4 * LH + 6, 56 + 2 * mImgW / 1.55);
+    var needImplant = Math.max(28 + 3 * LH + 6, 18 + mImgW / 0.98 + 4);
     var needTotal = needDenture + needBridge + needImplant;
     var areaAvail = missingH - 20;
     var fitF = Math.min(1, areaAvail / needTotal);
@@ -1701,44 +1701,44 @@ function planCompareOverlay() {
         /* ブリッジ：接着（メタル／ジルコニア）とクラウン（メタル／ジルコニア）を2段に分け、
            メリット・デメリットは入れ歯と同じ右側に置く。イラスト幅は入れ歯と揃えたまま */
         var bImgW = Math.round(48 * Math.min(IS, 1.2));
-        var bImgH = Math.min(bImgW / 1.55, Math.max(16, (blockH - 48) / 2));
+        var bImgH = Math.min(bImgW / 1.55, Math.max(16, (blockH - 56) / 2));
         var bCenters = [RX + 29, RX + 93];
         b.imgs.forEach(function (im, ii) {
           var bcx = bCenters[ii % 2];
-          var biy = y0 + 18 + Math.floor(ii / 2) * (bImgH + 16);
+          var biy = y0 + 22 + Math.floor(ii / 2) * (bImgH + 22);
           h += '<image href="' + im[0] + '" x="' + (bcx - bImgW / 2) + '" y="' + biy + '" width="' + bImgW + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
           h += sTxt(bcx, biy + bImgH + 11, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
         });
-        h += sTxt(meritX, y0 + 24, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
-        h += sTxt(demeritX, y0 + 24, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+        h += sTxt(meritX, y0 + 28, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
+        h += sTxt(demeritX, y0 + 28, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
         b.merit.forEach(function (t, li) {
-          h += sTxt(meritX, y0 + 24 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+          h += sTxt(meritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
         });
         b.demerit.forEach(function (t, li) {
-          h += sTxt(demeritX, y0 + 24 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+          h += sTxt(demeritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
         });
         return;
       }
       var imgW = Math.round(48 * Math.min(IS, 1.2));
       var imgCols = Math.min(b.imgs.length, 2);
       var imgRows = Math.ceil(b.imgs.length / 2);
-      var cellH = (blockH - 16) / imgRows;
+      var cellH = (blockH - 18) / imgRows;
       b.imgs.forEach(function (im, ii) {
         var gx = RX + 2 + (ii % 2) * (imgW + 10);
-        var ih = Math.min(cellH - 12, imgW / (b.aspect || 1.6));
-        var gy = y0 + 15 + Math.floor(ii / 2) * cellH + Math.max(0, (cellH - ih - (im[1] ? 12 : 0)) / 2);
+        var ih = Math.min(cellH - (im[1] ? 12 : 2), imgW / (b.aspect || 1.6));
+        var gy = y0 + 18 + Math.floor(ii / 2) * cellH + Math.max(0, (cellH - ih - (im[1] ? 12 : 0)) / 2);
         /* インプラントも入れ歯と同じ幅で表示する */
         var iw2 = imgW * (b.imgScale || 1), ih2 = ih * (b.imgScale || 1);
         h += '<image href="' + im[0] + '" x="' + (gx + (imgW - iw2) / 2) + '" y="' + (gy + (ih - ih2) / 2) + '" width="' + iw2 + '" height="' + ih2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
       });
-      h += sTxt(meritX, y0 + 24, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
-      h += sTxt(demeritX, y0 + 24, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+      h += sTxt(meritX, y0 + 28, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
+      h += sTxt(demeritX, y0 + 28, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
       b.merit.forEach(function (t, li) {
-        h += sTxt(meritX, y0 + 24 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(meritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
       });
       b.demerit.forEach(function (t, li) {
-        h += sTxt(demeritX, y0 + 24 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(demeritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
