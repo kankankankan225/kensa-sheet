@@ -1477,8 +1477,9 @@ function fmtYen(n) {
   return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 function bigTitle(x, y, text, x2) {
-  /* 他のシートの共通題名スタイル（9pt・#444・薄いパステルブルーの線）に揃える */
-  return sheetTitle(x, y, text, x2);
+  /* 右ページ説明欄の題名：大きさは共通題名と同じ9pt、文字と線は落ち着いたパステル寄りの青 */
+  return sTxt(x, y, text, { size: 9, fill: '#5a8ab0', anchor: 'start', pe: false })
+    + '<line x1="' + x + '" y1="' + (y + 3.5) + '" x2="' + x2 + '" y2="' + (y + 3.5) + '" stroke="#9fc6e8" stroke-width="1.4" pointer-events="none"/>';
 }
 function planCompareOverlay() {
   var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
