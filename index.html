@@ -1477,8 +1477,8 @@ function fmtYen(n) {
   return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 function bigTitle(x, y, text, x2) {
-  return sTxt(x, y, text, { size: 13, weight: 800, fill: '#1565c0', anchor: 'start', pe: false }) +
-    '<line x1="' + x + '" y1="' + (y + 4) + '" x2="' + x2 + '" y2="' + (y + 4) + '" stroke="#64b5f6" stroke-width="2.2" pointer-events="none"/>';
+  /* 他のシートの共通題名スタイル（9pt・#444・薄いパステルブルーの線）に揃える */
+  return sheetTitle(x, y, text, x2);
 }
 function planCompareOverlay() {
   var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
