@@ -1640,8 +1640,8 @@ function planCompareOverlay() {
     var ms = Math.min(SC, 1.25);
     var mImgW = Math.round(48 * Math.min(IS, 1.2));
     var needDenture = Math.max(24 + 5 * 11 * ms + 6, 15 + mImgW / 2.25 + 12);
-    var needBridge = 15 + ((RX2 - RX) / 4 - 8) / 1.55 + 13 + 5 * 11 * ms + 4;
-    var needImplant = Math.max(24 + 4 * 11 * ms + 6, 15 + (mImgW * 0.72) / 0.98 + 4);
+    var needBridge = 20 + mImgW / 1.55 + 13 + 5 * 11 * ms + 4;
+    var needImplant = Math.max(24 + 4 * 11 * ms + 6, 18 + mImgW / 0.98 + 6);
     var needTotal = needDenture + needBridge + needImplant;
     var areaAvail = missingH - 20;
     var fitF = Math.min(1, areaAvail / needTotal);
@@ -1666,7 +1666,7 @@ function planCompareOverlay() {
       { title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
         merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
         demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
-      { title: 'インプラント', imgScale: 0.72, aspect: 0.98, imgs: [[PLAN_IMGS.implant, '']],
+      { title: 'インプラント', aspect: 0.98, imgs: [[PLAN_IMGS.implant, '']],
         merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
@@ -1682,15 +1682,15 @@ function planCompareOverlay() {
       if (b.imgs.length === 4) {
         /* ブリッジ：4種を横一列に大きく並べ、メリット・デメリットはその下に2列で置く */
         var bCellW = (RX2 - RX) / 4;
-        /* 全部表示など欄が狭いときは、他の欄のイラストとバランスが取れるよう少し小さくする */
-        var bImgW = (bCellW - 8) * Math.min(1, SC * 0.95);
-        var bImgH = Math.max(28, Math.min(bImgW / 1.55, blockH - 27 - 5 * LH));
+        /* 入れ歯のイラストと同じ幅に揃える（題名の線に当たらないよう下げる） */
+        var bImgW = Math.round(48 * Math.min(IS, 1.2));
+        var bImgH = Math.min(bImgW / 1.55, Math.max(20, blockH - 33 - 5 * LH));
         b.imgs.forEach(function (im, ii) {
           var gx = RX + ii * bCellW;
-          h += '<image href="' + im[0] + '" x="' + (gx + (bCellW - bImgW) / 2) + '" y="' + (y0 + 14) + '" width="' + bImgW + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += sTxt(gx + bCellW / 2, y0 + 14 + bImgH + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
+          h += '<image href="' + im[0] + '" x="' + (gx + (bCellW - bImgW) / 2) + '" y="' + (y0 + 20) + '" width="' + bImgW + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(gx + bCellW / 2, y0 + 20 + bImgH + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
         });
-        var bTextY = y0 + 14 + bImgH + 13;
+        var bTextY = y0 + 20 + bImgH + 13;
         h += sTxt(meritX, bTextY + LH * 0.8, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
         h += sTxt(demeritX, bTextY + LH * 0.8, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
         b.merit.forEach(function (t, li) {
@@ -1709,7 +1709,7 @@ function planCompareOverlay() {
         var gx = RX + 2 + (ii % 2) * (imgW + 10);
         var ih = Math.min(cellH - 12, imgW / (b.aspect || 1.6));
         var gy = y0 + 15 + Math.floor(ii / 2) * cellH + Math.max(0, (cellH - ih - (im[1] ? 12 : 0)) / 2);
-        /* インプラントは縦長のイラストで大きく見えるため、少し小さくして余白を作る（中央寄せ） */
+        /* インプラントも入れ歯と同じ幅で表示する */
         var iw2 = imgW * (b.imgScale || 1), ih2 = ih * (b.imgScale || 1);
         h += '<image href="' + im[0] + '" x="' + (gx + (imgW - iw2) / 2) + '" y="' + (gy + (ih - ih2) / 2) + '" width="' + iw2 + '" height="' + ih2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
