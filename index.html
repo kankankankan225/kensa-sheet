@@ -437,7 +437,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -1287,7 +1287,37 @@ var PLAN_OPTS = HOTETSU_OPTS2.concat(['抜歯']);
 var PLAN_OPTS_RCT = ['メタルコア', 'ファイバーコア', '金属', 'CAD', 'セラミック', 'メタルIn', 'CADIn', 'セラIn'];
 var PLAN_OPTS_MISSING = ['PD', 'Br', 'IP'];
 var PLAN_OPTS_INLAY = ['メタルIn', 'CADIn', 'セラIn'];
-var PLAN_LABEL = { 'CAD': 'プラスチック', 'PD': '入れ歯', 'Br': 'ブリッジ', 'IP': 'インプラント', 'メタルIn': '金属の詰め物', 'CADIn': 'プラスチックの詰め物', 'セラIn': 'セラミックの詰め物' };
+var PLAN_LABEL = { 'CAD': 'プラスチック', 'PD': '入れ歯', 'Br': 'ブリッジ', 'IP': 'インプラント', 'メタルIn': '金属の詰め物', 'CADIn': 'プラスチックの詰め物', 'セラIn': 'セラミックの詰め物' }
+/* 治療内容を選んだら自動で入る金額（かんな指定）。approx=true は表示に「約」を付ける。
+   入れ歯（PD）／ブリッジ（Br）／インプラント（IP）は指定がないので自動入力なし（手入力） */
+var PLAN_PRICES = {
+  'メタルコア': { amt: 2000, approx: true },
+  'ファイバーコア': { amt: 15000 },
+  'セラIn': { amt: 60000 },
+  'メタルIn': { amt: 4000, approx: true },
+  'CADIn': { amt: 4000, approx: true },
+  '金属': { amt: 7000, approx: true },
+  'CAD': { amt: 7000, approx: true },
+  'セラミック': { amt: 100000 }
+};
+/* プランの治療内容が変わったときに金額を自動で入れる。
+   手で入力・修正した金額（planAmtAuto に印がない金額）は上書きしない */
+function applyPlanPrice(chart, key, val) {
+  var pn = chart.substring(6);
+  if (!state.planAmt[pn]) state.planAmt[pn] = {};
+  if (!state.planAmtAuto) state.planAmtAuto = { 1: {}, 2: {}, 3: {} };
+  if (!state.planAmtAuto[pn]) state.planAmtAuto[pn] = {};
+  var cur = state.planAmt[pn][key];
+  if (cur && !state.planAmtAuto[pn][key]) return; /* 手入力の金額はそのまま */
+  var price = PLAN_PRICES[val];
+  if (price) {
+    state.planAmt[pn][key] = String(price.amt);
+    state.planAmtAuto[pn][key] = 1;
+  } else {
+    delete state.planAmt[pn][key];
+    delete state.planAmtAuto[pn][key];
+  }
+};
 var PLAN_DOT_COLORS = { 'メタルコア': '#78909c', 'ファイバーコア': '#d7a86e', '金属': '#90a4ae', 'CAD': '#64b5f6', 'セラミック': '#ba68c8', 'メタルIn': '#607d8b', 'CADIn': '#4fc3f7', 'セラIn': '#9575cd', 'PD': '#e57373', 'Br': '#81c784', 'IP': '#ffb74d', '詰め物（銀）': '#90a4ae', '詰め物（白）': '#64b5f6', '被せ物（銀）': '#78909c', '被せ物（金）': '#e3c15c', '被せ物（セラミック）': '#ba68c8', '被せ物（ハイブリッド）': '#d7a86e', 'インプラント': '#ffb74d', 'ブリッジ': '#81c784', '義歯': '#e57373', '抜歯': '#c62828' };
 var CURRENT_OPTS = ['RCT', 'In/On', 'PZ', 'MT'];
 var CURRENT_COLORS = { 'RCT': '#e53935', 'In/On': '#fb8c00', 'コア': '#8e24aa', 'PZ': '#1e88e5', 'MT': '#43a047', '"': '#757575' };
@@ -1533,13 +1563,15 @@ function planCompareOverlay() {
     txs.slice(1, 3).forEach(function (x) {
       h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + totalY + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
     });
-    var total = 0;
+    var total = 0, totalApprox = false;
     rowKeys.forEach(function (key, ri) {
       var ry = bodyY + rowH * ri, midY = ry + rowH / 2;
       var curVal = state.chartH1[key], planVal = state[chartName][key] || '';
       var amtRaw = (state.planAmt[pn] && state.planAmt[pn][key]) || '';
       var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
-      if (amtNum) total += amtNum;
+      var amtPrice = PLAN_PRICES[planVal];
+      var amtApprox = !!(amtNum && amtPrice && amtPrice.approx && state.planAmtAuto && state.planAmtAuto[pn] && state.planAmtAuto[pn][key]);
+      if (amtNum) { total += amtNum; if (amtApprox) totalApprox = true; }
       /* 部位：現状の状態色の●＋部位名 */
       h += '<circle cx="' + (txs[0] + 6) + '" cy="' + midY + '" r="3.5" fill="' + (CURRENT_COLORS[curVal] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
       h += sTxt(txs[0] + 12, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
@@ -1561,8 +1593,8 @@ function planCompareOverlay() {
           { size: tFs, fill: planVal ? '#333' : '#9db3c4', anchor: 'start', pe: false });
       });
       /* 金額 */
-      var amtLabel = amtNum ? fmtYen(amtNum) : '入力';
-      var amtFit = amtNum ? Math.min(amtFs, (colAmt - 6) / (amtLabel.length * 0.55)) : 6.5;
+      var amtLabel = amtNum ? (amtApprox ? '約' : '') + fmtYen(amtNum) : '入力';
+      var amtFit = amtNum ? Math.min(amtFs, (colAmt - 6) / ((amtLabel.length + (amtApprox ? 0.8 : 0)) * 0.55)) : 6.5;
       h += sTxt(txs[3] - 4, midY + amtFit * 0.36, amtLabel,
         { size: amtFit, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力 */
@@ -1572,7 +1604,7 @@ function planCompareOverlay() {
     /* 合計 */
     h += '<line x1="' + cx0 + '" y1="' + totalY + '" x2="' + cx1 + '" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
     h += sTxt(cx0 + 8, totalY + 16, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-    h += sTxt(cx1 - 6, totalY + 16.5, total ? fmtYen(total) : '—', { size: 9.5, weight: 700, fill: '#33536e', anchor: 'end', pe: false });
+    h += sTxt(cx1 - 6, totalY + 16.5, total ? (totalApprox ? '約' : '') + fmtYen(total) : '—', { size: 9.5, weight: 700, fill: '#33536e', anchor: 'end', pe: false });
   });
   /* 右ページ全体：説明欄 */
   var hasMissing = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'MT' || state.chartH1[k] === '欠損'; });
@@ -2719,6 +2751,7 @@ document.addEventListener('click', function (e) {
       var ch = pendingPalette.chart, ky = pendingPalette.key;
       if (nv) state[ch][ky] = nv;
       else delete state[ch][ky];
+      if (ch === 'chartP1' || ch === 'chartP2' || ch === 'chartP3') applyPlanPrice(ch, ky, nv);
       if (ch === 'chartK' && state.hiddenK) {
         delete state.hiddenK[ky];
         Object.keys(state.hiddenK).forEach(function (hk) { if (hk.indexOf('G:') === 0) delete state.hiddenK[hk]; });
@@ -2816,12 +2849,15 @@ document.addEventListener('click', function (e) {
   } else if (act === 'planamt') {
     var pn2 = el.dataset.plan, pk = el.dataset.key;
     if (!state.planAmt[pn2]) state.planAmt[pn2] = {};
+    if (!state.planAmtAuto) state.planAmtAuto = { 1: {}, 2: {}, 3: {} };
+    if (!state.planAmtAuto[pn2]) state.planAmtAuto[pn2] = {};
     var curAmt = state.planAmt[pn2][pk] || '';
     var ans = window.prompt(partLabel(pk) + ' の金額（円）を入力してください', curAmt);
     if (ans !== null) {
       var digits = String(ans).replace(/[^0-9]/g, '');
       if (digits) state.planAmt[pn2][pk] = digits;
       else delete state.planAmt[pn2][pk];
+      delete state.planAmtAuto[pn2][pk]; /* 手で入れた金額は自動入力で上書きしない */
       save();
       renderSheet('plancompare');
       if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && state.doc === 'plancompare') renderWizardChart();
