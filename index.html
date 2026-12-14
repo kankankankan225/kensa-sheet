@@ -1192,13 +1192,17 @@ function planOnlyOverlay() {
 var HOTETSU_OPTS1 = ['むし歯', '銀歯', '金歯', 'セラミック', '欠損', 'インプラント', 'RCT'];
 var HOTETSU_OPTS2 = ['詰め物（銀）', '詰め物（白）', '被せ物（銀）', '被せ物（金）', '被せ物（セラミック）', '被せ物（ハイブリッド）', 'インプラント', 'ブリッジ', '義歯'];
 var PLAN_OPTS = HOTETSU_OPTS2.concat(['抜歯']);
+var PLAN_OPTS_RCT = ['メタルコア', 'ファイバーコア', '金属', 'CAD', 'セラミック'];
+var PLAN_OPTS_MISSING = ['PD', 'Br', 'IP'];
+var PLAN_LABEL = { 'CAD': 'プラスチック', 'PD': '入れ歯', 'Br': 'ブリッジ', 'IP': 'インプラント' };
 var CURRENT_OPTS = ['RCT', 'In/On', 'コア', 'PZ', 'MT', '"'];
 var CURRENT_COLORS = { 'RCT': '#e53935', 'In/On': '#fb8c00', 'コア': '#8e24aa', 'PZ': '#1e88e5', 'MT': '#43a047', '"': '#757575' };
 var HOTETSU_COLORS = {
   'むし歯': '#8d5a3b', '銀歯': '#aebfc9', '金歯': '#e3c15c', 'セラミック': '#ffffff',
   '詰め物（銀）': '#aebfc9', '詰め物（白）': '#ffffff', '被せ物（銀）': '#aebfc9',
   '被せ物（金）': '#e3c15c', '被せ物（セラミック）': '#ffffff', '被せ物（ハイブリッド）': '#f0e2cf',
-  'インプラント': '#ffffff', 'ブリッジ': '#eef3f6', '義歯': '#f6d9d4', 'RCT': '#e8dff2'
+  'インプラント': '#ffffff', 'ブリッジ': '#eef3f6', '義歯': '#f6d9d4', 'RCT': '#e8dff2',
+  'メタルコア': '#aebfc9', 'ファイバーコア': '#f0e2cf', '金属': '#aebfc9', 'CAD': '#ffffff', 'PD': '#f6d9d4', 'Br': '#eef3f6', 'IP': '#ffffff'
 };
 function crownPath(cx, y0, y1, w, upper, num) {
   var hw = w / 2, h = y1 - y0;
@@ -1487,7 +1491,7 @@ function planCompareOverlay() {
       var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
       if (amtNum) total += amtNum;
       h += sTxt(642, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
-      h += sTxt(684, base, en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
+      h += sTxt(684, base, PLAN_LABEL[en.val] || en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
       h += sTxt(810, base, amtNum ? fmtYen(amtNum) : '金額を入力', { size: amtNum ? 8 : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       h += sHit(txs[2], bodyY + rowH * ri, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + en.key + '"');
     });
@@ -1910,7 +1914,7 @@ function openToothPalette(chart, key, x, y) {
   if (!pal) return;
   var cur = state[chart][key] || '';
   var h = '<div class="tp-title">' + partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態') + '</div>';
-  var opts = chart === 'chartH1' ? (state.doc === 'plancompare' ? CURRENT_OPTS : HOTETSU_OPTS1) : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? PLAN_OPTS : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
+  var opts = chart === 'chartH1' ? (state.doc === 'plancompare' ? CURRENT_OPTS : HOTETSU_OPTS1) : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? (state.chartH1[key] === 'RCT' ? PLAN_OPTS_RCT : (state.chartH1[key] === '"' || state.chartH1[key] === '欠損') ? PLAN_OPTS_MISSING : PLAN_OPTS) : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
     h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + o + '</button>';
   });
