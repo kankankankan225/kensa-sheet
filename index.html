@@ -1459,9 +1459,14 @@ function planCompareOverlay() {
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
     h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2);
-    var blockH = (missingH - 20) / blocks.length;
+    /* ブリッジは種類が多い分、高さを多く配分（入れ歯・インプラントは狭く） */
+    var blockWeights = [0.78, 1.55, 0.78];
+    var weightSum = blockWeights.reduce(function (a, w) { return a + w; }, 0);
+    var blockYs = [], accY = RY + 20;
+    blockWeights.forEach(function (w) { blockYs.push(accY); accY += (missingH - 20) * w / weightSum; });
     blocks.forEach(function (b, bi) {
-      var y0 = RY + 20 + bi * blockH;
+      var blockH = (missingH - 20) * blockWeights[bi] / weightSum;
+      var y0 = blockYs[bi];
       h += sheetTitle(RX, y0 + 11, b.title, RX2);
       var imgW = Math.round(58 * IS);
       var imgCols = Math.min(b.imgs.length, 2);
