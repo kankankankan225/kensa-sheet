@@ -1367,6 +1367,10 @@ var PLAN_IMGS = {
 function fmtYen(n) {
   return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+function bigTitle(x, y, text, x2) {
+  return sTxt(x, y, text, { size: 13, weight: 800, fill: '#1565c0', anchor: 'start', pe: false }) +
+    '<line x1="' + x + '" y1="' + (y + 4) + '" x2="' + x2 + '" y2="' + (y + 4) + '" stroke="#64b5f6" stroke-width="2.2" pointer-events="none"/>';
+}
 function planCompareOverlay() {
   var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
   /* 左ページ上：現状 */
@@ -1445,7 +1449,7 @@ function planCompareOverlay() {
         merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
-    h += sheetTitle(RX, RY + 11, '欠損の治療方法', RX2);
+    h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2);
     var blockH = (missingH - 20) / blocks.length;
     blocks.forEach(function (b, bi) {
       var y0 = RY + 20 + bi * blockH;
@@ -1476,7 +1480,7 @@ function planCompareOverlay() {
   }
   if (hasRCT) {
     var ry = RY + missingH;
-    h += sheetTitle(RX, ry + 11, '土台と被せ物', RX2);
+    h += bigTitle(RX, ry + 11, '土台と被せ物', RX2);
     var topY = ry + 18, availH = rctH - 22;
     /* ① 被せ物・コア・歯根の図 */
     h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + availH * 0.18) + '" width="62" height="' + (availH * 0.64) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
@@ -1520,7 +1524,7 @@ function planCompareOverlay() {
   }
   if (hasPZ && !hasRCT) {
     var py = RY + missingH + rctH;
-    h += sheetTitle(RX, py + 11, '被せ物の種類', RX2);
+    h += bigTitle(RX, py + 11, '被せ物の種類', RX2);
     var pzKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'PZ'; });
     var pzAnt = pzKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var pzPost = pzKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
@@ -1546,7 +1550,7 @@ function planCompareOverlay() {
   }
   if (hasQuote) {
     var iy = RY + missingH + rctH + pzH;
-    h += sheetTitle(RX, iy + 11, '詰め物の説明', RX2);
+    h += bigTitle(RX, iy + 11, '詰め物の説明', RX2);
     var quoteKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === '"' || state.chartH1[k] === 'In/On'; });
     var qAnt = quoteKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var inlayDefs = [
