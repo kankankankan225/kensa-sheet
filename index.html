@@ -1432,11 +1432,15 @@ function planCompareOverlay() {
     /* 説明が何もない場合は空白のまま（メモ題名・罫線は出さない） */
     return h;
   }
-  /* 固定レイアウト：選択数で圧縮・拡大しない */
-  var missingH = hasMissing ? 252 : 0;
-  var rctH = hasRCT ? 168 : 0;
-  var pzH = (hasPZ && !hasRCT) ? 124 : 0;
-  var inlayH = hasQuote ? 132 : 0;
+  /* ページ全体の高さに均一に広げる */
+  var baseSum = (hasMissing ? 252 : 0) + (hasRCT ? 168 : 0) + ((hasPZ && !hasRCT) ? 124 : 0) + (hasQuote ? 132 : 0);
+  var SC = baseSum ? Math.min(2.2, (RB - RY) / baseSum) : 1;
+  var missingH = hasMissing ? 252 * SC : 0;
+  var rctH = hasRCT ? 168 * SC : 0;
+  var pzH = (hasPZ && !hasRCT) ? 124 * SC : 0;
+  var inlayH = hasQuote ? 132 * SC : 0;
+  var FS = SC > 1.5 ? 9 : SC > 1.2 ? 8.4 : 7.5;
+  var IS = Math.min(SC, 1.45);
   if (hasMissing) {
     var blocks = [
       { title: '入れ歯', imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
@@ -1454,14 +1458,14 @@ function planCompareOverlay() {
     blocks.forEach(function (b, bi) {
       var y0 = RY + 20 + bi * blockH;
       h += sheetTitle(RX, y0 + 11, b.title, RX2);
-      var imgW = 58;
+      var imgW = Math.round(58 * IS);
       var imgCols = Math.min(b.imgs.length, 2);
       var imgRows = Math.ceil(b.imgs.length / 2);
       var cellH = (blockH - 16) / imgRows;
       b.imgs.forEach(function (im, ii) {
         var gx = RX + 2 + (ii % 2) * (imgW + 10);
         var gy = y0 + 15 + Math.floor(ii / 2) * cellH;
-        var ih = Math.min(cellH - 12, 62);
+        var ih = Math.min(cellH - 12, 62 * IS);
         h += '<image href="' + im[0] + '" x="' + gx + '" y="' + gy + '" width="' + imgW + '" height="' + ih + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 9, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
       });
@@ -1469,12 +1473,12 @@ function planCompareOverlay() {
       var colW = (RX2 - tx) / 2;
       h += sTxt(tx + 2, y0 + 24, 'メリット', { size: 8, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
       h += sTxt(tx + colW + 2, y0 + 24, 'デメリット', { size: 8, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
-      var lineH = Math.min(12, (blockH - 30) / 5);
+      var lineH = Math.min(12 * SC, (blockH - 30) / 5);
       b.merit.forEach(function (t, li) {
-        h += sTxt(tx + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 7.5, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(tx + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: FS, fill: '#333', anchor: 'start', pe: false });
       });
       b.demerit.forEach(function (t, li) {
-        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 7.5, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: FS, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1483,7 +1487,7 @@ function planCompareOverlay() {
     h += bigTitle(RX, ry + 11, '土台と被せ物', RX2);
     var topY = ry + 18, availH = rctH - 22;
     /* ① 被せ物・コア・歯根の図 */
-    h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + availH * 0.18) + '" width="62" height="' + (availH * 0.64) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + availH * 0.18) + '" width="' + Math.round(62 * Math.min(IS, 1.1)) + '" height="' + (availH * 0.64) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
     h += sTxt(RX + 70, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
     /* ② 土台：メタルコア（上）／ファイバーコア（下） */
     var coreDefs = [
@@ -1492,10 +1496,10 @@ function planCompareOverlay() {
     ];
     coreDefs.forEach(function (cd, ci) {
       var cy0 = topY + ci * (availH / 2);
-      h += '<image href="' + cd[1] + '" x="' + (RX + 82) + '" y="' + cy0 + '" width="30" height="28" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += '<image href="' + cd[1] + '" x="' + (RX + 82) + '" y="' + cy0 + '" width="' + Math.round(30 * IS) + '" height="' + Math.round(28 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       h += sTxt(RX + 116, cy0 + 12, cd[0], { size: 7.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       cd[2].forEach(function (t, li) {
-        h += sTxt(RX + 82, cy0 + 40 + li * 9.5, '・' + t, { size: 6.2, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+        h += sTxt(RX + 82, cy0 + 40 * IS + li * 9.5 * SC, '・' + t, { size: FS - 1.2, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
       });
     });
     h += sTxt(RX + 196, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
@@ -1518,7 +1522,7 @@ function planCompareOverlay() {
       }
       h += sTxt(mx0 + 25, topY + 44, md[0], { size: 7, weight: 700, fill: '#37474f', pe: false });
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, topY + 58 + li * 9.5, t, { size: 6.2, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, topY + 58 * IS + li * 9.5 * SC, t, { size: FS - 1.2, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1540,11 +1544,11 @@ function planCompareOverlay() {
         h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 30) + '" y="' + (py + 16) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         h += sTxt(mx0 + 62, py + 34, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (py + 16) + '" width="40" height="32" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (py + 16) + '" width="' + Math.round(40 * IS) + '" height="' + Math.round(32 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         h += sTxt(mx0 + 44, py + 36, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       }
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, py + 62 + li * 11, '・' + t, { size: 6.8, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, py + 62 * IS + li * 11 * SC, '・' + t, { size: FS - 0.6, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1560,10 +1564,10 @@ function planCompareOverlay() {
     ];
     inlayDefs.forEach(function (md, mi) {
       var mx0 = RX + 2 + mi * 124;
-      h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="52" height="38" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="' + Math.round(52 * IS) + '" height="' + Math.round(38 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       h += sTxt(mx0 + 56, iy + 38, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, iy + 68 + li * 10.5, '・' + t, { size: 6.8, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, iy + 68 * IS + li * 10.5 * SC, '・' + t, { size: FS - 0.6, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
