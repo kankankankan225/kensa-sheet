@@ -437,7 +437,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planHidden: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -1551,7 +1551,7 @@ function planCompareOverlay() {
     ['U', 'L'].forEach(function (row) {
       for (var idx = 0; idx < 16; idx++) {
         var k = toothKey(row, idx);
-        if (state.chartH1[k] || state[chartName][k]) rowKeys.push(k);
+        if ((state.chartH1[k] || state[chartName][k]) && !(state.planHidden && state.planHidden[pn] && state.planHidden[pn][k])) rowKeys.push(k);
       }
     });
     var n = Math.max(4, rowKeys.length);
@@ -2275,6 +2275,8 @@ function openToothPalette(chart, key, x, y) {
     [['', '付けない'], ['保険', '（保険）'], ['自費', '（自費）']].forEach(function (iv) {
       h += '<button class="tp-btn' + (curIns === iv[0] ? ' sel' : '') + '" data-act="planins" data-val="' + iv[0] + '">' + iv[1] + '</button>';
     });
+    /* ブリッジで範囲をまとめたときなど、このプランのこの行だけ消せる（現状の選択は消えない） */
+    h += '<button class="tp-btn danger" data-act="planrowdel">この行を消す（プラン' + insPn + 'だけ）</button>';
   }
   h += '<button class="tp-btn danger" data-act="tpick" data-val="">消す</button>';
   pal.innerHTML = h;
@@ -2383,7 +2385,7 @@ function renderWizardChart() {
     legend.innerHTML = '<span class="wl-item">むし歯・銀歯などの現在と、詰め物・被せ物などの治療後を選べます</span>';
   } else if (doc === 'plancompare') {
     title.textContent = '上が現状、下がプランです。現状の歯をタップして状態を選び、プランの表で治療内容を選んでください';
-    legend.innerHTML = '<span class="wl-item">プランの表の治療内容をタップすると治療を選べます。金額のマスをタップすると金額を入力できます</span>';
+    legend.innerHTML = '<span class="wl-item">プランの表の治療内容をタップすると治療を選べます。金額のマスをタップすると金額を入力できます。行を消したいときは治療内容をタップして「この行を消す」を押してください</span>';
   } else if (doc === 'keikaku' || doc === 'planonly') {
     title.textContent = '歯をタップして、状態を選んでください';
     legend.innerHTML = '<span class="wl-item">' + CARIES_OPTS_K.join(' ／ ') + ' から選べます</span>';
@@ -2791,6 +2793,23 @@ document.addEventListener('click', function (e) {
       });
       refreshChart(pendingPalette.chart);
     }
+  } else if (act === 'planrowdel') {
+    /* プラン表の行削除：そのプランのその歯の行だけ消す。現状（chartH1）の選択は消さない。
+       戻したいときは現状の歯式でその歯を選び直すと行が復活する */
+    if (pendingPalette && pendingPalette.chart.indexOf('chartP') === 0) {
+      var delPn = pendingPalette.chart.substring(6), delKy = pendingPalette.key;
+      if (!state.planHidden) state.planHidden = { 1: {}, 2: {}, 3: {} };
+      if (!state.planHidden[delPn]) state.planHidden[delPn] = {};
+      state.planHidden[delPn][delKy] = 1;
+      delete state[pendingPalette.chart][delKy];
+      if (state.planIns && state.planIns[delPn]) delete state.planIns[delPn][delKy];
+      if (state.planSite && state.planSite[delPn]) delete state.planSite[delPn][delKy];
+      if (state.planAmt && state.planAmt[delPn]) delete state.planAmt[delPn][delKy];
+      if (state.planAmtAuto && state.planAmtAuto[delPn]) delete state.planAmtAuto[delPn][delKy];
+      save();
+      refreshChart(pendingPalette.chart);
+    }
+    closeToothPalette();
   } else if (act === 'tpick') {
     if (pendingPalette) {
       var nv = el.dataset.val;
@@ -2802,6 +2821,10 @@ document.addEventListener('click', function (e) {
         if (ch.indexOf('chartP') === 0 && state.planSite && state.planSite[ch.substring(6)]) delete state.planSite[ch.substring(6)][ky];
       }
       if (ch === 'chartP1' || ch === 'chartP2' || ch === 'chartP3') applyPlanPrice(ch, ky, nv);
+      if (ch === 'chartH1' && state.planHidden) {
+        /* 現状で選び直した歯は、プラン表で消した行も復活させる */
+        [1, 2, 3].forEach(function (pp) { if (state.planHidden[pp]) delete state.planHidden[pp][ky]; });
+      }
       if (ch === 'chartK' && state.hiddenK) {
         delete state.hiddenK[ky];
         Object.keys(state.hiddenK).forEach(function (hk) { if (hk.indexOf('G:') === 0) delete state.hiddenK[hk]; });
