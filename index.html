@@ -1397,6 +1397,14 @@ function hotetsuChart(chartName, X, Y, gridless) {
         }
       }
       h += sHit(x0, ty(row === 'U' ? CHART_K.top : CHART_K.mid), x1 - x0, ty(row === 'U' ? CHART_K.mid : CHART_K.bot) - ty(row === 'U' ? CHART_K.top : CHART_K.mid), 'tooth', ' data-chart="' + chartName + '" data-key="' + key + '"');
+      /* 乳歯切替（精密検査・治療計画と同じ）：番号タップでA〜Eに切替。6番は永久歯のまま、7・8番は番号なし。
+         番号の位置は元の歯式図の実測（CHART_K.numUpY/numLoY）をこの図の倍率・位置に変換する */
+      var dcy = ty(row === 'U' ? CHART_K.numUpY : CHART_K.numLoY);
+      if (state.deci && state.deci[key] && key.slice(-1) !== '6') {
+        h += '<rect x="' + ((x0 + x1) / 2 - 4.2) + '" y="' + (dcy - 2.6) + '" width="8.4" height="5.2" fill="#fefffe" pointer-events="none"/>';
+        if (DECI_LETTERS[key.slice(-1)]) h += sTxt((x0 + x1) / 2, dcy, DECI_LETTERS[key.slice(-1)], { size: 5.8, fill: '#00897b', base: 'central', pe: false });
+      }
+      h += sHit(x0, dcy - 6.3, x1 - x0, 12.6, 'deci', ' data-chart="' + chartName + '" data-key="' + key + '"');
     }
   });
   /* 左右ラベル（元画像の「右」が切り抜きで消えるため自前で描く） */
