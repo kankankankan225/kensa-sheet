@@ -1366,7 +1366,7 @@ function fmtYen(n) {
 }
 function planCompareOverlay() {
   var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
-  /* 左ページ：現状 */
+  /* 左ページ上：現状 */
   h += sheetTitle(28, 33.5, '現状（今回治療を進めていく箇所）', 402);
   h += hotetsuChart('chartH1', 28, 44);
   CURRENT_OPTS.forEach(function (o, oi) {
@@ -1374,168 +1374,165 @@ function planCompareOverlay() {
     h += '<circle cx="' + lx + '" cy="218" r="5" fill="' + CURRENT_COLORS[o] + '" opacity="0.55" pointer-events="none"/>';
     h += sTxt(lx + 9, 221, o, { size: 8, fill: '#37474f', anchor: 'start', pe: false });
   });
-  var hasMissing = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'MT' || state.chartH1[k] === '欠損'; });
-  var hasQuote = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === '"'; });
-  var hasRCT = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'RCT'; });
-  if (!hasMissing && !hasRCT && !hasQuote) {
-    h += sheetTitle(28, 238, 'メモ', 402);
-    [272, 306, 340, 374, 408, 442, 476, 510, 544, 578].forEach(function (y) {
-      h += '<line x1="28" y1="' + y + '" x2="402" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
-    });
-  } else {
-    var blocks = [];
-    if (hasMissing) {
-      blocks.push({ title: '入れ歯', imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
-        merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
-        demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] });
-      blocks.push({ title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
-        merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
-        demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] });
-      blocks.push({ title: 'インプラント', imgs: [[PLAN_IMGS.implant, '']],
-        merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
-        demerit: ['お掃除を怠ると歯周病になる'] });
-    }
-    var topY = 232, botY = 584;
-    var missingH = hasMissing ? (hasRCT && hasQuote ? 160 : hasQuote ? 230 : hasRCT ? 162 : 352) : 0;
-    var rctH = hasRCT ? (hasMissing && hasQuote ? 110 : hasQuote ? 220 : hasMissing ? 190 : 340) : 0;
-    var inlayH = hasQuote ? (botY - topY - missingH - rctH) : 0;
-    if (hasMissing) { h += sheetTitle(28, topY + 11, '欠損の治療方法', 402); topY += 20; }
-    var blockH = hasMissing ? (missingH - 20) / blocks.length : 0;
-    blocks.forEach(function (b, bi) {
-      var y0 = topY + bi * blockH;
-      h += sheetTitle(28, y0 + 11, b.title, 402);
-      var imgW = 54;
-      var imgCols = Math.min(b.imgs.length, 2);
-      var imgRows = Math.ceil(b.imgs.length / 2);
-      var cellH = (blockH - 36) / imgRows;
-      b.imgs.forEach(function (im, ii) {
-        var gx = 30 + (ii % 2) * (imgW + 10);
-        var gy = y0 + 18 + Math.floor(ii / 2) * cellH;
-        var ih = Math.min(cellH - 12, 58);
-        h += '<image href="' + im[0] + '" x="' + gx + '" y="' + gy + '" width="' + imgW + '" height="' + ih + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 9, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
-      });
-      var tx = 30 + imgCols * (imgW + 10) + 6;
-      var colW = (402 - tx) / 2;
-      h += sTxt(tx + 2, y0 + 24, 'メリット', { size: 7.5, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
-      h += sTxt(tx + colW + 2, y0 + 24, 'デメリット', { size: 7.5, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
-      var lineH = Math.min(11, (blockH - 30) / 5);
-      b.merit.forEach(function (t, li) {
-        h += sTxt(tx + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 6.8, fill: '#333', anchor: 'start', pe: false });
-      });
-      b.demerit.forEach(function (t, li) {
-        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 6.8, fill: '#333', anchor: 'start', pe: false });
-      });
-    });
-    if (hasRCT) {
-      var ry = 232 + missingH;
-      h += sheetTitle(28, ry + 11, '被せ物（RCT）', 402);
-      /* ②図（被せ物・文字なし）→土台の説明→被せ物の材料 */
-      var imgH = Math.min(110, rctH * 0.42);
-      h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="30" y="' + (ry + 18) + '" width="70" height="' + imgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-      var coreDefs = [
-        ['メタルコア', PLAN_IMGS.coreMetal, ['基本的にどんな歯でも使える', '残っている歯が割れる可能性がある', '金属が溶け出し、歯ぐきが黒ずむ', '金属アレルギーの症状が出る可能性がある']],
-        ['ファイバーコア', PLAN_IMGS.coreFiber, ['天然歯に似たしなやかさで歯根破折の予防になる', '透明感があり被せ物が透けにくい', '金属アレルギーがない', '歯の状態によっては使用できない', '保険適用外']]
-      ];
-      h += sTxt(108, ry + 28, '土台の材料', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-      coreDefs.forEach(function (cd, ci) {
-        var cx0 = 108 + ci * 150;
-        h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + (ry + 34) + '" width="34" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += sTxt(cx0 + 38, ry + 46, cd[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-        cd[2].forEach(function (t, li) {
-          h += sTxt(cx0, ry + 76 + li * 10, '・' + t, { size: 6.3, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
-        });
-      });
-      var my = ry + 18 + imgH + 62;
-      if (my > botY - 70) my = botY - 70;
-      h += sTxt(30, my, '被せ物の材料', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-      var rctKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'RCT'; });
-      var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
-      var showPost = rctKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
-      var matDefs = [
-        ['金属', 'zensou', ['どこの歯でも使えて丈夫', '錆びる', '金属アレルギーのリスク', '接着剤が劣化しやすい']],
-        ['CADCAM', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い', '変色する', '中の土台が透ける', '使える歯に制限がある']],
-        ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '材料によっては丈夫', '見た目がキレイ', '保険適用外']]
-      ];
-      matDefs.forEach(function (md, mi) {
-        var mx0 = 30 + mi * 126;
-        if (showAnt && showPost) {
-          h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 30) + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += sTxt(mx0 + 62, my + 20, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-        } else {
-          h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="40" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += sTxt(mx0 + 44, my + 20, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-        }
-        md[2].forEach(function (t, li) {
-          h += sTxt(mx0, my + 48 + li * 10, '・' + t, { size: 6.3, fill: '#333', anchor: 'start', pe: false });
-        });
-      });
-    }
-    if (hasQuote) {
-      var iy = botY - inlayH;
-      h += sheetTitle(28, iy + 11, '詰め物の説明', 402);
-      var quoteKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === '"'; });
-      var qAnt = quoteKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
-      var inlayDefs = [
-        ['金属の詰め物', 'zensou', ['どこの歯でも使えて丈夫', '錆びる・金属アレルギーのリスク', '接着剤が劣化しやすい']],
-        ['プラスチックの詰め物', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱く、変色する']],
-        ['セラミックの詰め物', 'zirco', ['着色や菌がつきにくい', '見た目がキレイ', '保険適用外']]
-      ];
-      inlayDefs.forEach(function (md, mi) {
-        var mx0 = 30 + mi * 126;
-        h += '<image href="' + PLAN_IMGS[md[1] + (qAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="36" height="26" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += sTxt(mx0 + 40, iy + 32, md[0], { size: 7.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-        md[2].forEach(function (t, li) {
-          h += sTxt(mx0, iy + 56 + li * 10, '・' + t, { size: 6.3, fill: '#333', anchor: 'start', pe: false });
-        });
-      });
-    }
-  }
-  /* 右ページ：プラン1〜3 */
+  /* 左ページ下：プラン1〜3 */
   [1, 2, 3].forEach(function (pn, pi) {
-    var y0 = 16 + pi * 193;
+    var y0 = 232 + pi * 118;
     var chartName = 'chartP' + pn;
-    h += sheetTitle(445, y0 + 13, 'プラン' + pn, 814);
-    /* 小さい歯式図（0.5倍） */
-    h += '<g transform="translate(445 ' + (y0 + 22) + ') scale(0.5) translate(-445 ' + (-(y0 + 22)) + ')">' +
-      hotetsuChart(chartName, 445, y0 + 22) + '</g>';
-    /* 一言メモ罫線（歯式の下） */
-    [y0 + 132, y0 + 158].forEach(function (y) {
-      h += '<line x1="445" y1="' + y + '" x2="628" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
-    });
-    /* 表：部位／治療内容／金額 */
-    var txs = [638, 680, 768, 814];
-    var headY = y0 + 22, bodyY = headY + 16, totalY = y0 + 158;
+    h += sheetTitle(28, y0 + 11, 'プラン' + pn, 402);
+    h += '<g transform="translate(28 ' + (y0 + 16) + ') scale(0.42) translate(-28 ' + (-(y0 + 16)) + ')">' +
+      hotetsuChart(chartName, 28, y0 + 16) + '</g>';
+    h += '<line x1="28" y1="' + (y0 + 104) + '" x2="188" y2="' + (y0 + 104) + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
+    var txs = [196, 238, 326, 402];
+    var headY = y0 + 16, bodyY = headY + 14, totalY = y0 + 94;
     ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
-      h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 11, hd, { size: 8, fill: '#555', pe: false });
+      h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 10, hd, { size: 7.5, fill: '#555', pe: false });
     });
     var entries = chartEntries(chartName);
     var n = Math.max(4, entries.length);
-    var rowH = Math.min(18, (totalY - bodyY) / n);
+    var rowH = Math.min(16, (totalY - bodyY) / n);
     for (var r = 0; r <= n; r++) {
-      h += '<line x1="638" y1="' + (bodyY + rowH * r) + '" x2="814" y2="' + (bodyY + rowH * r) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+      h += '<line x1="196" y1="' + (bodyY + rowH * r) + '" x2="402" y2="' + (bodyY + rowH * r) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
     }
     txs.forEach(function (x) {
-      h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + (totalY + 18) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+      h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + (totalY + 16) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
     });
-    h += '<line x1="638" y1="' + headY + '" x2="814" y2="' + headY + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    h += '<line x1="196" y1="' + headY + '" x2="402" y2="' + headY + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
     var total = 0;
     entries.forEach(function (en, ri) {
       var base = bodyY + rowH * ri + rowH / 2 + 3;
       var amtRaw = (state.planAmt[pn] && state.planAmt[pn][en.key]) || '';
       var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
       if (amtNum) total += amtNum;
-      h += sTxt(642, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
-      h += sTxt(684, base, PLAN_LABEL[en.val] || en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
-      h += sTxt(810, base, amtNum ? fmtYen(amtNum) : '金額を入力', { size: amtNum ? 8 : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
+      h += sTxt(200, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      h += sTxt(242, base, PLAN_LABEL[en.val] || en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
+      h += sTxt(398, base, amtNum ? fmtYen(amtNum) : '金額を入力', { size: amtNum ? 8 : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       h += sHit(txs[2], bodyY + rowH * ri, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + en.key + '"');
     });
-    h += '<line x1="638" y1="' + totalY + '" x2="814" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
-    h += '<line x1="638" y1="' + (totalY + 18) + '" x2="814" y2="' + (totalY + 18) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
-    h += sTxt(684, totalY + 13, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-    h += sTxt(810, totalY + 13, total ? fmtYen(total) : '—', { size: 9, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
+    h += '<line x1="196" y1="' + totalY + '" x2="402" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
+    h += '<line x1="196" y1="' + (totalY + 16) + '" x2="402" y2="' + (totalY + 16) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    h += sTxt(242, totalY + 12, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+    h += sTxt(398, totalY + 12, total ? fmtYen(total) : '—', { size: 9, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
   });
+  /* 右ページ全体：説明欄 */
+  var hasMissing = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'MT' || state.chartH1[k] === '欠損'; });
+  var hasQuote = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === '"'; });
+  var hasRCT = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'RCT'; });
+  var RX = 445, RX2 = 814, RY = 16, RB = 584;
+  if (!hasMissing && !hasRCT && !hasQuote) {
+    h += sheetTitle(RX, RY + 11, 'メモ', RX2);
+    for (var ly = RY + 48; ly <= RB; ly += 36) {
+      h += '<line x1="' + RX + '" y1="' + ly + '" x2="' + RX2 + '" y2="' + ly + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
+    }
+    return h;
+  }
+  var wSum = (hasMissing ? 330 : 0) + (hasRCT ? 300 : 0) + (hasQuote ? 140 : 0);
+  var missingH = hasMissing ? (RB - RY) * 330 / wSum : 0;
+  var rctH = hasRCT ? (RB - RY) * 300 / wSum : 0;
+  var inlayH = hasQuote ? (RB - RY) * 140 / wSum : 0;
+  if (hasMissing) {
+    var blocks = [
+      { title: '入れ歯', imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
+        merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
+        demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] },
+      { title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
+        merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
+        demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
+      { title: 'インプラント', imgs: [[PLAN_IMGS.implant, '']],
+        merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
+        demerit: ['お掃除を怠ると歯周病になる'] }
+    ];
+    h += sheetTitle(RX, RY + 11, '欠損の治療方法', RX2);
+    var blockH = (missingH - 20) / blocks.length;
+    blocks.forEach(function (b, bi) {
+      var y0 = RY + 20 + bi * blockH;
+      h += sheetTitle(RX, y0 + 11, b.title, RX2);
+      var imgW = 58;
+      var imgCols = Math.min(b.imgs.length, 2);
+      var imgRows = Math.ceil(b.imgs.length / 2);
+      var cellH = (blockH - 16) / imgRows;
+      b.imgs.forEach(function (im, ii) {
+        var gx = RX + 2 + (ii % 2) * (imgW + 10);
+        var gy = y0 + 15 + Math.floor(ii / 2) * cellH;
+        var ih = Math.min(cellH - 12, 62);
+        h += '<image href="' + im[0] + '" x="' + gx + '" y="' + gy + '" width="' + imgW + '" height="' + ih + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 9, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
+      });
+      var tx = RX + 2 + imgCols * (imgW + 10) + 8;
+      var colW = (RX2 - tx) / 2;
+      h += sTxt(tx + 2, y0 + 24, 'メリット', { size: 8, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
+      h += sTxt(tx + colW + 2, y0 + 24, 'デメリット', { size: 8, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+      var lineH = Math.min(12, (blockH - 30) / 5);
+      b.merit.forEach(function (t, li) {
+        h += sTxt(tx + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 7.5, fill: '#333', anchor: 'start', pe: false });
+      });
+      b.demerit.forEach(function (t, li) {
+        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: 7.5, fill: '#333', anchor: 'start', pe: false });
+      });
+    });
+  }
+  if (hasRCT) {
+    var ry = RY + missingH;
+    h += sheetTitle(RX, ry + 11, '被せ物（RCT）', RX2);
+    var imgH = Math.min(120, rctH * 0.45);
+    h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + (RX + 2) + '" y="' + (ry + 18) + '" width="84" height="' + imgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    var coreDefs = [
+      ['メタルコア', PLAN_IMGS.coreMetal, ['基本的にどんな歯でも使える', '残っている歯が割れる可能性がある', '金属が溶け出し、歯ぐきが黒ずむ', '金属アレルギーの症状が出る可能性がある']],
+      ['ファイバーコア', PLAN_IMGS.coreFiber, ['天然歯に似たしなやかさで歯根破折の予防になる', '透明感があり被せ物が透けにくい', '金属アレルギーがない', '歯の状態によっては使用できない', '保険適用外']]
+    ];
+    h += sTxt(RX + 100, ry + 28, '土台の材料', { size: 9, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+    coreDefs.forEach(function (cd, ci) {
+      var cx0 = RX + 100 + ci * 138;
+      h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + (ry + 34) + '" width="36" height="32" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += sTxt(cx0 + 40, ry + 48, cd[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      cd[2].forEach(function (t, li) {
+        h += sTxt(cx0, ry + 80 + li * 11, '・' + t, { size: 6.8, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+      });
+    });
+    var my = ry + 18 + imgH + 66;
+    if (my > ry + rctH - 78) my = ry + rctH - 78;
+    h += sTxt(RX + 2, my, '被せ物の材料', { size: 9, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+    var rctKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'RCT'; });
+    var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
+    var showPost = rctKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
+    var matDefs = [
+      ['金属', 'zensou', ['どこの歯でも使えて丈夫', '錆びる', '金属アレルギーのリスク', '接着剤が劣化しやすい']],
+      ['CADCAM', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い', '変色する', '中の土台が透ける', '使える歯に制限がある']],
+      ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '材料によっては丈夫', '見た目がキレイ', '保険適用外']]
+    ];
+    matDefs.forEach(function (md, mi) {
+      var mx0 = RX + 2 + mi * 124;
+      if (showAnt && showPost) {
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 30) + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += sTxt(mx0 + 62, my + 20, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      } else {
+        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="40" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += sTxt(mx0 + 44, my + 20, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      }
+      md[2].forEach(function (t, li) {
+        h += sTxt(mx0, my + 48 + li * 10, '・' + t, { size: 6.8, fill: '#333', anchor: 'start', pe: false });
+      });
+    });
+  }
+  if (hasQuote) {
+    var iy = RB - inlayH;
+    h += sheetTitle(RX, iy + 11, '詰め物の説明', RX2);
+    var quoteKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === '"'; });
+    var qAnt = quoteKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
+    var inlayDefs = [
+      ['金属の詰め物', 'zensou', ['どこの歯でも使えて丈夫', '錆びる・金属アレルギーのリスク', '接着剤が劣化しやすい']],
+      ['プラスチックの詰め物', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱く、変色する']],
+      ['セラミックの詰め物', 'zirco', ['着色や菌がつきにくい', '見た目がキレイ', '保険適用外']]
+    ];
+    inlayDefs.forEach(function (md, mi) {
+      var mx0 = RX + 2 + mi * 124;
+      h += '<image href="' + PLAN_IMGS[md[1] + (qAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="36" height="26" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += sTxt(mx0 + 40, iy + 32, md[0], { size: 7.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      md[2].forEach(function (t, li) {
+        h += sTxt(mx0, iy + 56 + li * 11, '・' + t, { size: 6.8, fill: '#333', anchor: 'start', pe: false });
+      });
+    });
+  }
   return h;
 }
 
