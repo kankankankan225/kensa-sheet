@@ -1564,7 +1564,7 @@ function planCompareOverlay() {
       { title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
         merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
         demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
-      { title: 'インプラント', imgs: [[PLAN_IMGS.implant, '']],
+      { title: 'インプラント', imgScale: 0.72, imgs: [[PLAN_IMGS.implant, '']],
         merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
@@ -1588,7 +1588,9 @@ function planCompareOverlay() {
         var gx = RX + 2 + (ii % 2) * (imgW + 10);
         var gy = y0 + 15 + Math.floor(ii / 2) * cellH;
         var ih = Math.min(cellH - 12, 62 * IS);
-        h += '<image href="' + im[0] + '" x="' + gx + '" y="' + gy + '" width="' + imgW + '" height="' + ih + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        /* インプラントは縦長のイラストで大きく見えるため、少し小さくして余白を作る（中央寄せ） */
+        var iw2 = imgW * (b.imgScale || 1), ih2 = ih * (b.imgScale || 1);
+        h += '<image href="' + im[0] + '" x="' + (gx + (imgW - iw2) / 2) + '" y="' + (gy + (ih - ih2) / 2) + '" width="' + iw2 + '" height="' + ih2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
         if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 9, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
       });
       var tx = RX + 2 + imgCols * (imgW + 10) + 8;
