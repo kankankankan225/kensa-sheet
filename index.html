@@ -1651,7 +1651,7 @@ function planCompareOverlay() {
         /* ブリッジ：4種を横一列に大きく並べ、メリット・デメリットはその下に2列で置く */
         var bCellW = (RX2 - RX) / 4;
         /* 全部表示など欄が狭いときは、他の欄のイラストとバランスが取れるよう少し小さくする */
-        var bImgW = (bCellW - 8) * Math.min(1, SC * 1.05);
+        var bImgW = (bCellW - 8) * Math.min(1, SC * 0.95);
         var bImgH = Math.max(28, Math.min(bImgW / 1.55, blockH - 27 - 5 * LH));
         b.imgs.forEach(function (im, ii) {
           var gx = RX + ii * bCellW;
@@ -1709,7 +1709,7 @@ function planCompareOverlay() {
       h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + cy0 + '" width="' + Math.round(24 * IS) + '" height="' + Math.round(28 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       h += sTxt(cx0 + 28, cy0 + 13, cd[0], { size: nameFs, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       cd[2].forEach(function (t, li) {
-        h += sTxt(cx0 + 2, cy0 + 13 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+        h += sTxt(cx0 + 28, cy0 + 13 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
       });
     });
     h += sTxt(RX + 212, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
