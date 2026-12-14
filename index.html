@@ -1329,6 +1329,11 @@ function hotetsuChart(chartName, X, Y, gridless) {
   }
   function tx(x) { return X + (x - 440) * sc; }
   function ty(y) { return Y + (y - 42) * sc; }
+  if (gridless) {
+    /* 上下を分ける横線と、左右の境（1番と1番の間）を分ける縦線の十字（薄く細い線） */
+    h += '<line x1="' + tx(CHART_K.bU[0]) + '" y1="' + ty(CHART_K.mid) + '" x2="' + tx(CHART_K.bU[16]) + '" y2="' + ty(CHART_K.mid) + '" stroke="#b0bec5" stroke-width="0.9" pointer-events="none"/>';
+    h += '<line x1="' + tx(CHART_K.bU[8]) + '" y1="' + ty(CHART_K.top) + '" x2="' + tx(CHART_K.bU[8]) + '" y2="' + ty(CHART_K.bot) + '" stroke="#b0bec5" stroke-width="0.9" pointer-events="none"/>';
+  }
   ['U', 'L'].forEach(function (row) {
     var bounds = row === 'U' ? CHART_K.bU : CHART_K.bL;
     for (var i = 0; i < 16; i++) {
