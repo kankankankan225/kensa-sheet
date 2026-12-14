@@ -1422,10 +1422,7 @@ function planCompareOverlay() {
   var hasRCT = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'RCT'; });
   var RX = 445, RX2 = 814, RY = 16, RB = 584;
   if (!hasMissing && !hasRCT && !hasQuote) {
-    h += sheetTitle(RX, RY + 11, 'メモ', RX2);
-    for (var ly = RY + 48; ly <= RB; ly += 36) {
-      h += '<line x1="' + RX + '" y1="' + ly + '" x2="' + RX2 + '" y2="' + ly + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
-    }
+    /* 説明が何もない場合は空白のまま（メモ題名・罫線は出さない） */
     return h;
   }
   var wSum = (hasMissing ? 330 : 0) + (hasRCT ? 300 : 0) + (hasQuote ? 175 : 0);
