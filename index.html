@@ -1360,8 +1360,8 @@ function hotetsuChart(chartName, X, Y) {
     }
   });
   /* 左右ラベル（元画像の「右」が切り抜きで消えるため自前で描く） */
-  h += sRect(X - 20, ty(106), 20, 30, { fill: '#fefffe', attrs: ' pointer-events="none"' });
-  h += sRect(X + 374, ty(106), 20, 30, { fill: '#fefffe', attrs: ' pointer-events="none"' });
+  h += sRect(X, ty(104), 17, 34, { fill: '#fefffe', attrs: ' pointer-events="none"' });
+  h += sRect(X + 357, ty(104), 17, 34, { fill: '#fefffe', attrs: ' pointer-events="none"' });
   h += sTxt(X - 4, ty(121), '右', { size: 12, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
   h += sTxt(X + 378, ty(121), '左', { size: 12, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
   return h;
@@ -1485,11 +1485,10 @@ function planCompareOverlay() {
     var y0 = 232 + pi * 118;
     var chartName = 'chartP' + pn;
     h += sheetTitle(28, y0 + 11, 'プラン' + pn, 402);
-    h += '<g transform="translate(28 ' + (y0 + 16) + ') scale(0.42) translate(-28 ' + (-(y0 + 16)) + ')">' +
+    h += '<g transform="translate(28 ' + (y0 + 16) + ') scale(0.45) translate(-28 ' + (-(y0 + 16)) + ')">' +
       hotetsuChart(chartName, 28, y0 + 16) + '</g>';
-    h += '<line x1="28" y1="' + (y0 + 104) + '" x2="188" y2="' + (y0 + 104) + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
-    var txs = [196, 238, 326, 402];
-    var headY = y0 + 16, bodyY = headY + 14, totalY = y0 + 94;
+    var txs = [202, 242, 328, 402];
+    var headY = y0 + 16, bodyY = headY + 13, totalY = y0 + 75;
     ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
       h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 10, hd, { size: 7.5, fill: '#555', pe: false });
     });
@@ -1509,14 +1508,14 @@ function planCompareOverlay() {
       var amtRaw = (state.planAmt[pn] && state.planAmt[pn][en.key]) || '';
       var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
       if (amtNum) total += amtNum;
-      h += sTxt(200, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
-      h += sTxt(242, base, PLAN_LABEL[en.val] || en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
+      h += sTxt(206, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      h += sTxt(246, base, PLAN_LABEL[en.val] || en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
       h += sTxt(398, base, amtNum ? fmtYen(amtNum) : '金額を入力', { size: amtNum ? 8 : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       h += sHit(txs[2], bodyY + rowH * ri, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + en.key + '"');
     });
     h += '<line x1="196" y1="' + totalY + '" x2="402" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
     h += '<line x1="196" y1="' + (totalY + 16) + '" x2="402" y2="' + (totalY + 16) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
-    h += sTxt(242, totalY + 12, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+    h += sTxt(246, totalY + 12, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
     h += sTxt(398, totalY + 12, total ? fmtYen(total) : '—', { size: 9, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
   });
   /* 右ページ全体：説明欄 */
@@ -1531,13 +1530,13 @@ function planCompareOverlay() {
   }
   /* ページ全体の高さに均一に広げる */
   var baseSum = (hasMissing ? 252 : 0) + (hasRCT ? 190 : 0) + ((hasPZ && !hasRCT) ? 152 : 0) + (hasQuote ? 132 : 0);
-  var SC = baseSum ? Math.min(2.2, (RB - RY) / baseSum) : 1;
+  var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
   var missingH = hasMissing ? 252 * SC : 0;
   var rctH = hasRCT ? 190 * SC : 0;
   var pzH = (hasPZ && !hasRCT) ? 152 * SC : 0;
   var inlayH = hasQuote ? 132 * SC : 0;
   var FS = SC > 1.5 ? 9 : SC > 1.2 ? 8.4 : 7.5;
-  var IS = Math.min(SC, 1.45);
+  var IS = Math.min(SC, 1.3);
   if (hasMissing) {
     var blocks = [
       { title: '入れ歯', imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
@@ -1560,7 +1559,7 @@ function planCompareOverlay() {
       var blockH = (missingH - 20) * blockWeights[bi] / weightSum;
       var y0 = blockYs[bi];
       h += sheetTitle(RX, y0 + 11, b.title, RX2);
-      var imgW = Math.round(58 * IS);
+      var imgW = Math.round(48 * Math.min(IS, 1.2));
       var imgCols = Math.min(b.imgs.length, 2);
       var imgRows = Math.ceil(b.imgs.length / 2);
       var cellH = (blockH - 16) / imgRows;
@@ -1573,6 +1572,7 @@ function planCompareOverlay() {
       });
       var tx = RX + 2 + imgCols * (imgW + 10) + 8;
       var colW = (RX2 - tx) / 2;
+      var mFS = Math.min(FS, 7.2);
       h += sTxt(tx + 2, y0 + 24, 'メリット', { size: 8, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
       h += sTxt(tx + colW + 2, y0 + 24, 'デメリット', { size: 8, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
       var lineH = Math.min(12 * SC, (blockH - 30) / 5);
@@ -1580,7 +1580,7 @@ function planCompareOverlay() {
         h += sTxt(tx + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: FS, fill: '#333', anchor: 'start', pe: false });
       });
       b.demerit.forEach(function (t, li) {
-        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: FS, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(tx + colW + 2, y0 + 24 + lineH * (li + 1), '・' + t, { size: mFS, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
