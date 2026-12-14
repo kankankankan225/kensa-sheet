@@ -232,6 +232,7 @@
       <button class="docsel-btn" data-act="docsel" data-doc="keikaku">治療計画<small>検査結果と治療の計画</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="planonly">治療計画のみ<small>診断・ポケットなし</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="hotetsu">補綴カウンセリング<small>治療前後の比較</small></button>
+      <button class="docsel-btn" data-act="docsel" data-doc="plancompare">プラン比較<small>治療の選択肢</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="after">アフター<small>今回の治療のまとめ</small></button>
     </div>
   </div>
@@ -314,6 +315,15 @@
 <!-- ================= 補綴カウンセリング ================= -->
 <div class="doc" id="doc-hotetsu">
   <div class="sheet" id="sheet-hotetsu">
+    <img class="base" alt="">
+    <svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <div class="sheet cover"><img class="base" data-base="keikaku2" alt=""><svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+
+<!-- ================= プラン比較 ================= -->
+<div class="doc" id="doc-plancompare">
+  <div class="sheet" id="sheet-plancompare">
     <img class="base" alt="">
     <svg class="ov" viewBox="0 0 842 595" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
@@ -411,7 +421,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -616,6 +626,7 @@ var COVER_NAME_POS = {
   keikaku: { cx: 626, y1: 144, y2: 163 },
   planonly: { cx: 626, y1: 144, y2: 163 },
   hotetsu: { cx: 626, y1: 144, y2: 163 },
+  plancompare: { cx: 626, y1: 144, y2: 163 },
   after: { cx: 616, y1: 149, y2: 168 }
 };
 function coverNameOverlay(doc) {
@@ -1179,6 +1190,7 @@ function planOnlyOverlay() {
 /* 補綴カウンセリング：治療計画の歯式イラストを現在／治療後で並べ、状態で色を変える */
 var HOTETSU_OPTS1 = ['むし歯', '銀歯', '金歯', 'セラミック', '欠損', 'インプラント'];
 var HOTETSU_OPTS2 = ['詰め物（銀）', '詰め物（白）', '被せ物（銀）', '被せ物（金）', '被せ物（セラミック）', '被せ物（ハイブリッド）', 'インプラント', 'ブリッジ', '義歯'];
+var PLAN_OPTS = HOTETSU_OPTS2.concat(['抜歯']);
 var HOTETSU_COLORS = {
   'むし歯': '#8d5a3b', '銀歯': '#aebfc9', '金歯': '#e3c15c', 'セラミック': '#ffffff',
   '詰め物（銀）': '#aebfc9', '詰め物（白）': '#ffffff', '被せ物（銀）': '#aebfc9',
@@ -1218,8 +1230,8 @@ function hotetsuChart(chartName, X, Y) {
       var x0 = tx(bounds[i]), x1 = tx(bounds[i + 1]);
       if (v) {
         var cy0 = row === 'U' ? ty(85) : ty(129), cy1 = row === 'U' ? ty(107) : ty(151);
-        if (v === '欠損') {
-          h += sTxt((x0 + x1) / 2, (cy0 + cy1) / 2, '×', { size: 20, weight: 700, fill: '#888', base: 'central', pe: false });
+        if (v === '欠損' || v === '抜歯') {
+          h += sTxt((x0 + x1) / 2, (cy0 + cy1) / 2, '×', { size: 20, weight: 700, fill: v === '抜歯' ? '#c62828' : '#888', base: 'central', pe: false });
         } else {
           var ccx = (x0 + x1) / 2, cw2 = Math.min((x1 - x0) - 4, 20);
           var fill = v === 'むし歯' ? '#ffffff' : (HOTETSU_COLORS[v] || '#fff');
@@ -1308,12 +1320,73 @@ function hotetsuOverlay() {
   return h;
 }
 
+
+/* プラン比較：左＝現状（chartH1共通）、右＝プラン1〜3（歯式＋部位/治療内容/金額の表） */
+function fmtYen(n) {
+  return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function planCompareOverlay() {
+  var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
+  /* 左ページ：現状 */
+  h += sheetTitle(28, 33.5, '現状（今回治療を進めていく箇所）', 402);
+  h += hotetsuChart('chartH1', 28, 44);
+  h += sheetTitle(28, 238, 'メモ', 402);
+  [272, 306, 340, 374, 408, 442, 476, 510, 544, 578].forEach(function (y) {
+    h += '<line x1="28" y1="' + y + '" x2="402" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
+  });
+  /* 右ページ：プラン1〜3 */
+  [1, 2, 3].forEach(function (pn, pi) {
+    var y0 = 16 + pi * 193;
+    var chartName = 'chartP' + pn;
+    h += sheetTitle(445, y0 + 13, 'プラン' + pn, 814);
+    /* 小さい歯式図（0.5倍） */
+    h += '<g transform="translate(445 ' + (y0 + 22) + ') scale(0.5) translate(-445 ' + (-(y0 + 22)) + ')">' +
+      hotetsuChart(chartName, 445, y0 + 22) + '</g>';
+    /* 一言メモ罫線（歯式の下） */
+    [y0 + 132, y0 + 158].forEach(function (y) {
+      h += '<line x1="445" y1="' + y + '" x2="628" y2="' + y + '" stroke="#d5d5d5" stroke-width="0.8" pointer-events="none"/>';
+    });
+    /* 表：部位／治療内容／金額 */
+    var txs = [638, 680, 768, 814];
+    var headY = y0 + 22, bodyY = headY + 16, totalY = y0 + 158;
+    ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
+      h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 11, hd, { size: 8, fill: '#555', pe: false });
+    });
+    var entries = chartEntries(chartName);
+    var n = Math.max(4, entries.length);
+    var rowH = Math.min(18, (totalY - bodyY) / n);
+    for (var r = 0; r <= n; r++) {
+      h += '<line x1="638" y1="' + (bodyY + rowH * r) + '" x2="814" y2="' + (bodyY + rowH * r) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    }
+    txs.forEach(function (x) {
+      h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + (totalY + 18) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    });
+    h += '<line x1="638" y1="' + headY + '" x2="814" y2="' + headY + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    var total = 0;
+    entries.forEach(function (en, ri) {
+      var base = bodyY + rowH * ri + rowH / 2 + 3;
+      var amtRaw = (state.planAmt[pn] && state.planAmt[pn][en.key]) || '';
+      var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
+      if (amtNum) total += amtNum;
+      h += sTxt(642, base, partLabel(en.key), { size: 8, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      h += sTxt(684, base, en.val, { size: 7, fill: '#333', anchor: 'start', pe: false });
+      h += sTxt(810, base, amtNum ? fmtYen(amtNum) : '金額を入力', { size: amtNum ? 8 : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
+      h += sHit(txs[2], bodyY + rowH * ri, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + en.key + '"');
+    });
+    h += '<line x1="638" y1="' + totalY + '" x2="814" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
+    h += '<line x1="638" y1="' + (totalY + 18) + '" x2="814" y2="' + (totalY + 18) + '" stroke="#d5d5d5" stroke-width="0.7" pointer-events="none"/>';
+    h += sTxt(684, totalY + 13, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+    h += sTxt(810, totalY + 13, total ? fmtYen(total) : '—', { size: 9, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
+  });
+  return h;
+}
+
 /* ============ シート描画 ============ */
 function renderSheet(doc) {
   var sheet = document.getElementById('sheet-' + doc);
   if (!sheet) return;
   var img = sheet.querySelector('img.base');
-  if (img && !img.getAttribute('src')) img.setAttribute('src', IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + '1']);
+  if (img && !img.getAttribute('src')) img.setAttribute('src', IMG[(doc === 'planonly' || doc === 'hotetsu' || doc === 'plancompare' ? 'keikaku' : doc) + '1']);
   var svg = sheet.querySelector('svg.ov');
   if (!svg) return;
   var h = '';
@@ -1335,6 +1408,8 @@ function renderSheet(doc) {
     h += planOverlayKeikaku();
   } else if (doc === 'hotetsu') {
     h += hotetsuOverlay();
+  } else if (doc === 'plancompare') {
+    h += planCompareOverlay();
   } else if (doc === 'planonly') {
     h += planOnlyOverlay();
     h += sRect(424, 19, 386, 20, { fill: '#fefffe' });
@@ -1356,7 +1431,7 @@ function renderCover(doc) {
   if (svg) svg.innerHTML = coverNameOverlay(doc);
 }
 function renderTabs() {
-  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) {
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'plancompare', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).classList.toggle('active', d === state.doc);
   });
 }
@@ -1595,7 +1670,7 @@ function unansweredItems() {
   var p = state.perio, list = [];
   if (!String(state.patient || '').trim()) list.push({ id: 'patient', label: '患者名' });
   if (!String(state.date || '').trim()) list.push({ id: 'date', label: '検査日' });
-  if (state.doc === 'hotetsu') return list;
+  if (state.doc === 'hotetsu' || state.doc === 'plancompare') return list;
   if (state.doc !== 'planonly') {
     if (!p.diag) list.push({ id: 'diag', label: '歯周病診断結果' });
     var gradeNA = (p.diag === 'H' || p.diag === 'G');
@@ -1646,7 +1721,7 @@ function renderQuestions() {
   function cls(id) { return 'q' + (unMap[id] ? ' unanswered' : ''); }
   var badge = '<span class="q-badge">未回答</span>';
   var h = '';
-  if (state.doc === 'hotetsu') {
+  if (state.doc === 'hotetsu' || state.doc === 'plancompare') {
     body.innerHTML = '<div class="q"><div class="q-title">患者名と検査日を入れて「次へ」を押してください</div><div class="q-note">次の画面で、現在の状態と治療後の状態を歯をタップして選びます。</div></div>';
     renderProgress();
     return;
@@ -1717,7 +1792,7 @@ function openToothPalette(chart, key, x, y) {
   if (!pal) return;
   var cur = state[chart][key] || '';
   var h = '<div class="tp-title">' + partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態') + '</div>';
-  var opts = chart === 'chartH1' ? HOTETSU_OPTS1 : chart === 'chartH2' ? HOTETSU_OPTS2 : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
+  var opts = chart === 'chartH1' ? HOTETSU_OPTS1 : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? PLAN_OPTS : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
     h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + o + '</button>';
   });
@@ -1800,12 +1875,13 @@ function paletteHTML() {
   h += '</div>';
   return h;
 }
-var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', hotetsu: '13 10 816 210', after: '380 28 432 148' };
+var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', hotetsu: '13 10 816 210', plancompare: '13 10 816 575', after: '380 28 432 148' };
 function renderWizardChart() {
   var doc = state.doc;
-  var inner = '<image href="' + IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + '1'] + '" x="0" y="0" width="842" height="595"/>';
+  var inner = '<image href="' + IMG[(doc === 'planonly' || doc === 'hotetsu' || doc === 'plancompare' ? 'keikaku' : doc) + '1'] + '" x="0" y="0" width="842" height="595"/>';
   if (doc === 'seimitsu') inner += chartOverlayS() + countsOverlay();
   else if (doc === 'hotetsu') inner += hotetsuOverlay();
+  else if (doc === 'plancompare') inner += planCompareOverlay();
   else if (doc === 'keikaku' || doc === 'planonly') inner += chartOverlayK();
   else inner += chartOverlayA();
   document.getElementById('wchart').innerHTML =
@@ -1825,6 +1901,9 @@ function renderWizardChart() {
   } else if (doc === 'hotetsu') {
     title.textContent = '左が現在の状態、右が治療後の状態です。歯をタップして選んでください';
     legend.innerHTML = '<span class="wl-item">むし歯・銀歯などの現在と、詰め物・被せ物などの治療後を選べます</span>';
+  } else if (doc === 'plancompare') {
+    title.textContent = '左が現状、右がプラン1〜3です。歯をタップして選んでください';
+    legend.innerHTML = '<span class="wl-item">プランの表は自動で入ります。金額のマスをタップすると金額を入力できます</span>';
   } else if (doc === 'keikaku' || doc === 'planonly') {
     title.textContent = '歯をタップして、状態を選んでください';
     legend.innerHTML = '<span class="wl-item">' + CARIES_OPTS_K.join(' ／ ') + ' から選べます</span>';
@@ -1862,15 +1941,16 @@ function renderWizard() {
   document.getElementById('wnext').style.display = uiStepIdx === steps.length - 1 ? 'none' : '';
   if (uiPhase !== 'select' && cur === 'chart') renderWizardChart();
   var showDocs = uiPhase !== 'select' && cur === 'confirm';
-  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) {
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'plancompare', 'after'].forEach(function (d) {
     document.getElementById('doc-' + d).style.display = (showDocs && d === state.doc) ? '' : 'none';
   });
 }
 /* 歯式図が変わったときの再描画（シート側＋ウィザード側） */
 function refreshChart(chart) {
-  var doc = chart === 'chartS' || chart === 'chartSC' ? 'seimitsu' : chart === 'chartH1' || chart === 'chartH2' ? 'hotetsu' : chart === 'chartK' ? (state.doc === 'planonly' ? 'planonly' : 'keikaku') : 'after';
+  var doc = chart === 'chartS' || chart === 'chartSC' ? 'seimitsu' : chart === 'chartH2' ? 'hotetsu' : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? 'plancompare' : chart === 'chartH1' ? (state.doc === 'plancompare' ? 'plancompare' : 'hotetsu') : chart === 'chartK' ? (state.doc === 'planonly' ? 'planonly' : 'keikaku') : 'after';
   renderSheet(doc);
-  if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && (state.doc === 'hotetsu' || wizardChartName() === (chart === 'chartSC' ? 'chartS' : chart))) {
+  if (chart === 'chartH1') renderSheet(doc === 'plancompare' ? 'hotetsu' : 'plancompare');
+  if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && (state.doc === 'hotetsu' || state.doc === 'plancompare' || wizardChartName() === (chart === 'chartSC' ? 'chartS' : chart))) {
     renderWizardChart();
   }
 }
@@ -1878,7 +1958,7 @@ function refreshChart(chart) {
 /* ============ 描画 ============ */
 function renderAll() {
   renderTabs();
-  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'after'].forEach(function (d) { renderSheet(d); renderCover(d); });
+  ['seimitsu', 'keikaku', 'planonly', 'hotetsu', 'plancompare', 'after'].forEach(function (d) { renderSheet(d); renderCover(d); });
   document.querySelectorAll('img.base[data-base]').forEach(function (img) {
     if (!img.getAttribute('src')) img.setAttribute('src', IMG[img.getAttribute('data-base')]);
   });
@@ -1965,7 +2045,7 @@ function rasterizeSheet(doc, isCover) {
       clearTimeout(baseTimer);
       reject(new Error('base image load failed'));
     };
-    base.src = IMG[(doc === 'planonly' || doc === 'hotetsu' ? 'keikaku' : doc) + (isCover ? '2' : '1')];
+    base.src = IMG[(doc === 'planonly' || doc === 'hotetsu' || doc === 'plancompare' ? 'keikaku' : doc) + (isCover ? '2' : '1')];
   });
 }
 function canvasToJpegBytes(cv) {
@@ -2235,7 +2315,7 @@ document.addEventListener('click', function (e) {
   } else if (act === 'tooth') {
     var chart = el.dataset.chart, key = el.dataset.key;
     var inWizard = !!(el.closest && el.closest('#wchart'));
-    if (chart === 'chartK' || chart === 'chartSC' || chart === 'chartH1' || chart === 'chartH2') {
+    if (chart === 'chartK' || chart === 'chartSC' || chart === 'chartH1' || chart === 'chartH2' || chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') {
       openToothPalette(chart, key, e.clientX || 0, e.clientY || 0);
       return;
     }
@@ -2303,6 +2383,19 @@ document.addEventListener('click', function (e) {
     /* 「治療内容」のセルは選択式ピッカー、それ以外は従来のテキスト入力 */
     if (el.dataset.field === 'treat') openTreatPalette(el, e.clientX || 0, e.clientY || 0);
     else openCellEditor(el);
+  } else if (act === 'planamt') {
+    var pn2 = el.dataset.plan, pk = el.dataset.key;
+    if (!state.planAmt[pn2]) state.planAmt[pn2] = {};
+    var curAmt = state.planAmt[pn2][pk] || '';
+    var ans = window.prompt(partLabel(pk) + ' の金額（円）を入力してください', curAmt);
+    if (ans !== null) {
+      var digits = String(ans).replace(/[^0-9]/g, '');
+      if (digits) state.planAmt[pn2][pk] = digits;
+      else delete state.planAmt[pn2][pk];
+      save();
+      renderSheet('plancompare');
+      if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && state.doc === 'plancompare') renderWizardChart();
+    }
   } else if (act === 'addrow') {
     state[el.dataset.tbl].push({ part: '', status: '', treat: '', count: '' });
     save();
@@ -2324,8 +2417,8 @@ document.addEventListener('input', function (e) {
   else if (bind === 'plower') state.perioPlan.lower = el.value;
   save();
   if (bind === 'patient' || bind === 'date') {
-    renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('after');
-    renderCover('seimitsu'); renderCover('keikaku'); renderCover('planonly'); renderCover('hotetsu'); renderCover('after');
+    renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('plancompare'); renderSheet('after');
+    renderCover('seimitsu'); renderCover('keikaku'); renderCover('planonly'); renderCover('hotetsu'); renderCover('plancompare'); renderCover('after');
     renderProgress();
   }
   if (bind === 'smoking' || bind === 'hba1c') {
