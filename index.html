@@ -1595,24 +1595,45 @@ function planCompareOverlay() {
   var inlayH = hasQuote ? baseInlay * SC : 0;
   var FS = SC > 1.5 ? 9 : SC > 1.2 ? 8.4 : 7.5;
   var IS = Math.min(SC, 1.3);
+  /* 欠損欄は内容（イラスト＋メリデメ行数）に合った高さに詰め、余った高さは他の欄へ回す */
+  var missingBlockHs = null;
+  if (hasMissing) {
+    var ms = Math.min(SC, 1.25);
+    var mImgW = Math.round(48 * Math.min(IS, 1.2));
+    var needDenture = Math.max(24 + 5 * 11 * ms + 6, 15 + mImgW / 2.25 + 12);
+    var needBridge = 15 + ((RX2 - RX) / 4 - 8) / 1.55 + 13 + 5 * 11 * ms + 4;
+    var needImplant = Math.max(24 + 4 * 11 * ms + 6, 15 + (mImgW * 0.72) / 0.98 + 4);
+    var needTotal = needDenture + needBridge + needImplant;
+    var areaAvail = missingH - 20;
+    var fitF = Math.min(1, areaAvail / needTotal);
+    missingBlockHs = [needDenture * fitF, needBridge * fitF, needImplant * fitF];
+    var missingActual = 20 + needTotal * fitF;
+    if (missingActual < missingH) {
+      var extraH = missingH - missingActual;
+      var otherBase = (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
+      if (otherBase > 0) {
+        if (hasRCT) rctH += extraH * baseRCT / otherBase;
+        if (hasPZ && !hasRCT) pzH += extraH * basePZ / otherBase;
+        if (hasQuote) inlayH += extraH * baseInlay / otherBase;
+      }
+      missingH = missingActual;
+    }
+  }
   if (hasMissing) {
     var blocks = [
-      { title: '入れ歯', imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
+      { title: '入れ歯', aspect: 2.25, imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
         merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
         demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] },
       { title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
         merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
         demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
-      { title: 'インプラント', imgScale: 0.72, imgs: [[PLAN_IMGS.implant, '']],
+      { title: 'インプラント', imgScale: 0.72, aspect: 0.98, imgs: [[PLAN_IMGS.implant, '']],
         merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
     h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2);
-    /* ブリッジは種類が多い分、高さを多く配分（入れ歯・インプラントは狭く）。
-       ただし欠損欄全体が狭いときは、メリデメ5行が重ならない高さを入れ歯・インプラントに確保し、残りをブリッジにする */
-    var blocksArea = missingH - 20;
-    var sideH = Math.max(blocksArea * 0.72 / 3.0, Math.min(72, blocksArea * 0.28));
-    var blockHs = [sideH, blocksArea - sideH * 2, sideH];
+    /* 各ブロックの高さは内容量（イラスト＋メリデメ行数）に合わせる */
+    var blockHs = missingBlockHs;
     var blockYs = [], accY = RY + 20;
     blockHs.forEach(function (bh) { blockYs.push(accY); accY += bh; });
     blocks.forEach(function (b, bi) {
@@ -1622,8 +1643,8 @@ function planCompareOverlay() {
       if (b.imgs.length === 4) {
         /* ブリッジ：4種を横一列に大きく並べ、メリット・デメリットはその下に2列で置く */
         var bAvail = blockH - 16;
-        var bImgH = Math.max(28, Math.min(64, bAvail * 0.52, bAvail - 51));
         var bCellW = (RX2 - RX) / 4;
+        var bImgH = Math.max(28, Math.min((bCellW - 8) / 1.55, bAvail * 0.52, bAvail - 51));
         b.imgs.forEach(function (im, ii) {
           var gx = RX + ii * bCellW;
           h += '<image href="' + im[0] + '" x="' + (gx + 4) + '" y="' + (y0 + 15) + '" width="' + (bCellW - 8) + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
@@ -1649,8 +1670,8 @@ function planCompareOverlay() {
       var cellH = (blockH - 16) / imgRows;
       b.imgs.forEach(function (im, ii) {
         var gx = RX + 2 + (ii % 2) * (imgW + 10);
-        var gy = y0 + 15 + Math.floor(ii / 2) * cellH;
-        var ih = Math.min(cellH - 12, 62 * IS);
+        var ih = Math.min(cellH - 12, imgW / (b.aspect || 1.6));
+        var gy = y0 + 15 + Math.floor(ii / 2) * cellH + Math.max(0, (cellH - ih - (im[1] ? 12 : 0)) / 2);
         /* インプラントは縦長のイラストで大きく見えるため、少し小さくして余白を作る（中央寄せ） */
         var iw2 = imgW * (b.imgScale || 1), ih2 = ih * (b.imgScale || 1);
         h += '<image href="' + im[0] + '" x="' + (gx + (imgW - iw2) / 2) + '" y="' + (gy + (ih - ih2) / 2) + '" width="' + iw2 + '" height="' + ih2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
