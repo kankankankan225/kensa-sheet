@@ -1649,10 +1649,12 @@ function planCompareOverlay() {
       if (b.imgs.length === 4) {
         /* ブリッジ：4種を横一列に大きく並べ、メリット・デメリットはその下に2列で置く */
         var bCellW = (RX2 - RX) / 4;
-        var bImgH = Math.max(28, Math.min((bCellW - 8) / 1.55, blockH - 27 - 5 * LH));
+        /* 全部表示など欄が狭いときは、他の欄のイラストとバランスが取れるよう少し小さくする */
+        var bImgW = (bCellW - 8) * Math.min(1, SC * 1.05);
+        var bImgH = Math.max(28, Math.min(bImgW / 1.55, blockH - 27 - 5 * LH));
         b.imgs.forEach(function (im, ii) {
           var gx = RX + ii * bCellW;
-          h += '<image href="' + im[0] + '" x="' + (gx + 4) + '" y="' + (y0 + 14) + '" width="' + (bCellW - 8) + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += '<image href="' + im[0] + '" x="' + (gx + (bCellW - bImgW) / 2) + '" y="' + (y0 + 14) + '" width="' + bImgW + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
           h += sTxt(gx + bCellW / 2, y0 + 14 + bImgH + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
         });
         var bTextY = y0 + 14 + bImgH + 13;
