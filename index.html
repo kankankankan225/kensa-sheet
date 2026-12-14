@@ -422,7 +422,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -1380,7 +1380,7 @@ function planCompareOverlay() {
     legendX += 22 + ld[1].length * 8.5;
   });
   /* 左ページ下：プラン1〜3 */
-  [1, 2, 3].forEach(function (pn, pi) {
+  [1, 2, 3].filter(function (pn) { return pn <= (state.planCount || 3); }).forEach(function (pn, pi) {
     var y0 = 232 + pi * 118;
     var chartName = 'chartP' + pn;
     h += sheetTitle(28, y0 + 11, 'プラン' + pn, 402);
@@ -1906,7 +1906,15 @@ function renderQuestions() {
   function cls(id) { return 'q' + (unMap[id] ? ' unanswered' : ''); }
   var badge = '<span class="q-badge">未回答</span>';
   var h = '';
-  if (state.doc === 'hotetsu' || state.doc === 'plancompare') {
+  if (state.doc === 'plancompare') {
+    var pc = state.planCount || 3;
+    body.innerHTML = '<div class="q"><div class="q-title">プランを何個作成しますか？</div><div class="q-opts">' +
+      qBtn('plancount', '1', '1個', pc === 1) + qBtn('plancount', '2', '2個', pc === 2) + qBtn('plancount', '3', '3個', pc === 3) +
+      '</div><div class="q-note">患者名と検査日を入れて「次へ」を押してください。次の画面で、現在の状態とプランの治療を歯をタップして選びます。</div></div>';
+    renderProgress();
+    return;
+  }
+  if (state.doc === 'hotetsu') {
     body.innerHTML = '<div class="q"><div class="q-title">患者名と検査日を入れて「次へ」を押してください</div><div class="q-note">次の画面で、現在の状態と治療後の状態を歯をタップして選びます。</div></div>';
     renderProgress();
     return;
@@ -2430,6 +2438,9 @@ document.addEventListener('click', function (e) {
       state.snack = sOrder[(sOrder.indexOf(state.snack) + 1) % sOrder.length];
     }
     save(); renderPerioSheets(); renderQuestions();
+  } else if (act === 'plancount') {
+    state.planCount = Number(el.dataset.val) || 3;
+    save(); renderSheet('plancompare'); renderQuestions();
   } else if (act === 'diag') {
     state.perio.diag = state.perio.diag === el.dataset.val ? '' : el.dataset.val;
     if (state.perio.diag === 'H' || state.perio.diag === 'G') state.perio.grade = '';
