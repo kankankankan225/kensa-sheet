@@ -1509,7 +1509,7 @@ function planCompareOverlay() {
     h += sRect(cx0 + 0.5, cardY + 16, cardW - 1, 7, { fill: headColors[pn - 1], attrs: ' pointer-events="none"' });
     h += sTxt((cx0 + cx1) / 2, cardY + 15, 'プラン' + pn, { size: 10, weight: 700, fill: '#33536e', pe: false });
     /* 列位置：部位／治療内容／金額 */
-    var colPart = Math.max(34, cardW * 0.30), colAmt = Math.max(38, cardW * 0.32);
+    var colPart = 34, colAmt = 38;
     var txs = [cx0, cx0 + colPart, cx1 - colAmt, cx1];
     var headY = cardY + 23, bodyY = headY + 14, totalY = cardY + cardH - 24;
     ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
@@ -1525,7 +1525,7 @@ function planCompareOverlay() {
     });
     var n = Math.max(4, rowKeys.length);
     var rowH = Math.min(42, (totalY - bodyY) / n);
-    var partFs = rowH >= 34 ? 8.5 : rowH >= 20 ? 7.5 : 7, amtFs = partFs;
+    var partFs = rowH >= 20 ? 7.5 : 7, amtFs = rowH >= 34 ? 8 : partFs;
     for (var r = 0; r <= n; r++) {
       h += '<line x1="' + cx0 + '" y1="' + (bodyY + rowH * r) + '" x2="' + cx1 + '" y2="' + (bodyY + rowH * r) + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
     }
@@ -1540,29 +1540,30 @@ function planCompareOverlay() {
       var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
       if (amtNum) total += amtNum;
       /* 部位：現状の状態色の●＋部位名 */
-      h += '<circle cx="' + (txs[0] + 8) + '" cy="' + midY + '" r="4" fill="' + (CURRENT_COLORS[curVal] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
-      h += sTxt(txs[0] + 15, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      h += '<circle cx="' + (txs[0] + 6) + '" cy="' + midY + '" r="3.5" fill="' + (CURRENT_COLORS[curVal] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
+      h += sTxt(txs[0] + 12, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
       /* 治療内容：長い名前は2行まで折り返し、入らなければ文字を小さくする */
       var treatLabel = planVal ? (PLAN_LABEL[planVal] || planVal) : '選択';
       var treatW = txs[2] - txs[1] - 6;
-      var tFs = 7, perLine = Math.max(3, Math.floor(treatW / tFs));
-      var tLines = [];
-      for (var s = 0; s < treatLabel.length; s += perLine) tLines.push(treatLabel.substring(s, s + perLine));
-      if (tLines.length > 2) {
-        tFs = Math.max(5, treatW * 2 / treatLabel.length);
-        perLine = Math.max(3, Math.floor(treatW / tFs));
+      var tFs, tLines;
+      if (treatLabel.length * 7 <= treatW) { tFs = 7; tLines = [treatLabel]; }
+      else if (treatW / treatLabel.length >= 5.8) { tFs = treatW / treatLabel.length; tLines = [treatLabel]; }
+      else {
+        tFs = rowH < 20 ? 6 : 6.5;
+        var perLine = Math.max(3, Math.floor(treatW / tFs));
         tLines = [];
-        for (var s2 = 0; s2 < treatLabel.length; s2 += perLine) tLines.push(treatLabel.substring(s2, s2 + perLine));
+        for (var s = 0; s < treatLabel.length; s += perLine) tLines.push(treatLabel.substring(s, s + perLine));
       }
-      if (rowH < 20 && tLines.length > 1) tFs = Math.min(tFs, 6);
       var lineH = tFs + 1.6;
       tLines.forEach(function (ln, li) {
         h += sTxt(txs[1] + 3, midY + (li - (tLines.length - 1) / 2) * lineH + tFs * 0.36, ln,
           { size: tFs, fill: planVal ? '#333' : '#9db3c4', anchor: 'start', pe: false });
       });
       /* 金額 */
-      h += sTxt(txs[3] - 4, midY + amtFs * 0.36, amtNum ? fmtYen(amtNum) : '入力',
-        { size: amtNum ? amtFs : 6.5, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
+      var amtLabel = amtNum ? fmtYen(amtNum) : '入力';
+      var amtFit = amtNum ? Math.min(amtFs, (colAmt - 6) / (amtLabel.length * 0.55)) : 6.5;
+      h += sTxt(txs[3] - 4, midY + amtFit * 0.36, amtLabel,
+        { size: amtFit, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力 */
       h += sHit(txs[0], ry, txs[2] - txs[0], rowH, 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
       h += sHit(txs[2], ry, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + key + '"');
