@@ -1404,13 +1404,18 @@ function planCompareOverlay() {
     blocks.forEach(function (b, bi) {
       var y0 = topY + bi * blockH;
       h += sheetTitle(28, y0 + 11, b.title, 402);
-      var imgW = b.imgs.length > 2 ? 44 : b.imgs.length > 1 ? 54 : 62;
+      var imgW = 54;
+      var imgCols = Math.min(b.imgs.length, 2);
+      var imgRows = Math.ceil(b.imgs.length / 2);
+      var cellH = (blockH - 36) / imgRows;
       b.imgs.forEach(function (im, ii) {
-        var gx = 30 + ii * (imgW + 10);
-        h += '<image href="' + im[0] + '" x="' + gx + '" y="' + (y0 + 20) + '" width="' + imgW + '" height="' + (blockH - 40) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        if (im[1]) h += sTxt(gx + imgW / 2, y0 + blockH - 4, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
+        var gx = 30 + (ii % 2) * (imgW + 10);
+        var gy = y0 + 18 + Math.floor(ii / 2) * cellH;
+        var ih = Math.min(cellH - 12, 58);
+        h += '<image href="' + im[0] + '" x="' + gx + '" y="' + gy + '" width="' + imgW + '" height="' + ih + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 9, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
       });
-      var tx = 30 + b.imgs.length * (imgW + 10) + 6;
+      var tx = 30 + imgCols * (imgW + 10) + 6;
       var colW = (402 - tx) / 2;
       h += sTxt(tx + 2, y0 + 24, 'メリット', { size: 7.5, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
       h += sTxt(tx + colW + 2, y0 + 24, 'デメリット', { size: 7.5, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
