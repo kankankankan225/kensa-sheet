@@ -1267,6 +1267,11 @@ function hotetsuChart(chartName, X, Y) {
       h += sHit(x0, ty(row === 'U' ? CHART_K.top : CHART_K.mid), x1 - x0, ty(row === 'U' ? CHART_K.mid : CHART_K.bot) - ty(row === 'U' ? CHART_K.top : CHART_K.mid), 'tooth', ' data-chart="' + chartName + '" data-key="' + key + '"');
     }
   });
+  /* 左右ラベル（元画像の「右」が切り抜きで消えるため自前で描く） */
+  h += sRect(X - 20, ty(106), 20, 30, { fill: '#fefffe', attrs: ' pointer-events="none"' });
+  h += sRect(X + 374, ty(106), 20, 30, { fill: '#fefffe', attrs: ' pointer-events="none"' });
+  h += sTxt(X - 4, ty(121), '右', { size: 12, weight: 700, fill: '#37474f', anchor: 'end', pe: false });
+  h += sTxt(X + 378, ty(121), '左', { size: 12, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
   return h;
 }
 function hotetsuOverlay() {
