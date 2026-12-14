@@ -437,7 +437,7 @@ function defaultState() {
     patient: '',
     date: '',
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
-    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
+    chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
     tableS: [],
@@ -1574,7 +1574,18 @@ function planCompareOverlay() {
       if (amtNum) { total += amtNum; if (amtApprox) totalApprox = true; }
       /* 部位：現状の状態色の●＋部位名 */
       h += '<circle cx="' + (txs[0] + 6) + '" cy="' + midY + '" r="3.5" fill="' + (CURRENT_COLORS[curVal] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
-      h += sTxt(txs[0] + 12, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      var siteVal = (planVal === 'Br' && state.planSite && state.planSite[pn]) ? (state.planSite[pn][key] || '') : '';
+      if (siteVal) {
+        var siteFs = 6.5, sitePer = 3, siteLines = [];
+        for (var ss = 0; ss < siteVal.length; ss += sitePer) siteLines.push(siteVal.substring(ss, ss + sitePer));
+        if (siteLines.length * (siteFs + 1.6) > rowH) siteFs = Math.max(5, rowH / siteLines.length - 1.6);
+        siteLines.forEach(function (ln, li) {
+          h += sTxt(txs[0] + 12, midY + (li - (siteLines.length - 1) / 2) * (siteFs + 1.6) + siteFs * 0.36, ln,
+            { size: siteFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+        });
+      } else {
+        h += sTxt(txs[0] + 12, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      }
       /* 治療内容：長い名前は2行まで折り返し、入らなければ文字を小さくする */
       var treatBase = planVal ? (PLAN_LABEL[planVal] || planVal) : '選択';
       var insVal = (planVal && state.planIns && state.planIns[pn]) ? (state.planIns[pn][key] || '') : '';
@@ -1604,7 +1615,8 @@ function planCompareOverlay() {
       h += sTxt(txs[3] - 4, midY + amtFit * 0.36, amtLabel,
         { size: amtFit, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
       /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力 */
-      h += sHit(txs[0], ry, txs[2] - txs[0], rowH, 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
+      h += sHit(txs[0], ry, txs[1] - txs[0], rowH, planVal === 'Br' ? 'plansite' : 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
+      h += sHit(txs[1], ry, txs[2] - txs[1], rowH, 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
       h += sHit(txs[2], ry, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + key + '"');
     });
     /* 合計 */
@@ -2787,6 +2799,7 @@ document.addEventListener('click', function (e) {
       else {
         delete state[ch][ky];
         if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][ky];
+        if (ch.indexOf('chartP') === 0 && state.planSite && state.planSite[ch.substring(6)]) delete state.planSite[ch.substring(6)][ky];
       }
       if (ch === 'chartP1' || ch === 'chartP2' || ch === 'chartP3') applyPlanPrice(ch, ky, nv);
       if (ch === 'chartK' && state.hiddenK) {
@@ -2800,8 +2813,33 @@ document.addEventListener('click', function (e) {
       }
       save();
       refreshChart(ch);
+      if (nv === 'Br' && ch.indexOf('chartP') === 0) {
+        /* ブリッジは部位（どの歯からどの歯までか）の入力も必要 */
+        var sitePn = ch.substring(6);
+        if (!state.planSite) state.planSite = { 1: {}, 2: {}, 3: {} };
+        if (!state.planSite[sitePn]) state.planSite[sitePn] = {};
+        var siteAns = window.prompt(partLabel(ky) + ' ブリッジの部位を入力してください（例：右下5〜7）', state.planSite[sitePn][ky] || '');
+        if (siteAns !== null) {
+          if (String(siteAns).trim()) state.planSite[sitePn][ky] = String(siteAns).trim();
+          else delete state.planSite[sitePn][ky];
+          save();
+          refreshChart(ch);
+        }
+      }
     }
     closeToothPalette();
+  } else if (act === 'plansite') {
+    /* ブリッジの部位欄タップ：部位を自由入力で直せる */
+    var sitePn2 = el.dataset.plan, siteKey = el.dataset.key;
+    if (!state.planSite) state.planSite = { 1: {}, 2: {}, 3: {} };
+    if (!state.planSite[sitePn2]) state.planSite[sitePn2] = {};
+    var siteAns2 = window.prompt(partLabel(siteKey) + ' ブリッジの部位を入力してください（例：右下5〜7）', state.planSite[sitePn2][siteKey] || '');
+    if (siteAns2 !== null) {
+      if (String(siteAns2).trim()) state.planSite[sitePn2][siteKey] = String(siteAns2).trim();
+      else delete state.planSite[sitePn2][siteKey];
+      save();
+      refreshChart('chartP' + sitePn2);
+    }
   } else if (act === 'deci') {
     var dkey2 = el.dataset.key;
     if (state.deci[dkey2]) delete state.deci[dkey2];
