@@ -1638,7 +1638,7 @@ function planCompareOverlay() {
      欠損＝入れ歯2種＋ブリッジ4種＋インプラントで最も多く、土台と被せ物＝図＋コア2種＋被せ物3種、
      被せ物の種類＝3列のみで少なく、詰め物＝3列＋説明5行。
      どの組み合わせでも基準高さの比例でページ全体に広げる */
-  var baseMissing = 330, baseRCT = 200, basePZ = 118, baseInlay = 128;
+  var baseMissing = 310, baseRCT = 220, basePZ = 118, baseInlay = 140;
   var baseSum = (hasMissing ? baseMissing : 0) + (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
   var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
   var missingH = hasMissing ? baseMissing * SC : 0;
@@ -1755,16 +1755,16 @@ function planCompareOverlay() {
     ];
     var coreH = availH / 2;
     /* コアのイラストは隣の被せ物（クラウン）イラストと同じくらいの大きさにする */
-    var coreImgW = Math.min(36, Math.max(28, Math.round(36 * IS)));
-    var coreImgH = Math.min(coreH - 6, coreImgW / 0.595);
+    var coreImgW = Math.min(34, Math.max(27, Math.round(34 * IS)));
+    var coreImgH = Math.min(coreH - 22, coreImgW / 0.595);
     coreDefs.forEach(function (cd, ci) {
       var cx0 = RX + 74, cy0 = topY + ci * coreH;
-      var textBlockH = 13 + cd[2].length * LH;
-      var ty0 = cy0 + Math.max(0, (coreH - textBlockH) / 2);
-      h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + (cy0 + Math.max(0, (coreH - coreImgH) / 2)) + '" width="' + coreImgW + '" height="' + coreImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-      h += sTxt(cx0 + coreImgW + 5, ty0 + 13, cd[0], { size: nameFs, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      h += sheetTitle(cx0, cy0 + 9, cd[0], RX + 212, '#a34a45', '#eec9c4');
+      var textBlockH = cd[2].length * LH;
+      var ty0 = cy0 + 16 + Math.max(0, (coreH - 16 - textBlockH) / 2);
+      h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + (cy0 + 16 + Math.max(0, (coreH - 16 - coreImgH) / 2)) + '" width="' + coreImgW + '" height="' + coreImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       cd[2].forEach(function (t, li) {
-        h += sTxt(cx0 + coreImgW + 5, ty0 + 13 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+        h += sTxt(cx0 + coreImgW + 5, ty0 + 10 + LH * li, '・' + t, { size: bodyFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
       });
     });
     h += sTxt(RX + 216, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
@@ -1780,16 +1780,16 @@ function planCompareOverlay() {
     var rowH = availH / 3;
     matDefs.forEach(function (md, mi) {
       var mx0 = RX + 228, my0 = topY + mi * rowH;
-      var matImgH = Math.max(24, Math.min(52 * IS, rowH - 8));
+      h += sheetTitle(mx0, my0 + 9, md[0], RX2, '#a34a45', '#eec9c4');
+      var matImgH = Math.max(22, Math.min(52 * IS, rowH - 18));
       if (showAnt && showPost) {
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + my0 + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 19) + '" y="' + my0 + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my0 + 16) + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 19) + '" y="' + (my0 + 16) + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + my0 + '" width="36" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my0 + 16) + '" width="36" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
-      h += sTxt(mx0 + 40, my0 + 11, md[0], { size: nameFs, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0 + 40, my0 + 11 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0 + 40, my0 + 26 + LH * li, '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1805,18 +1805,18 @@ function planCompareOverlay() {
       ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '見た目がキレイ', '保険適用外'], 3]
     ];
     /* 被せ物の種類：金属／プラスチック／セラミック（横並び3列。イラスト上・名前・説明下） */
-    var pzImgH = Math.max(28, Math.min(56, pzH - 18 - 12 - 4 * LH - 6));
+    var pzImgH = Math.max(24, Math.min(56, pzH - 34 - 4 * LH - 2));
     pzDefs.forEach(function (md, mi) {
       var mx0 = RX + 2 + mi * 124, my0 = py + 18;
+      h += sheetTitle(mx0, my0 + 9, md[0], mx0 + 116, '#4a7aa3', '#b9d4ea');
       if (pzAnt && pzPost) {
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + (mx0 + 4) + '" y="' + my0 + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 46) + '" y="' + my0 + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + (mx0 + 4) + '" y="' + (my0 + 16) + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 46) + '" y="' + (my0 + 16) + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + (mx0 + 10) + '" y="' + my0 + '" width="60" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + (mx0 + 10) + '" y="' + (my0 + 16) + '" width="60" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
-      h += sTxt(mx0 + 40, my0 + pzImgH + 12, md[0], { size: nameFs, weight: 700, fill: '#37474f', pe: false });
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, my0 + pzImgH + 12 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, my0 + 16 + pzImgH + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1832,12 +1832,12 @@ function planCompareOverlay() {
     ];
     inlayDefs.forEach(function (md, mi) {
       var mx0 = RX + 2 + mi * 124;
-      var inImgH = Math.max(26, Math.min(44, inlayH - 16 - 12 - 5 * LH - 4));
+      h += sheetTitle(mx0, iy + 27, md[0], mx0 + 116, '#b06f24', '#ecd3ac');
+      var inImgH = Math.max(24, Math.min(44, inlayH - 34 - 5 * LH - 2));
       var inImgW = Math.round(inImgH * 1.7);
-      h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 16) + '" width="' + inImgW + '" height="' + inImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-      h += sTxt(mx0 + inImgW / 2, iy + 16 + inImgH + 12, md[0], { size: nameFs, weight: 700, fill: '#37474f', pe: false });
+      h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 34) + '" width="' + inImgW + '" height="' + inImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, iy + 16 + inImgH + 12 + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, iy + 34 + inImgH + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -2265,7 +2265,7 @@ function openToothPalette(chart, key, x, y) {
   var h = '<div class="tp-title">' + (chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + partLabel(key) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
   var opts = chart === 'chartH1' ? (state.doc === 'plancompare' ? CURRENT_OPTS : HOTETSU_OPTS1) : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? ((state.chartH1[key] === 'RCT' || state.chartH1[key] === 'In/On') ? PLAN_OPTS_RCT : state.chartH1[key] === '"' ? PLAN_OPTS_INLAY : (state.chartH1[key] === 'MT' || state.chartH1[key] === '欠損') ? PLAN_OPTS_MISSING : PLAN_OPTS) : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
-    h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + o + '</button>';
+    h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + (o === 'RCT' ? 'コア' : o) + '</button>';
   });
   if (chart.indexOf('chartP') === 0) {
     /* 治療名の後ろに付ける（保険）／（自費）の切り替え。付けない選択もできる */
