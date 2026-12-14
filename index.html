@@ -1540,20 +1540,17 @@ function planCompareOverlay() {
     /* 説明が何もない場合は空白のまま（メモ題名・罫線は出さない） */
     return h;
   }
-  /* ページ全体の高さに均一に広げる */
-  var baseSum = (hasMissing ? 252 : 0) + (hasRCT ? 190 : 0) + ((hasPZ && !hasRCT) ? 152 : 0) + (hasQuote ? 132 : 0);
+  /* 欄ごとの内容量（イラスト数・行数）に応じた基準高さで配分する。
+     欠損＝入れ歯2種＋ブリッジ4種＋インプラントで最も多く、土台と被せ物＝図＋コア2種＋被せ物3種、
+     被せ物の種類＝3列のみで少なく、詰め物＝3列＋説明5行。
+     どの組み合わせでも基準高さの比例でページ全体に広げる */
+  var baseMissing = 300, baseRCT = 200, basePZ = 118, baseInlay = 128;
+  var baseSum = (hasMissing ? baseMissing : 0) + (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
   var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
-  var missingH = hasMissing ? 252 * SC : 0;
-  var rctH = hasRCT ? 190 * SC : 0;
-  var pzH = (hasPZ && !hasRCT) ? 152 * SC : 0;
-  var inlayH = hasQuote ? 132 * SC : 0;
-  /* 説明3欄同時表示（欠損＋土台と被せ物／被せ物の種類＋詰め物）は、
-     比例配分だと欠損欄が狭くなりメリデメが重なるため、欄の高さを固定配分する */
-  if (hasMissing && hasQuote && hasRCT) {
-    missingH = 278; rctH = 168; pzH = 0; inlayH = 122; SC = 0.97;
-  } else if (hasMissing && hasQuote && hasPZ) {
-    missingH = 269; rctH = 0; pzH = 177; inlayH = 122; SC = 0.97;
-  }
+  var missingH = hasMissing ? baseMissing * SC : 0;
+  var rctH = hasRCT ? baseRCT * SC : 0;
+  var pzH = (hasPZ && !hasRCT) ? basePZ * SC : 0;
+  var inlayH = hasQuote ? baseInlay * SC : 0;
   var FS = SC > 1.5 ? 9 : SC > 1.2 ? 8.4 : 7.5;
   var IS = Math.min(SC, 1.3);
   if (hasMissing) {
