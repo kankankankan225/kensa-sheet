@@ -1196,6 +1196,7 @@ var PLAN_OPTS_RCT = ['メタルコア', 'ファイバーコア', '金属', 'CAD'
 var PLAN_OPTS_MISSING = ['PD', 'Br', 'IP'];
 var PLAN_OPTS_INLAY = ['メタルIn', 'CADIn', 'セラIn'];
 var PLAN_LABEL = { 'CAD': 'プラスチック', 'PD': '入れ歯', 'Br': 'ブリッジ', 'IP': 'インプラント', 'メタルIn': '金属の詰め物', 'CADIn': 'プラスチックの詰め物', 'セラIn': 'セラミックの詰め物' };
+var PLAN_DOT_COLORS = { 'メタルコア': '#78909c', 'ファイバーコア': '#d7a86e', '金属': '#90a4ae', 'CAD': '#64b5f6', 'セラミック': '#ba68c8', 'メタルIn': '#607d8b', 'CADIn': '#4fc3f7', 'セラIn': '#9575cd', 'PD': '#e57373', 'Br': '#81c784', 'IP': '#ffb74d', '詰め物（銀）': '#90a4ae', '詰め物（白）': '#64b5f6', '被せ物（銀）': '#78909c', '被せ物（金）': '#e3c15c', '被せ物（セラミック）': '#ba68c8', '被せ物（ハイブリッド）': '#d7a86e', 'インプラント': '#ffb74d', 'ブリッジ': '#81c784', '義歯': '#e57373', '抜歯': '#c62828' };
 var CURRENT_OPTS = ['RCT', 'In/On', 'コア', 'PZ', 'MT', '"'];
 var CURRENT_COLORS = { 'RCT': '#e53935', 'In/On': '#fb8c00', 'コア': '#8e24aa', 'PZ': '#1e88e5', 'MT': '#43a047', '"': '#757575' };
 var HOTETSU_COLORS = {
@@ -1238,8 +1239,8 @@ function hotetsuChart(chartName, X, Y) {
       var x0 = tx(bounds[i]), x1 = tx(bounds[i + 1]);
       if (v) {
         var cy0 = row === 'U' ? ty(85) : ty(129), cy1 = row === 'U' ? ty(107) : ty(151);
-        if (CURRENT_COLORS[v]) {
-          h += '<circle cx="' + ((x0 + x1) / 2) + '" cy="' + ((cy0 + cy1) / 2) + '" r="7.5" fill="' + CURRENT_COLORS[v] + '" opacity="0.55" pointer-events="none"/>';
+        if (CURRENT_COLORS[v] || chartName.indexOf('chartP') === 0) {
+          h += '<circle cx="' + ((x0 + x1) / 2) + '" cy="' + ((cy0 + cy1) / 2) + '" r="7.5" fill="' + (CURRENT_COLORS[v] || PLAN_DOT_COLORS[v] || '#90a4ae') + '" opacity="0.55" pointer-events="none"/>';
         } else if (v === '欠損' || v === '抜歯') {
           h += sTxt((x0 + x1) / 2, (cy0 + cy1) / 2, '×', { size: 20, weight: 700, fill: v === '抜歯' ? '#c62828' : '#888', base: 'central', pe: false });
         } else {
@@ -1445,6 +1446,7 @@ function planCompareOverlay() {
       h += sTxt(30, my, '被せ物の材料', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       var rctKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'RCT'; });
       var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
+      var showPost = rctKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
       var matDefs = [
         ['金属', 'zensou', ['どこの歯でも使えて丈夫', '錆びる', '金属アレルギーのリスク', '接着剤が劣化しやすい']],
         ['CADCAM', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い', '変色する', '中の土台が透ける', '使える歯に制限がある']],
@@ -1452,8 +1454,14 @@ function planCompareOverlay() {
       ];
       matDefs.forEach(function (md, mi) {
         var mx0 = 30 + mi * 126;
-        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="40" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += sTxt(mx0 + 44, my + 20, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+        if (showAnt && showPost) {
+          h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 30) + '" y="' + (my + 6) + '" width="28" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(mx0 + 62, my + 20, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+        } else {
+          h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my + 6) + '" width="40" height="30" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(mx0 + 44, my + 20, md[0], { size: 8, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+        }
         md[2].forEach(function (t, li) {
           h += sTxt(mx0, my + 48 + li * 10, '・' + t, { size: 6.3, fill: '#333', anchor: 'start', pe: false });
         });
