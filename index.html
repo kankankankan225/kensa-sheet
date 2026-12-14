@@ -1639,7 +1639,7 @@ function planCompareOverlay() {
     h += sTxt(RX + 58, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
     var coreDefs = [
       ['メタルコア', PLAN_IMGS.coreMetal, ['どんな歯でも使える', '歯が割れる可能性', '歯ぐきが黒ずむ', '金属アレルギーの可能性']],
-      ['ファイバーコア', PLAN_IMGS.coreFiber, ['しなやかで歯根破折の予防', '被せ物が透けにくい', '金属アレルギーがない', '使えない場合あり・保険外']]
+      ['ファイバーコア', PLAN_IMGS.coreFiber, ['しなやかで歯根破折の予防', '被せ物が透けにくい', '金属アレルギーがない', '使えない場合あり・保険適用外']]
     ];
     var coreH = availH / 2;
     coreDefs.forEach(function (cd, ci) {
@@ -1657,9 +1657,9 @@ function planCompareOverlay() {
     var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var showPost = rctKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
     var matDefs = [
-      ['金属', 'zensou', ['丈夫・錆びる', 'アレルギーのリスク', '接着剤が劣化しやすい']],
-      ['プラスチック', 'cadcam', ['アレルギーがない', '着色・菌がつきやすい', '耐久性が弱い・変色する']],
-      ['セラミック', 'zirco', ['着色・菌がつきにくい', '接着剤が劣化しにくい', '見た目キレイ・保険適用外']]
+      ['金属', 'zensou', ['丈夫・錆びる', 'アレルギーのリスク', '接着剤が劣化しやすい'], 1],
+      ['プラスチック', 'cadcam', ['アレルギーがない', '着色・菌がつきやすい', '耐久性が弱い・変色する'], 1],
+      ['セラミック', 'zirco', ['着色・菌がつきにくい', '接着剤が劣化しにくい', '見た目キレイ・保険適用外'], 2]
     ];
     var rowH = availH / 3;
     matDefs.forEach(function (md, mi) {
@@ -1674,7 +1674,7 @@ function planCompareOverlay() {
       h += sTxt(mx0 + 42, my0 + 11, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
       var dLineH = Math.min(12, 10 * SC, (rowH - 24) / 3);
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0 + 42, my0 + 22 + dLineH * li, '・' + t, { size: Math.min(FS - 0.6, Math.max(5.8, dLineH * 0.88)), fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0 + 42, my0 + 22 + dLineH * li, '・' + t, { size: Math.min(FS - 0.6, Math.max(5.8, dLineH * 0.88)), fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
@@ -1685,9 +1685,9 @@ function planCompareOverlay() {
     var pzAnt = pzKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var pzPost = pzKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
     var pzDefs = [
-      ['金属', 'zensou', ['どこの歯でも使えて丈夫', '錆びる', '金属アレルギーのリスク', '接着剤が劣化しやすい']],
-      ['プラスチック', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い・変色する', '使える歯に制限がある']],
-      ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '見た目がキレイ', '保険適用外']]
+      ['金属', 'zensou', ['どこの歯でも使えて丈夫', '錆びる', '金属アレルギーのリスク', '接着剤が劣化しやすい'], 1],
+      ['プラスチック', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い・変色する', '使える歯に制限がある'], 1],
+      ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '見た目がキレイ', '保険適用外'], 3]
     ];
     /* 被せ物の種類：金属／プラスチック／セラミック（横並び3列。イラスト上・名前・説明下） */
     var pzImgH = Math.max(28, Math.min(64 * IS, pzH - 96));
@@ -1702,7 +1702,7 @@ function planCompareOverlay() {
       h += sTxt(mx0 + 40, my0 + pzImgH + 13, md[0], { size: 9.5, weight: 700, fill: '#37474f', pe: false });
       var dLineH = Math.min(11.5 * SC, (pzH - 34 - pzImgH) / 4);
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, my0 + pzImgH + 26 + dLineH * li, '・' + t, { size: Math.min(FS - 0.4, Math.max(6, dLineH * 0.88)), fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, my0 + pzImgH + 26 + dLineH * li, '・' + t, { size: Math.min(FS - 0.4, Math.max(6, dLineH * 0.88)), fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
