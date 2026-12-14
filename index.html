@@ -1610,25 +1610,25 @@ function planCompareOverlay() {
     var ry = RY + missingH;
     h += bigTitle(RX, ry + 11, '土台と被せ物', RX2);
     var topY = ry + 18, availH = rctH - 22;
-    /* 流れ：①図 → ②コア（メタル／ファイバー横並び）→ ③被せ物3種（横並び3列） */
-    var flowH = availH * 0.50, crownY = topY + flowH + 6, crownH = availH - flowH - 6;
-    h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + flowH * 0.08) + '" width="' + Math.round(56 * Math.min(IS, 1.1)) + '" height="' + (flowH * 0.84) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-    h += sTxt(RX + 62, topY + flowH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
+    /* 流れ：①図 →（右矢印）②メタルコア／ファイバーコア（上下）→（右矢印）③被せ物3種（右側に縦3行） */
+    h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + availH * 0.16) + '" width="50" height="' + (availH * 0.68) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    h += sTxt(RX + 58, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
     var coreDefs = [
       ['メタルコア', PLAN_IMGS.coreMetal, ['どんな歯でも使える', '歯が割れる可能性', '歯ぐきが黒ずむ', '金属アレルギーの可能性']],
       ['ファイバーコア', PLAN_IMGS.coreFiber, ['しなやかで歯根破折の予防', '被せ物が透けにくい', '金属アレルギーがない', '使えない場合あり・保険外']]
     ];
+    var coreH = availH / 2;
     coreDefs.forEach(function (cd, ci) {
-      var cx0 = RX + 76 + ci * 150;
-      h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + topY + '" width="' + Math.round(26 * IS) + '" height="' + Math.round(30 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-      h += sTxt(cx0 + 30, topY + 14, cd[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-      var cLineH = Math.min(11 * SC, (flowH - 36 * IS) / 4);
+      var cx0 = RX + 70, cy0 = topY + ci * coreH;
+      h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + cy0 + '" width="' + Math.round(24 * IS) + '" height="' + Math.round(28 * IS) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += sTxt(cx0 + 28, cy0 + 15, cd[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      var cLineH = Math.min(12, 11 * SC, (coreH - 36) / 4);
       cd[2].forEach(function (t, li) {
-        h += sTxt(cx0, topY + 36 * IS + cLineH * (li + 0.8), '・' + t, { size: Math.min(FS - 0.6, Math.max(6, cLineH * 0.85)), fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+        h += sTxt(cx0 + 2, cy0 + 36 + cLineH * (li + 0.8), '・' + t, { size: Math.min(FS - 0.6, Math.max(6, cLineH * 0.85)), fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
       });
     });
-    h += sTxt(RX + 184, topY + flowH + 4, '▼', { size: 9, fill: '#7fb6d9', pe: false });
-    /* ③ 被せ物の材料：金属／プラスチック／セラミック（横並び3列。イラスト上・名前・説明下） */
+    h += sTxt(RX + 220, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
+    /* ③ 被せ物の材料：金属／プラスチック／セラミック（右側に縦3行。イラスト左・名前と説明右） */
     var rctKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'RCT'; });
     var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var showPost = rctKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
@@ -1637,19 +1637,20 @@ function planCompareOverlay() {
       ['プラスチック', 'cadcam', ['アレルギーがない', '着色・菌がつきやすい', '耐久性が弱い・変色する']],
       ['セラミック', 'zirco', ['着色・菌がつきにくい', '接着剤が劣化しにくい', '見た目キレイ・保険適用外']]
     ];
-    var matImgH = Math.max(24, Math.min(52 * IS, crownH - 52));
+    var rowH = availH / 3;
     matDefs.forEach(function (md, mi) {
-      var mx0 = RX + 2 + mi * 124;
+      var mx0 = RX + 234, my0 = topY + mi * rowH;
+      var matImgH = Math.max(24, Math.min(52 * IS, rowH - 8));
       if (showAnt && showPost) {
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + (mx0 + 8) + '" y="' + crownY + '" width="34" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 44) + '" y="' + crownY + '" width="34" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + my0 + '" width="19" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 20) + '" y="' + my0 + '" width="19" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + (mx0 + 14) + '" y="' + crownY + '" width="52" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + my0 + '" width="38" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
-      h += sTxt(mx0 + 40, crownY + matImgH + 12, md[0], { size: 9, weight: 700, fill: '#37474f', pe: false });
-      var dLineH = Math.min(10.5 * SC, (crownH - matImgH - 18) / 3);
+      h += sTxt(mx0 + 42, my0 + 11, md[0], { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
+      var dLineH = Math.min(12, 10 * SC, (rowH - 24) / 3);
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, crownY + matImgH + 24 + dLineH * li, '・' + t, { size: Math.min(FS - 0.6, Math.max(6, dLineH * 0.9)), fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0 + 42, my0 + 22 + dLineH * li, '・' + t, { size: Math.min(FS - 0.6, Math.max(5.8, dLineH * 0.88)), fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
