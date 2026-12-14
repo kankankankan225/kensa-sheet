@@ -174,7 +174,8 @@
   }
   .tp-btn.sel { background: #4fc3f7; border-color: #4fc3f7; font-weight: 700; }
   .tp-btn.danger { color: #b71c1c; border-color: #ef9a9a; }
-  .big-chart { max-width: min(940px, 100vw); margin: 0 auto; }
+  .big-chart { max-width: min(940px, 100vw); margin: 0 auto; overflow: hidden; }
+  #wchart svg { max-width: 100%; }
   .big-chart svg { width: 100%; height: auto; display: block; }
   .wnav { display: flex; justify-content: space-between; max-width: 1000px; margin: 16px auto 26px; padding: 0 2px; }
   .wnav button { font-size: 17px; padding: 13px 38px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit; }
@@ -1364,6 +1365,7 @@ function planCompareOverlay() {
         demerit: ['お掃除を怠ると歯周病になる'] });
     }
     var topY = 232, botY = 584;
+    if (hasMissing) { h += sheetTitle(28, topY + 11, '欠損の治療方法', 402); topY += 20; }
     var rctH = hasRCT ? (hasMissing ? 118 : 340) : 0;
     var blockH = hasMissing ? (botY - topY - rctH) / blocks.length : 0;
     blocks.forEach(function (b, bi) {
@@ -1862,7 +1864,7 @@ function openToothPalette(chart, key, x, y) {
   if (!pal) return;
   var cur = state[chart][key] || '';
   var h = '<div class="tp-title">' + partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態') + '</div>';
-  var opts = chart === 'chartH1' ? HOTETSU_OPTS1 : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? PLAN_OPTS : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
+  var opts = chart === 'chartH1' ? (state.doc === 'plancompare' ? ['欠損', 'RCT', 'インレー／アンレー', 'CR'] : HOTETSU_OPTS1) : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? PLAN_OPTS : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
     h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + o + '</button>';
   });
@@ -1945,7 +1947,7 @@ function paletteHTML() {
   h += '</div>';
   return h;
 }
-var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', hotetsu: '13 10 816 210', plancompare: '13 10 816 575', after: '380 28 432 148' };
+var WIZ_REGION = { seimitsu: '425 24 388 252', keikaku: '425 40 392 160', planonly: '425 40 392 160', hotetsu: '13 10 816 210', plancompare: '0 0 842 595', after: '380 28 432 148' };
 function renderWizardChart() {
   var doc = state.doc;
   var inner = '<image href="' + IMG[(doc === 'planonly' || doc === 'hotetsu' || doc === 'plancompare' ? 'keikaku' : doc) + '1'] + '" x="0" y="0" width="842" height="595"/>';
