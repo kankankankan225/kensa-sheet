@@ -260,7 +260,7 @@
       <div class="qpanel" id="qpanel">
         <div class="req-block" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 14px;margin-bottom:12px;border:2px solid #ef9a9a;border-radius:10px;background:#fffafa;font-weight:700">
           <span>患者名（必須） <input type="text" class="req-patient" data-bind="patient" placeholder="山田 太郎" style="width:150px;font-size:16px;padding:6px"></span>
-          <span>検査日（必須） <input type="date" class="req-date" data-bind="date" style="font-size:16px;padding:6px"></span>
+          <span><span id="req-date-label">検査日（必須）</span> <input type="date" class="req-date" data-bind="date" style="font-size:16px;padding:6px"></span>
         </div>
         <div class="qp-head"><span class="qp-title">質問に答えて作成</span><span class="qp-progress" id="qp-progress"></span></div>
         <div class="qp-grid" id="qp-body"></div>
@@ -431,11 +431,17 @@ function emptyTable() {
   for (var i = 0; i < 4; i++) rows.push({ part: '', status: '', treat: '', count: '' });
   return rows;
 }
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
 function defaultState() {
   return {
     doc: 'seimitsu',
     patient: '',
     date: '',
+    firstDate: '',
+    afterDate: todayStr(),
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planHidden: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
@@ -500,6 +506,8 @@ function migrateTable(tblName, memoName) {
   while (state.riskK.length < 5) state.riskK.push(false);
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
+  if (state.firstDate === undefined) state.firstDate = '';
+  if (state.afterDate === undefined) state.afterDate = todayStr();
   var snackMap = { 'あまりしない': 'rare', '規則的': 'regular', '不規則': 'irregular' };
   if (snackMap[state.snack]) state.snack = snackMap[state.snack];
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -732,8 +740,9 @@ function coverNameOverlay(doc) {
     h += sRect(545, 70, 162, 56, { fill: '#ffffff', attrs: ' pointer-events="none"' });
     h += sTxt(pos.cx, 98, '治療プラン', { size: 20, weight: 700, fill: '#000', pe: false });
   }
-  if (state.date) {
-    h += sTxt(pos.cx, pos.y1, fmtDate(state.date), { size: 11.5, fill: '#444' });
+  var coverDate = doc === 'after' ? state.afterDate : state.date;
+  if (coverDate) {
+    h += sTxt(pos.cx, pos.y1, fmtDate(coverDate), { size: 11.5, fill: '#444' });
   }
   if (state.patient) {
     h += '<text x="' + pos.cx + '" y="' + pos.y2 + '" font-size="12" fill="#444" text-anchor="middle" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
@@ -1214,6 +1223,16 @@ function afterTitles() {
   return h;
 }
 
+
+/* アフター本体：左ページ「治療前／治療後」の下に初診日とアフターの日付を出す。
+   どちらも空欄なら何も出さない（写真を貼る空白を汚さない） */
+function afterDatesOverlay() {
+  var parts = [];
+  if (state.firstDate) parts.push('初診日 ' + fmtDate(state.firstDate));
+  if (state.afterDate) parts.push('アフター ' + fmtDate(state.afterDate));
+  if (!parts.length) return '';
+  return sTxt(213, 84, parts.join('　／　'), { size: 10, fill: '#444', pe: false });
+}
 
 /* 治療計画のみ：診断・ポケットなし。左に進行図／歯周治療計画／リスク（出血率なし）／メモ、
    右に歯式図＋大きな治療計画表。データは治療計画と共通 */
@@ -1895,6 +1914,7 @@ function renderSheet(doc) {
     h += tableOverlay('tableP');
   } else {
     h += afterTitles();
+    h += afterDatesOverlay();
     h += chartOverlayA();
     h += riskOverlay('riskA');
   }
@@ -2146,6 +2166,10 @@ function closeCellEditor(commit) {
 function unansweredItems() {
   var p = state.perio, list = [];
   if (!String(state.patient || '').trim()) list.push({ id: 'patient', label: '患者名' });
+  if (state.doc === 'after') {
+    if (!String(state.afterDate || '').trim()) list.push({ id: 'date', label: 'アフターの日付' });
+    return list;
+  }
   if (!String(state.date || '').trim()) list.push({ id: 'date', label: '検査日' });
   if (state.doc === 'hotetsu' || state.doc === 'plancompare') return list;
   if (state.doc !== 'planonly') {
@@ -2198,6 +2222,13 @@ function renderQuestions() {
   function cls(id) { return 'q' + (unMap[id] ? ' unanswered' : ''); }
   var badge = '<span class="q-badge">未回答</span>';
   var h = '';
+  if (state.doc === 'after') {
+    body.innerHTML = '<div class="q"><div class="q-title">初診日（治療開始日）は？</div><div class="q-opts">' +
+      '<span class="q-note"><input type="date" data-bind="firstdate" value="' + esc(state.firstDate || '') + '" style="font-size:16px;padding:6px"></span></div>' +
+      '<div class="q-note">患者名とアフターの日付（上の欄。今日の日付が自動で入っています）を入れて「次へ」を押してください。初診日は空欄でも大丈夫です。次の画面で、治療した歯をタップして選びます。</div></div>';
+    renderProgress();
+    return;
+  }
   if (state.doc === 'plancompare') {
     var pc = state.planCount || 3;
     body.innerHTML = '<div class="q"><div class="q-title">プランを何個作成しますか？</div><div class="q-opts">' +
@@ -2345,7 +2376,7 @@ function setTreatValue(pt, val) {
 }
 var STEP_LABELS = { q: '質問', chart: '歯式の入力', confirm: '確認' };
 function docSteps(doc) {
-  return doc === 'after' ? ['chart', 'confirm'] : ['q', 'chart', 'confirm'];
+  return ['q', 'chart', 'confirm'];
 }
 function wizardChartName() {
   return state.doc === 'seimitsu' ? 'chartS' : state.doc === 'after' ? 'chartA' : 'chartK';
@@ -2433,7 +2464,11 @@ function renderWizard() {
   document.getElementById('wstep-chart').style.display = cur === 'chart' ? '' : 'none';
   document.getElementById('wstep-confirm').style.display = cur === 'confirm' ? '' : 'none';
   var cw = document.getElementById('confirm-who');
-  if (cw) cw.textContent = '患者名：' + (state.patient || '（未入力）') + '　／　検査日：' + (state.date || '（未入力）');
+  if (cw) cw.textContent = '患者名：' + (state.patient || '（未入力）') + (state.doc === 'after'
+    ? '　／　初診日：' + (state.firstDate || '（未入力）') + '　／　アフター：' + (state.afterDate || '（未入力）')
+    : '　／　検査日：' + (state.date || '（未入力）'));
+  var rdl = document.getElementById('req-date-label');
+  if (rdl) rdl.textContent = state.doc === 'after' ? 'アフターの日付（必須）' : '検査日（必須）';
   document.getElementById('wback').style.visibility = uiStepIdx === 0 ? 'hidden' : 'visible';
   document.getElementById('wnext').style.display = uiStepIdx === steps.length - 1 ? 'none' : '';
   if (uiPhase !== 'select' && cur === 'chart') renderWizardChart();
@@ -2462,7 +2497,8 @@ function renderAll() {
   renderQuestions();
   renderWizard();
   document.querySelectorAll('.req-patient').forEach(function (el) { if (document.activeElement !== el && el.value !== state.patient) el.value = state.patient; });
-  document.querySelectorAll('.req-date').forEach(function (el) { if (document.activeElement !== el && el.value !== state.date) el.value = state.date; });
+  var reqDateVal = state.doc === 'after' ? (state.afterDate || '') : state.date;
+  document.querySelectorAll('.req-date').forEach(function (el) { if (document.activeElement !== el && el.value !== reqDateVal) el.value = reqDateVal; });
 }
 function renderPerioSheets() {
   renderSheet('seimitsu');
@@ -2645,6 +2681,17 @@ function openSheetPdf(doc, win) {
     });
 }
 
+/* 必須チェック：患者名＋日付（アフターはアフターの日付、それ以外は検査日） */
+function reqMissing() {
+  if (!String(state.patient || '').trim()) return 'patient';
+  var dv = state.doc === 'after' ? state.afterDate : state.date;
+  if (!String(dv || '').trim()) return 'date';
+  return '';
+}
+function reqAlert() {
+  window.alert(state.doc === 'after' ? '患者名とアフターの日付を入れてください（必須です）' : '患者名と検査日を入れてください（必須です）');
+}
+
 /* ============ イベント ============ */
 document.addEventListener('click', function (e) {
   /* 表の行の長押しドラッグ直後のクリックは、セル編集として扱わない */
@@ -2675,9 +2722,10 @@ document.addEventListener('click', function (e) {
     renderWizard();
     window.scrollTo(0, 0);
   } else if (act === 'wnext') {
-    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) {
-      window.alert('患者名と検査日を入れてください（必須です）');
-      var fe = document.querySelector(!String(state.patient || '').trim() ? '.req-patient' : '.req-date');
+    var missN = reqMissing();
+    if (missN) {
+      reqAlert();
+      var fe = document.querySelector(missN === 'patient' ? '.req-patient' : '.req-date');
       if (fe) fe.focus();
       return;
     }
@@ -2690,21 +2738,21 @@ document.addEventListener('click', function (e) {
     renderWizard();
     window.scrollTo(0, 0);
   } else if (act === 'print') {
-    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) { window.alert('患者名と検査日を入れてください（必須です）'); return; }
+    if (reqMissing()) { reqAlert(); return; }
     closeCellEditor(true);
-    var un = state.doc === 'after' ? [] : unansweredItems();
+    var un = unansweredItems();
     if (un.length > 0) {
       var labels = un.map(function (u) { return u.label; });
       if (!window.confirm('未入力の項目があります：' + labels.join('、') + '。このまま印刷しますか？')) return;
     }
     window.print();
   } else if (act === 'printpdf') {
-    if (!String(state.patient || '').trim() || !String(state.date || '').trim()) { window.alert('患者名と検査日を入れてください（必須です）'); return; }
+    if (reqMissing()) { reqAlert(); return; }
     closeCellEditor(true);
     /* iPad Safariのポップアップブロックを避けるため、タブはクリック直後に先に開く */
     var win = null;
     try { win = window.open('', '_blank'); } catch (e) { win = null; }
-    var unp = state.doc === 'after' ? [] : unansweredItems();
+    var unp = unansweredItems();
     if (unp.length > 0) {
       var labelsP = unp.map(function (u) { return u.label; });
       if (!window.confirm('未入力の項目があります：' + labelsP.join('、') + '。このままPDFを作成しますか？')) { if (win) win.close(); return; }
@@ -2986,7 +3034,9 @@ document.addEventListener('input', function (e) {
   var bind = el.dataset ? el.dataset.bind : null;
   if (!bind) return;
   if (bind === 'patient') state.patient = el.value;
-  else if (bind === 'date') state.date = el.value;
+  else if (bind === 'date') { if (state.doc === 'after') state.afterDate = el.value; else state.date = el.value; }
+  else if (bind === 'firstdate') state.firstDate = el.value;
+  else if (bind === 'afterdate') state.afterDate = el.value;
   else if (bind === 'smoking') state.perio.smoking = el.value;
   else if (bind === 'hba1c') state.perio.hba1c = el.value;
   else if (bind === 'perioTimes') state.perioPlan.times = el.value;
@@ -2994,7 +3044,7 @@ document.addEventListener('input', function (e) {
   else if (bind === 'pupper') state.perioPlan.upper = el.value;
   else if (bind === 'plower') state.perioPlan.lower = el.value;
   save();
-  if (bind === 'patient' || bind === 'date') {
+  if (bind === 'patient' || bind === 'date' || bind === 'firstdate' || bind === 'afterdate') {
     renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('plancompare'); renderSheet('after');
     renderCover('seimitsu'); renderCover('keikaku'); renderCover('planonly'); renderCover('hotetsu'); renderCover('plancompare'); renderCover('after');
     renderProgress();
