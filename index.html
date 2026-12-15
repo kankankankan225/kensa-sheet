@@ -401,7 +401,7 @@ function afterMatText(key) {
   if (m.type === 'post') return '一体型の土台と被せ物' + (m.mat ? '・' + m.mat : '');
   if (m.core) parts.push(m.core + 'コア');
   if (m.crown) parts.push(m.crown);
-  if (m.mat) parts.push(m.mat);
+  if (m.mat && !m.core && !m.crown) parts.push(m.mat);
   return parts.join('＋');
 }
 function afterMatLabelLines(key) {
@@ -420,7 +420,7 @@ function afterMatLabelLines(key) {
   }
   if (m.core) lines.push('土台：' + m.core);
   if (m.crown) pushLabeled('被せ物', m.crown);
-  if (m.mat) pushLabeled(state.chartA[key] === 4 ? '補綴' : '', m.mat);
+  if (m.mat && !m.core && !m.crown) pushLabeled(state.chartA[key] === 4 ? '補綴' : '', m.mat);
   return lines;
 }
 var AFTER_DEFS = [
@@ -1026,8 +1026,8 @@ function chartOverlayA() {
   /* 土台の歯式図・左の凡例・右／左を白で消し、提供イラストで描き直す。
      上下の隙間は番号と十字線が入る分だけ残して詰める */
   h += sRect(386, 29, 432, 152, { fill: '#ffffff', attrs: ' pointer-events="none"' });
-  h += '<image href="' + AFTER_TEETH.U + '" x="396" y="49" width="396" height="40" preserveAspectRatio="none" pointer-events="none"/>';
-  h += '<image href="' + AFTER_TEETH.L + '" x="396" y="102" width="396" height="38" preserveAspectRatio="none" pointer-events="none"/>';
+  h += '<image href="' + AFTER_TEETH.U + '" x="396" y="54" width="396" height="35" preserveAspectRatio="none" pointer-events="none"/>';
+  h += '<image href="' + AFTER_TEETH.L + '" x="396" y="102" width="396" height="34" preserveAspectRatio="none" pointer-events="none"/>';
   /* 十字線（上下を分ける横線、11と21の間の縦線）と右／左 */
   h += '<line x1="396" y1="95.5" x2="792" y2="95.5" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
   h += '<line x1="593.5" y1="88" x2="593.5" y2="103" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
@@ -1046,41 +1046,76 @@ function chartOverlayA() {
     linesU.push(afterMatLabelLines(toothKey('U', li0)));
     linesL.push(afterMatLabelLines(toothKey('L', li0)));
   }
-  function labelSize(lines, centers, i) {
-    /* ラベル付き正式名称。隣に表示がある場合はその中間まで、ない場合は
-       隣の歯の上まで広く使って、被らない範囲で大きく出す */
-    var maxCh = 1;
-    lines[i].forEach(function (ln) { maxCh = Math.max(maxCh, ln.length); });
-    var availL = 27, availR = 27;
-    for (var j = i - 1; j >= 0; j--) {
-      if (lines[j].length) { availL = Math.min(availL, (centers[i] - centers[j]) / 2); break; }
+  function matLabels(lines, centers, upper) {
+    /* 近い歯で同じ材料は矢印（引き出し線）でまとめて1回だけ書く。
+       ラベル同士が重ならないよう横位置をずらし、入り切らない場合だけ文字を小さくする */
+    var groups = [];
+    for (var i = 0; i < 16; i++) {
+      if (!lines[i].length) continue;
+      var key = lines[i].join('\n'), g = groups[groups.length - 1];
+      if (g && g.key === key && i - g.idx[g.idx.length - 1] <= 3) g.idx.push(i);
+      else groups.push({ key: key, lines: lines[i], idx: [i] });
     }
-    for (var k = i + 1; k < 16; k++) {
-      if (lines[k].length) { availR = Math.min(availR, (centers[k] - centers[i]) / 2); break; }
+    if (!groups.length) return '';
+    function units(str) {
+      var u = 0;
+      for (var c = 0; c < str.length; c++) u += str.charCodeAt(c) < 128 ? 0.55 : 1;
+      return u;
     }
-    availL = Math.min(availL, centers[i] - 394);
-    availR = Math.min(availR, 794 - centers[i]);
-    return Math.min(4.8, (2 * Math.min(availL, availR)) / maxCh);
+    var size = 6.4, gap = 5, avail = 792 - 396;
+    groups.forEach(function (g) {
+      g.units = Math.max.apply(null, g.lines.map(units));
+      g.cx = g.idx.reduce(function (a, i) { return a + centers[i]; }, 0) / g.idx.length;
+    });
+    var total = groups.reduce(function (a, g) { return a + g.units * size; }, 0) + gap * (groups.length - 1);
+    if (total > avail) size = Math.max(2.8, (avail - gap * (groups.length - 1)) / groups.reduce(function (a, g) { return a + g.units; }, 0));
+    groups.forEach(function (g) { g.w = g.units * size; g.x = g.cx; });
+    /* 重なり回避：左から押し、右端を超えたら右から戻す */
+    for (var a = 0; a < groups.length; a++) {
+      var minX = 396 + groups[a].w / 2;
+      if (a > 0) minX = Math.max(minX, groups[a - 1].x + groups[a - 1].w / 2 + gap + groups[a].w / 2);
+      groups[a].x = Math.max(groups[a].x, minX);
+    }
+    for (var b = groups.length - 1; b >= 0; b--) {
+      var maxX = 792 - groups[b].w / 2;
+      if (b < groups.length - 1) maxX = Math.min(maxX, groups[b + 1].x - groups[b + 1].w / 2 - gap - groups[b].w / 2);
+      groups[b].x = Math.min(groups[b].x, maxX);
+    }
+    var out = '', lineH = size + 0.4;
+    groups.forEach(function (g) {
+      var bracketY = upper ? 50.5 : 140;
+      var toothY = upper ? 53.5 : 136.5;
+      var x0 = centers[g.idx[0]], x1 = centers[g.idx[g.idx.length - 1]];
+      var seg = 'stroke="#90a4ae" stroke-width="0.7" pointer-events="none"';
+      if (g.idx.length > 1) {
+        out += '<line x1="' + x0 + '" y1="' + bracketY + '" x2="' + x1 + '" y2="' + bracketY + '" ' + seg + '/>';
+        g.idx.forEach(function (i) {
+          out += '<line x1="' + centers[i] + '" y1="' + bracketY + '" x2="' + centers[i] + '" y2="' + toothY + '" ' + seg + '/>';
+        });
+        out += '<line x1="' + g.x + '" y1="' + bracketY + '" x2="' + g.x + '" y2="' + (upper ? bracketY - 2.5 : bracketY + 2.5) + '" ' + seg + '/>';
+      } else {
+        out += '<line x1="' + x0 + '" y1="' + toothY + '" x2="' + g.x + '" y2="' + (upper ? bracketY - 2.5 : bracketY + 2.5) + '" ' + seg + '/>';
+      }
+      g.lines.forEach(function (ln, li) {
+        var y = upper ? 47 - (g.lines.length - 1 - li) * lineH : 147.5 + li * lineH;
+        out += sTxt(g.x, y, ln, { size: size, weight: 600, fill: '#37474f', pe: false });
+      });
+    });
+    return out;
   }
   for (var i = 0; i < 16; i++) {
     var ku = toothKey('U', i), kl = toothKey('L', i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartA" data-key="' + ku + '"');
     h += mark(ku, G.cU[i], G.circUpY);
     h += sTxt(G.cU[i], G.numUpY, ORDER[i], { size: 6, fill: '#333', base: 'central', pe: false });
-    var lu = linesU[i], szU = labelSize(linesU, G.cU, i);
-    lu.forEach(function (ln, li) {
-      h += sTxt(G.cU[i], 47.5 - (lu.length - 1 - li) * 5.4, ln, { size: szU, weight: 600, fill: '#37474f', pe: false });
-    });
     h += deciMark(G, G.bU, 'U', i, 'chartA');
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartA" data-key="' + kl + '"');
     h += mark(kl, G.cL[i], G.circLoY);
     h += sTxt(G.cL[i], G.numLoY, ORDER[i], { size: 6, fill: '#333', base: 'central', pe: false });
-    var ll = linesL[i], szL = labelSize(linesL, G.cL, i);
-    ll.forEach(function (ln, li) {
-      h += sTxt(G.cL[i], 143.5 + li * 5.4, ln, { size: szL, weight: 600, fill: '#37474f', pe: false });
-    });
     h += deciMark(G, G.bL, 'L', i, 'chartA');
   }
+  h += matLabels(linesU, G.cU, true);
+  h += matLabels(linesL, G.cL, false);
   /* 凡例はイラストの下に横一列 */
   var lx = 396;
   AFTER_DEFS.forEach(function (d) {
