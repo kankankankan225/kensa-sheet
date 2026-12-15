@@ -1347,12 +1347,12 @@ function afterTitles() {
   h += sheetTitle(397, 368, '歯周ポケットの比較', 560);
   h += sheetTitle(585, 368, 'リスクチェック', 808);
   cover(368, 488, 452, 20); h += sheetTitle(374, 502, '推奨メンテナンス期間', 815);
-  /* 左ページ「〜治療前〜」「〜治療後〜」：大きさは元のまま、パステルの色帯＋太字で目立たせる */
+  /* 左ページ「治療前」「治療後」：大きさは元のまま、パステルの色帯で目立たせる（〜と太字はなし） */
   [[52, 83], [225, 256]].forEach(function (b) {
     h += sRect(b[0], 54, 62, 22, { rx: 6, fill: '#e3f0fa', attrs: ' pointer-events="none"' });
   });
-  h += sTxt(83, 69.5, '〜治療前〜', { size: 11, weight: 700, fill: '#20507e', pe: false });
-  h += sTxt(256, 69.5, '〜治療後〜', { size: 11, weight: 700, fill: '#20507e', pe: false });
+  h += sTxt(83, 69.5, '治療前', { size: 11, fill: '#20507e', pe: false });
+  h += sTxt(256, 69.5, '治療後', { size: 11, fill: '#20507e', pe: false });
   return h;
 }
 
