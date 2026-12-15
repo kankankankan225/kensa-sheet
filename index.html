@@ -747,11 +747,17 @@ function coverNameOverlay(doc) {
     h += sTxt(pos.cx, 98, '治療プラン', { size: 20, weight: 700, fill: '#000', pe: false });
   }
   var coverDate = doc === 'after' ? state.afterDate : state.date;
-  if (coverDate) {
-    h += sTxt(pos.cx, pos.y1, fmtDate(coverDate), { size: 11.5, fill: '#444' });
+  var nameY = pos.y2;
+  if (doc === 'after' && state.firstDate) {
+    /* 初診日があるときは3行（初診日／アフター／患者名）に広げる */
+    h += sTxt(pos.cx, pos.y1 - 9, '初診日 ' + fmtDate(state.firstDate), { size: 11.5, fill: '#444' });
+    if (coverDate) h += sTxt(pos.cx, pos.y1 + 8, 'アフター ' + fmtDate(coverDate), { size: 11.5, fill: '#444' });
+    nameY = pos.y2 + 8;
+  } else if (coverDate) {
+    h += sTxt(pos.cx, pos.y1, (doc === 'after' ? 'アフター ' : '') + fmtDate(coverDate), { size: 11.5, fill: '#444' });
   }
   if (state.patient) {
-    h += '<text x="' + pos.cx + '" y="' + pos.y2 + '" font-size="12" fill="#444" text-anchor="middle" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
+    h += '<text x="' + pos.cx + '" y="' + nameY + '" font-size="12" fill="#444" text-anchor="middle" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
   }
   return h;
 }
@@ -996,6 +1002,22 @@ function chartOverlayA() {
 var RISK_COVER = { riskS: [52, 552, 108, 16], riskA: [582, 439, 108, 15] };
 function riskOverlay(listName) {
   var pos = RISK_POS[listName], list = state[listName], h = '';
+  if (listName === 'riskA') {
+    /* 土台の「間食・甘いものが多い」行だけ消すと空欄ができるため、
+       欄全体を白で消して残り7項目を均一な行間で描き直す */
+    h += sRect(578, 379, 236, 99, { fill: '#ffffff', attrs: ' pointer-events="none"' });
+    var cols = [[0, 1, 2, 7], [4, 5, 6]];
+    cols.forEach(function (col, ci) {
+      col.forEach(function (i, ri) {
+        var cx = ci === 0 ? 589.7 : 728.6, cy = 390.5 + ri * 18.95;
+        h += sRect(cx - 5.5, cy - 5.5, 11, 11, { fill: '#ffffff', stroke: '#555', sw: 0.9, attrs: ' pointer-events="none"' });
+        if (list[i]) h += sCheck(cx, cy, 11);
+        h += sTxt(cx + 11, cy + 3.5, RISKS[i], { size: 9, fill: '#333', anchor: 'start', pe: false });
+        h += sHit(cx - 10, cy - 8.5, ci === 0 ? 132 : 84, 17, 'risk', ' data-list="riskA" data-idx="' + i + '"');
+      });
+    });
+    return h;
+  }
   if (listName === 'riskS') {
     h += sRect(50, 473, 85, 17, { fill: '#fefffe' });
     h += sheetTitle(57, 486.5, 'リスクについて', 402);
@@ -1219,13 +1241,22 @@ function tableOverlay(tblName) {
    土台の点線題名は白で消してから重ねる */
 function afterTitles() {
   var h = '';
-  function cover(x, y, w) { h += sRect(x, y - 11, w, 15, { fill: '#ffffff', attrs: ' pointer-events="none"' }); }
-  cover(24, 25.5, 382); h += sheetTitle(28, 25.5, '治療前後の比較', 402);
-  cover(442, 25.5, 356); h += sheetTitle(446, 25.5, '治療した歯', 794);
-  cover(442, 185, 356); h += sheetTitle(446, 185, '歯周ポケット', 794);
-  cover(442, 368, 150); h += sheetTitle(446, 368, '歯周ポケットの比較', 592);
-  cover(598, 368, 200); h += sheetTitle(602, 368, 'リスクチェック', 794);
-  cover(442, 502, 356); h += sheetTitle(446, 502, '推奨メンテナンス期間', 794);
+  /* 土台画像の元の点線題名は新しい題名より左（x≈388〜）から印字され、
+     「歯周ポケット」は約20pt上にあるため、白消しは実測範囲を丸ごと覆う */
+  function cover(x, y, w, hh) { h += sRect(x, y, w, hh, { fill: '#ffffff', attrs: ' pointer-events="none"' }); }
+  cover(20, 14, 390, 20); h += sheetTitle(28, 25.5, '治療前後の比較', 402);
+  cover(388, 14, 412, 20); h += sheetTitle(446, 25.5, '治療した歯', 794);
+  cover(388, 161, 412, 33); h += sheetTitle(446, 185, '歯周ポケット', 794);
+  cover(388, 354, 412, 22);
+  h += sheetTitle(446, 368, '歯周ポケットの比較', 592);
+  h += sheetTitle(602, 368, 'リスクチェック', 794);
+  cover(388, 488, 412, 20); h += sheetTitle(446, 502, '推奨メンテナンス期間', 794);
+  /* 左ページ「〜治療前〜」「〜治療後〜」：大きさは元のまま、パステルの色帯＋太字で目立たせる */
+  [[52, 83], [225, 256]].forEach(function (b) {
+    h += sRect(b[0], 54, 62, 22, { rx: 6, fill: '#e3f0fa', attrs: ' pointer-events="none"' });
+  });
+  h += sTxt(83, 69.5, '〜治療前〜', { size: 11, weight: 700, fill: '#20507e', pe: false });
+  h += sTxt(256, 69.5, '〜治療後〜', { size: 11, weight: 700, fill: '#20507e', pe: false });
   return h;
 }
 
@@ -1965,7 +1996,6 @@ function renderSheet(doc) {
     h += tableOverlay('tableP');
   } else {
     h += afterTitles();
-    h += afterDatesOverlay();
     h += afterMatOverlay();
     h += chartOverlayA();
     h += riskOverlay('riskA');
