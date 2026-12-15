@@ -2401,9 +2401,18 @@ function renderQuestions() {
   var badge = '<span class="q-badge">未回答</span>';
   var h = '';
   if (state.doc === 'after') {
-    body.innerHTML = '<div class="q"><div class="q-title">初診日（治療開始日）は？</div><div class="q-opts">' +
+    if (!state.riskA || state.riskA.length < 8) { var ra0 = state.riskA || []; while (ra0.length < 8) ra0.push(false); state.riskA = ra0; }
+    var ah = '<div class="q"><div class="q-title">初診日（治療開始日）は？</div><div class="q-opts">' +
       '<span class="q-note"><input type="date" data-bind="firstdate" value="' + esc(state.firstDate || '') + '" style="font-size:16px;padding:6px"></span></div>' +
-      '<div class="q-note">患者名とアフターの日付（上の欄。今日の日付が自動で入っています）を入れて「次へ」を押してください。初診日は空欄でも大丈夫です。次の画面で、治療した歯をタップして選びます。</div></div>';
+      '<div class="q-note">患者名とアフターの日付（上の欄。今日の日付が自動で入っています）を入れてください。初診日は空欄でも大丈夫です。</div></div>';
+    /* リスクチェック：シート本体のチェックと連動（本体でタップしてもここに反映される）。
+       「間食・甘いものが多い」（idx=3）はシートに出していないため質問にも出さない */
+    ah += '<div class="q"><div class="q-title">リスクチェックは？（当てはまるものをタップ）</div><div class="q-opts">';
+    [0, 1, 2, 7, 4, 5, 6].forEach(function (i) {
+      ah += qBtn('afterrisk', String(i), RISKS[i], !!state.riskA[i]);
+    });
+    ah += '</div><div class="q-note">選んだ項目はシートの「リスクチェック」にチェックが入ります。シート本体をタップして付け外しもできます。終わったら「次へ」を押してください。次の画面で、治療した歯をタップして選びます。</div></div>';
+    body.innerHTML = ah;
     renderProgress();
     return;
   }
@@ -3013,6 +3022,12 @@ document.addEventListener('click', function (e) {
       state.snack = sOrder[(sOrder.indexOf(state.snack) + 1) % sOrder.length];
     }
     save(); renderPerioSheets(); renderQuestions();
+  } else if (act === 'afterrisk') {
+    /* アフターの質問画面のリスクチェック：シート本体のチェックと連動 */
+    if (!state.riskA || state.riskA.length < 8) { var ra1 = state.riskA || []; while (ra1.length < 8) ra1.push(false); state.riskA = ra1; }
+    var ari = Number(el.dataset.val);
+    state.riskA[ari] = !state.riskA[ari];
+    save(); renderSheet('after'); renderQuestions();
   } else if (act === 'plancount') {
     state.planCount = Number(el.dataset.val) || 3;
     save(); renderSheet('plancompare'); renderQuestions();
@@ -3237,6 +3252,7 @@ document.addEventListener('click', function (e) {
     list[idx] = !list[idx];
     save();
     renderSheet(el.dataset.list === 'riskK' && state.doc === 'planonly' ? 'planonly' : ({ riskS: 'seimitsu', riskK: 'keikaku', riskA: 'after' }[el.dataset.list] || 'after'));
+    if (el.dataset.list === 'riskA') renderQuestions();
   } else if (act === 'periostep') {
     var si = Number(el.dataset.idx);
     /* ブラッシング指導（idx=0）は常時チェックのため外せない */
