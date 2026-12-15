@@ -400,12 +400,18 @@ function afterMatText(key) {
   if (m.mat) parts.push(m.mat);
   return parts.join('＋');
 }
-function afterMatShortText(key) {
-  var m = afterMatObj(key), parts = [];
-  if (m.core) parts.push(afterMatShort(m.core));
-  if (m.crown) parts.push(afterMatShort(m.crown));
-  if (parts.length) return parts.join('/');
-  return m.mat ? afterMatShort(m.mat) : '';
+function afterMatLabelLines(key) {
+  var m = afterMatObj(key), lines = [];
+  function pushMat(v) {
+    if (!v) return;
+    var mm = String(v).match(/^(.+?)（(.+)）$/);
+    if (mm) { lines.push(mm[1]); lines.push(mm[2]); }
+    else lines.push(v);
+  }
+  if (m.core) lines.push(m.core);
+  if (m.crown) pushMat(m.crown);
+  if (m.mat) pushMat(m.mat);
+  return lines;
 }
 var AFTER_DEFS = [
   { label: '詰め物', color: '#f28b82' },
@@ -666,12 +672,12 @@ var CHART_K = {
 };
 /* アフターの歯式図には枠線がないため、歯のイラスト自体の中心位置（実測）からセル境界を決める */
 var CHART_A = {
-  bU: [412, 434.0, 459.5, 485.6, 509.2, 531.1, 552.4, 573.2, 594.9, 616.6, 638.2, 660.0, 682.0, 705.8, 732.1, 757.8, 780],
-  bL: [412, 439.9, 469.9, 498.9, 522.8, 543.4, 562.3, 579.6, 596.2, 612.5, 629.5, 648.6, 669.0, 693.0, 722.5, 752.5, 780],
-  top: 28, mid: 95.5, bot: 162, numUpY: 90.5, numLoY: 100.5,
-  cU: [422.0, 446.0, 473.0, 498.3, 520.2, 542.0, 562.8, 583.7, 606.1, 627.1, 649.2, 670.9, 693.1, 718.5, 745.8, 769.9],
-  cL: [425.4, 454.4, 485.5, 512.3, 533.4, 553.4, 571.3, 587.9, 604.6, 620.5, 638.6, 658.6, 679.3, 706.8, 738.2, 766.7],
-  circUpY: 76, circLoY: 116
+  bU: [428, 448.1, 471.4, 495.2, 516.8, 536.7, 556.2, 575.2, 595.0, 614.8, 634.5, 654.5, 674.5, 696.2, 720.3, 743.8, 764],
+  bL: [428, 453.6, 481.0, 507.4, 529.2, 548.0, 565.3, 581.0, 596.2, 611.1, 626.6, 644.0, 662.6, 684.7, 711.5, 738.8, 764],
+  top: 28, mid: 95.5, bot: 162, numUpY: 92, numLoY: 99,
+  cU: [437.1, 459.1, 483.7, 506.8, 526.7, 546.7, 565.6, 584.7, 605.3, 624.4, 644.6, 664.4, 684.6, 707.9, 732.8, 754.7],
+  cL: [440.3, 466.8, 495.1, 519.6, 538.9, 557.1, 573.5, 588.6, 603.8, 618.4, 634.9, 653.1, 672.1, 697.2, 725.8, 751.9],
+  circUpY: 81, circLoY: 110
 };
 function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
 /* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし */
@@ -1010,13 +1016,13 @@ function chartOverlayA() {
   /* 土台の歯式図・左の凡例・右／左を白で消し、提供イラストで描き直す。
      上下の隙間は番号と十字線が入る分だけ残して詰める */
   h += sRect(386, 29, 432, 152, { fill: '#ffffff', attrs: ' pointer-events="none"' });
-  h += '<image href="' + AFTER_TEETH.U + '" x="412" y="40" width="368" height="45" pointer-events="none"/>';
-  h += '<image href="' + AFTER_TEETH.L + '" x="412" y="107" width="368" height="42" pointer-events="none"/>';
+  h += '<image href="' + AFTER_TEETH.U + '" x="428" y="49" width="336" height="40" preserveAspectRatio="none" pointer-events="none"/>';
+  h += '<image href="' + AFTER_TEETH.L + '" x="428" y="102" width="336" height="38" preserveAspectRatio="none" pointer-events="none"/>';
   /* 十字線（上下を分ける横線、11と21の間の縦線）と右／左 */
-  h += '<line x1="412" y1="95.5" x2="780" y2="95.5" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
-  h += '<line x1="594.9" y1="84" x2="594.9" y2="107" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
-  h += sTxt(402, 98.5, '右', { size: 8.5, fill: '#333', pe: false });
-  h += sTxt(790, 98.5, '左', { size: 8.5, fill: '#333', pe: false });
+  h += '<line x1="428" y1="95.5" x2="764" y2="95.5" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
+  h += '<line x1="595" y1="88" x2="595" y2="103" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
+  h += sTxt(418, 98.5, '右', { size: 8.5, fill: '#333', pe: false });
+  h += sTxt(774, 98.5, '左', { size: 8.5, fill: '#333', pe: false });
   function mark(key, cx, cy) {
     var v = state.chartA[key];
     if (!v) return '';
@@ -1025,23 +1031,41 @@ function chartOverlayA() {
     }
     return sTxt(cx, cy, '×', { size: 16, weight: 700, fill: '#555', base: 'central', pe: false });
   }
+  var linesU = [], linesL = [];
+  for (var li0 = 0; li0 < 16; li0++) {
+    linesU.push(afterMatLabelLines(toothKey('U', li0)));
+    linesL.push(afterMatLabelLines(toothKey('L', li0)));
+  }
+  function labelSize(lines, centers, i) {
+    var sz = 4.2;
+    [i - 1, i + 1].forEach(function (j) {
+      if (j >= 0 && j < 16 && lines[j].length) {
+        sz = Math.min(sz, Math.abs(centers[i] - centers[j]) / 5.2);
+      }
+    });
+    return Math.max(sz, 3);
+  }
   for (var i = 0; i < 16; i++) {
     var ku = toothKey('U', i), kl = toothKey('L', i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartA" data-key="' + ku + '"');
     h += mark(ku, G.cU[i], G.circUpY);
     h += sTxt(G.cU[i], G.numUpY, ORDER[i], { size: 6, fill: '#333', base: 'central', pe: false });
-    var mu = afterMatShortText(ku);
-    if (mu) h += sTxt(G.cU[i], 36.5, mu, { size: 5, weight: 600, fill: '#37474f', pe: false });
+    var lu = linesU[i], szU = labelSize(linesU, G.cU, i);
+    lu.forEach(function (ln, li) {
+      h += sTxt(G.cU[i], 46 - (lu.length - 1 - li) * 5.5, ln, { size: szU, weight: 600, fill: '#37474f', pe: false });
+    });
     h += deciMark(G, G.bU, 'U', i, 'chartA');
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartA" data-key="' + kl + '"');
     h += mark(kl, G.cL[i], G.circLoY);
     h += sTxt(G.cL[i], G.numLoY, ORDER[i], { size: 6, fill: '#333', base: 'central', pe: false });
-    var ml = afterMatShortText(kl);
-    if (ml) h += sTxt(G.cL[i], 157, ml, { size: 5, weight: 600, fill: '#37474f', pe: false });
+    var ll = linesL[i], szL = labelSize(linesL, G.cL, i);
+    ll.forEach(function (ln, li) {
+      h += sTxt(G.cL[i], 147 + li * 5.5, ln, { size: szL, weight: 600, fill: '#37474f', pe: false });
+    });
     h += deciMark(G, G.bL, 'L', i, 'chartA');
   }
   /* 凡例はイラストの下に横一列 */
-  var lx = 412;
+  var lx = 428;
   AFTER_DEFS.forEach(function (d) {
     if (d.color) h += '<circle cx="' + (lx + 4) + '" cy="169" r="4" fill="' + d.color + '" opacity="0.75" pointer-events="none"/>';
     else h += sTxt(lx + 4, 169, '×', { size: 9, weight: 700, fill: '#555', base: 'central', pe: false });
