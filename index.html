@@ -409,18 +409,18 @@ function afterMatLabelLines(key) {
   function pushLabeled(label, v) {
     if (!v) return;
     var mm = String(v).match(/^(.+?)（(.+)）$/);
-    if (mm) { lines.push(label + '：' + mm[1]); lines.push('（' + mm[2] + '）'); }
-    else lines.push(label + '：' + v);
+    if (mm) { lines.push((label ? label + '：' : '') + mm[1]); lines.push('（' + mm[2] + '）'); }
+    else lines.push((label ? label + '：' : '') + v);
   }
   if (m.type === 'resin') return ['詰め物：レジン'];
   if (m.type === 'post') {
     lines.push('一体型の土台と被せ物');
-    pushLabeled('材料', m.mat);
+    pushLabeled('', m.mat);
     return lines;
   }
   if (m.core) lines.push('土台：' + m.core);
   if (m.crown) pushLabeled('被せ物', m.crown);
-  if (m.mat) pushLabeled(state.chartA[key] === 4 ? '補綴' : '材料', m.mat);
+  if (m.mat) pushLabeled(state.chartA[key] === 4 ? '補綴' : '', m.mat);
   return lines;
 }
 var AFTER_DEFS = [
