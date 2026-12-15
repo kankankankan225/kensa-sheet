@@ -379,6 +379,8 @@ var COUNT_DEFS = [
   { v: 3, sym: '△', label: '神経を取った' },
   { v: 4, sym: '×', label: '欠損' }
 ];
+/* アフター：部位ごとの材料（保険・自費とも。患者さんに見える名前で） */
+var AFTER_MAT_OPTS = ['金属', 'プラスチック', 'セラミック', 'ジルコニア', '金歯', 'ハイブリッド'];
 var AFTER_DEFS = [
   { label: '詰め物', color: '#f28b82' },
   { label: 'インレー/被せ物', color: '#f7b955' },
@@ -442,6 +444,8 @@ function defaultState() {
     date: '',
     firstDate: '',
     afterDate: todayStr(),
+    afterMat: {},
+    afterIns: {},
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planHidden: { 1: {}, 2: {}, 3: {} }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
@@ -508,6 +512,8 @@ function migrateTable(tblName, memoName) {
   if (state.snack === undefined) state.snack = '';
   if (state.firstDate === undefined) state.firstDate = '';
   if (state.afterDate === undefined) state.afterDate = todayStr();
+  if (state.afterMat === undefined || typeof state.afterMat !== 'object') state.afterMat = {};
+  if (state.afterIns === undefined || typeof state.afterIns !== 'object') state.afterIns = {};
   var snackMap = { 'あまりしない': 'rare', '規則的': 'regular', '不規則': 'irregular' };
   if (snackMap[state.snack]) state.snack = snackMap[state.snack];
   if (!state.perio.biteAns && state.perio.bite) state.perio.biteAns = 'yes';
@@ -1233,6 +1239,51 @@ function afterDatesOverlay() {
   if (!parts.length) return '';
   return sTxt(213, 84, parts.join('　／　'), { size: 10, fill: '#444', pe: false });
 }
+/* アフター：部位ごとの材料一覧（例：右下6 金属（保険））。順番は歯式図の並び */
+function afterMatEntries() {
+  var res = [];
+  ['U', 'L'].forEach(function (row) {
+    for (var i = 0; i < 16; i++) {
+      var key = toothKey(row, i);
+      var mat = state.afterMat && state.afterMat[key];
+      if (mat) {
+        var ins = state.afterIns && state.afterIns[key];
+        res.push(partLabel(key) + ' ' + mat + (ins ? '（' + ins + '）' : ''));
+      }
+    }
+  });
+  return res;
+}
+/* 材料一覧は「推奨メンテナンス期間」題名の上の空白帯に、入り切る文字サイズで折り返して出す。
+   何も選ばれていなければ何も出さない */
+function afterMatOverlay() {
+  var entries = afterMatEntries();
+  if (!entries.length) return '';
+  var plans = [
+    { size: 9.5, cap: 36, ys: [488] },
+    { size: 8.5, cap: 40, ys: [478, 490] },
+    { size: 7.5, cap: 46, ys: [472, 481, 490] },
+    { size: 6.5, cap: 53, ys: [472, 481, 490] },
+    { size: 5.5, cap: 63, ys: [472, 481, 490] }
+  ];
+  for (var pi = 0; pi < plans.length; pi++) {
+    var plan = plans[pi], lines = ['材料：'];
+    entries.forEach(function (en) {
+      var cur = lines[lines.length - 1];
+      var add = (cur === '材料：' ? '' : '　') + en;
+      if ((cur + add).length <= plan.cap) lines[lines.length - 1] = cur + add;
+      else lines.push(en);
+    });
+    if (lines.length <= plan.ys.length || pi === plans.length - 1) {
+      var h = '';
+      lines.slice(0, plan.ys.length).forEach(function (ln, li) {
+        h += sTxt(446, plan.ys[li], ln, { size: plan.size, fill: '#444', anchor: 'start', pe: false });
+      });
+      return h;
+    }
+  }
+  return '';
+}
 
 /* 治療計画のみ：診断・ポケットなし。左に進行図／歯周治療計画／リスク（出血率なし）／メモ、
    右に歯式図＋大きな治療計画表。データは治療計画と共通 */
@@ -1915,6 +1966,7 @@ function renderSheet(doc) {
   } else {
     h += afterTitles();
     h += afterDatesOverlay();
+    h += afterMatOverlay();
     h += chartOverlayA();
     h += riskOverlay('riskA');
   }
@@ -2300,6 +2352,7 @@ function renderQuestions() {
 var uiPhase = 'select'; /* 'select' | 'wizard' */
 var uiStepIdx = 0;
 var afterBrush = 1; /* ウィザードのアフター歯式で選択中の色チップ（1〜6、0=消す） */
+var afterMode = 'color'; /* アフター歯式入力モード：'color'（治療の色）|'mat'（部位ごとの材料） */
 var seimitsuMode = 'symbol'; /* 精密検査の歯式入力モード：'symbol'（○□△×）|'caries'（C分類） */
 var pendingPalette = null; /* 状態パレットで編集中：{chart, key} */
 function openToothPalette(chart, key, x, y) {
@@ -2307,7 +2360,27 @@ function openToothPalette(chart, key, x, y) {
   var pal = document.getElementById('tooth-palette');
   if (!pal) return;
   var cur = state[chart][key] || '';
-  var h = '<div class="tp-title">' + (chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + partLabel(key) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
+  var h = '<div class="tp-title">' + (chart === 'chartA' ? partLabel(key) + ' の材料' : chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + partLabel(key) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
+  if (chart === 'chartA') {
+    /* アフター：材料＋（保険）／（自費）を部位ごとに選ぶ（プラン比較と同じ感じ） */
+    var curMat = (state.afterMat && state.afterMat[key]) || '';
+    AFTER_MAT_OPTS.forEach(function (o) {
+      h += '<button class="tp-btn' + (curMat === o ? ' sel' : '') + '" data-act="aftermat" data-val="' + o + '">' + o + '</button>';
+    });
+    h += '<button class="tp-btn" data-act="aftermat" data-val="__other">その他（手入力）</button>';
+    var curAfterIns = (state.afterIns && state.afterIns[key]) || '';
+    h += '<div class="tp-title">保険／自費（材料の後ろに付きます）</div>';
+    [['', '付けない'], ['保険', '（保険）'], ['自費', '（自費）']].forEach(function (iv) {
+      h += '<button class="tp-btn' + (curAfterIns === iv[0] ? ' sel' : '') + '" data-act="afterins" data-val="' + iv[0] + '">' + iv[1] + '</button>';
+    });
+    h += '<button class="tp-btn danger" data-act="aftermatdel">材料を消す</button>';
+    h += '<button class="tp-btn" data-act="aftermatclose">閉じる</button>';
+    pal.innerHTML = h;
+    pal.style.display = 'flex';
+    pal.style.left = Math.max(8, Math.min(x + 12, window.innerWidth - pal.offsetWidth - 8)) + 'px';
+    pal.style.top = Math.max(8, Math.min(y + 12, window.innerHeight - pal.offsetHeight - 8)) + 'px';
+    return;
+  }
   var opts = chart === 'chartH1' ? (state.doc === 'plancompare' ? CURRENT_OPTS : HOTETSU_OPTS1) : chart === 'chartH2' ? HOTETSU_OPTS2 : (chart === 'chartP1' || chart === 'chartP2' || chart === 'chartP3') ? ((state.chartH1[key] === 'RCT' || state.chartH1[key] === 'In/On') ? PLAN_OPTS_RCT : state.chartH1[key] === '"' ? PLAN_OPTS_INLAY : (state.chartH1[key] === 'MT' || state.chartH1[key] === '欠損') ? PLAN_OPTS_MISSING : PLAN_OPTS) : chart === 'chartK' ? CARIES_OPTS_K : CARIES_OPTS;
   opts.forEach(function (o) {
     h += '<button class="tp-btn' + (cur === o ? ' sel' : '') + '" data-act="tpick" data-val="' + o + '">' + (o === 'RCT' ? 'コア' : o) + '</button>';
@@ -2390,7 +2463,16 @@ function symbolLegendHTML() {
 }
 /* アフター用：治療項目ごとの色チップ。選んでから歯をタップするとその色が付く */
 function paletteHTML() {
-  var h = '<div class="brush-row">';
+  var h = '<div class="brush-row">' +
+    '<button class="mode-btn' + (afterMode === 'color' ? ' sel' : '') + '" data-act="after-mode" data-val="color">治療の色を塗る</button>' +
+    '<button class="mode-btn' + (afterMode === 'mat' ? ' sel' : '') + '" data-act="after-mode" data-val="mat">材料を選ぶ（部位ごと）</button></div>';
+  if (afterMode === 'mat') {
+    var ents = afterMatEntries();
+    h += '<span class="wl-item">歯をタップすると材料と（保険）／（自費）を選べます。選んだ材料はシートの「推奨メンテナンス期間」の上に一覧で出ます' +
+      (ents.length ? '（現在：' + esc(ents.join('　')) + '）' : '') + '</span>';
+    return h;
+  }
+  h += '<div class="brush-row">';
   AFTER_DEFS.forEach(function (d, i) {
     var v = i + 1;
     var sw = d.color
@@ -2435,7 +2517,7 @@ function renderWizardChart() {
     title.textContent = '歯をタップして、状態を選んでください';
     legend.innerHTML = '<span class="wl-item">' + CARIES_OPTS_K.join(' ／ ') + ' から選べます</span>';
   } else {
-    title.textContent = '治療の色を選んでから、歯をタップしてください';
+    title.textContent = afterMode === 'mat' ? '材料を入れたい歯をタップしてください' : '治療の色を選んでから、歯をタップしてください';
     legend.innerHTML = paletteHTML();
   }
   legend.innerHTML += '<span class="wl-item">番号タップで乳歯（A〜E）に切替</span>';
@@ -2701,7 +2783,7 @@ document.addEventListener('click', function (e) {
   /* 状態パレットが開いているとき、外側のクリックで閉じる */
   var palEl = document.getElementById('tooth-palette');
   if (palEl && palEl.style.display !== 'none' && !(e.target.closest && e.target.closest('#tooth-palette'))) {
-    if (!el || (el.dataset.act !== 'tpick' && el.dataset.act !== 'ttreat' && el.dataset.act !== 'planins')) closeToothPalette();
+    if (!el || (el.dataset.act !== 'tpick' && el.dataset.act !== 'ttreat' && el.dataset.act !== 'planins' && el.dataset.act !== 'afterins')) closeToothPalette();
   }
   if (!el) { closeCellEditor(true); return; }
   var act = el.dataset.act;
@@ -2841,6 +2923,49 @@ document.addEventListener('click', function (e) {
   } else if (act === 'brush') {
     afterBrush = Number(el.dataset.val);
     renderWizardChart();
+  } else if (act === 'after-mode') {
+    afterMode = el.dataset.val;
+    renderWizardChart();
+  } else if (act === 'aftermat') {
+    /* 材料選択：パレットは閉じず、続けて（保険）／（自費）も選べる */
+    if (pendingPalette && pendingPalette.chart === 'chartA') {
+      var matKy = pendingPalette.key, matVal = el.dataset.val;
+      if (matVal === '__other') {
+        var matAns = window.prompt(partLabel(matKy) + ' の材料を入力してください', (state.afterMat && state.afterMat[matKy]) || '');
+        if (matAns === null) return;
+        matVal = String(matAns).trim();
+      }
+      if (!state.afterMat) state.afterMat = {};
+      if (matVal) state.afterMat[matKy] = matVal;
+      else delete state.afterMat[matKy];
+      save();
+      if (palEl) palEl.querySelectorAll('[data-act="aftermat"]').forEach(function (b) {
+        b.classList.toggle('sel', b.dataset.val === matVal);
+      });
+      refreshChart('chartA');
+    }
+  } else if (act === 'afterins') {
+    if (pendingPalette && pendingPalette.chart === 'chartA') {
+      var aInsKy = pendingPalette.key;
+      if (!state.afterIns) state.afterIns = {};
+      if (el.dataset.val) state.afterIns[aInsKy] = el.dataset.val;
+      else delete state.afterIns[aInsKy];
+      save();
+      if (palEl) palEl.querySelectorAll('[data-act="afterins"]').forEach(function (b) {
+        b.classList.toggle('sel', b.dataset.val === (el.dataset.val || ''));
+      });
+      refreshChart('chartA');
+    }
+  } else if (act === 'aftermatdel') {
+    if (pendingPalette && pendingPalette.chart === 'chartA') {
+      if (state.afterMat) delete state.afterMat[pendingPalette.key];
+      if (state.afterIns) delete state.afterIns[pendingPalette.key];
+      save();
+      refreshChart('chartA');
+    }
+    closeToothPalette();
+  } else if (act === 'aftermatclose') {
+    closeToothPalette();
   } else if (act === 'planins') {
     /* （保険）／（自費）トグル：パレットは閉じず、その場で切り替える */
     if (pendingPalette && pendingPalette.chart.indexOf('chartP') === 0) {
@@ -2942,10 +3067,18 @@ document.addEventListener('click', function (e) {
       openToothPalette('chartSC', key, e.clientX || 0, e.clientY || 0);
       return;
     }
+    if (chart === 'chartA' && ((inWizard && afterMode === 'mat') || !inWizard)) {
+      /* 材料モード（確認画面も）：歯をタップして材料と（保険）／（自費）を選ぶ */
+      openToothPalette(chart, key, e.clientX || 0, e.clientY || 0);
+      return;
+    }
     if (chart === 'chartA' && inWizard) {
-      /* ウィザードのアフター歯式：選択中の色チップで塗る（0=消す） */
-      if (afterBrush === 0) delete state[chart][key];
-      else state[chart][key] = afterBrush;
+      /* ウィザードのアフター歯式：選択中の色チップで塗る（0=消す。材料も一緒に消す） */
+      if (afterBrush === 0) {
+        delete state[chart][key];
+        if (state.afterMat) delete state.afterMat[key];
+        if (state.afterIns) delete state.afterIns[key];
+      } else state[chart][key] = afterBrush;
     } else {
       var cur2 = state[chart][key] || 0;
       var max = chart === 'chartA' ? 6 : 4;
