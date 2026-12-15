@@ -1898,10 +1898,10 @@ function planCompareOverlay() {
     return h;
   }
   /* 欄ごとの内容量（イラスト数・行数）に応じた基準高さで配分する。
-     欠損＝入れ歯2種＋ブリッジ4種＋インプラントで最も多く、土台と被せ物＝図＋コア2種＋被せ物3種、
+     欠損＝入れ歯／ブリッジ／インプラントの3列比較、土台と被せ物＝図＋コア2種＋被せ物3種、
      被せ物の種類＝3列のみで少なく、詰め物＝3列＋説明5行。
      どの組み合わせでも基準高さの比例でページ全体に広げる */
-  var baseMissing = 310, baseRCT = 220, basePZ = 118, baseInlay = 140;
+  var baseMissing = 285, baseRCT = 220, basePZ = 118, baseInlay = 140;
   var baseSum = (hasMissing ? baseMissing : 0) + (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
   var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
   var missingH = hasMissing ? baseMissing * SC : 0;
@@ -1915,93 +1915,89 @@ function planCompareOverlay() {
   var bodyFs = Math.min(7.3, LH * 0.82);
   var nameFs = 8.5, labelFs = 8, headFs = 8;
   var meritX = RX + 140, demeritX = RX + 254;
-  /* 欠損欄は内容（イラスト＋メリデメ行数）に合った高さに詰め、余った高さは他の欄へ回す */
-  var missingBlockHs = null;
   if (hasMissing) {
-    var ms = Math.min(SC, 1.25);
-    var mImgW = Math.round(48 * Math.min(IS, 1.2));
-    var needDenture = Math.max(28 + 4 * LH + 6, 18 + mImgW / 2.25 + 16);
-    var needBridge = Math.max(28 + 4 * LH + 6, 56 + 2 * mImgW / 1.55);
-    var needImplant = Math.max(28 + 3 * LH + 6, 18 + mImgW / 0.98 + 4);
-    var needTotal = needDenture + needBridge + needImplant;
-    var areaAvail = missingH - 20;
-    var fitF = Math.min(1, areaAvail / needTotal);
-    missingBlockHs = [needDenture * fitF, needBridge * fitF, needImplant * fitF];
-    var missingActual = 20 + needTotal * fitF;
-    if (missingActual < missingH) {
-      var extraH = missingH - missingActual;
+    /* 欠損の治療方法：入れ歯／ブリッジ／インプラントを横3列で比較する。
+       各列に小見出し（緑＋横線）、イラスト、メリット、デメリットを入れる。
+       ブリッジのイラスト4つは列内に2×2で収め、名前は2行（接着／クラウン＋材料）で出す */
+    var blocks = [
+      { title: '入れ歯', aspect: 2.25, imgs: [[PLAN_IMGS.dentureHoken, ['保険']], [PLAN_IMGS.dentureNon, ['ノンクラスプ']]],
+        merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
+        demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] },
+      { title: 'ブリッジ', aspect: 1.55, imgs: [[PLAN_IMGS.bridgeAdhMetal, ['接着', 'メタル']], [PLAN_IMGS.bridgeAdhZirco, ['接着', 'ジルコニア']], [PLAN_IMGS.bridgeCrwMetal, ['クラウン', 'メタル']], [PLAN_IMGS.bridgeCrwZirco, ['クラウン', 'ジルコニア']]],
+        merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
+        demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
+      { title: 'インプラント', aspect: 0.98, imgs: [[PLAN_IMGS.implant, []]],
+        merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
+        demerit: ['お掃除を怠ると歯周病になる'] }
+    ];
+    h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2, '#3f6d44', '#d9edd9');
+    var colXs = [RX + 2, RX + 126, RX + 250], colW = 116;
+    var colsTop = RY + 20;
+    /* 画像セル幅は割り当て高さから逆算する（全部表示でも収まるよう、最大55）。
+       ブリッジ画像ブロック（2段＋名前2行）が3列の中で最も高く、列の高さを決める */
+    var textRowsH = 30 + 7 * LH;
+    var imgAvail = missingH - 20 - 18 - textRowsH;
+    var cellW = Math.max(42, Math.min(55, (imgAvail - 46) * 1.55 / 2));
+    var bridgeImgH = cellW / 1.55;
+    var imgBlockH = 2 * bridgeImgH + 46;
+    var neededH = 20 + 18 + imgBlockH + textRowsH;
+    /* 余った高さは他の欄へ回す。他の欄がなければ、間隔を広げて少しだけ使う */
+    var gapSpread = 0;
+    if (missingH > neededH) {
+      var extraH = missingH - neededH;
       var otherBase = (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
       if (otherBase > 0) {
         if (hasRCT) rctH += extraH * baseRCT / otherBase;
         if (hasPZ && !hasRCT) pzH += extraH * basePZ / otherBase;
         if (hasQuote) inlayH += extraH * baseInlay / otherBase;
+      } else {
+        gapSpread = Math.min(extraH, 72);
       }
-      missingH = missingActual;
+      missingH = neededH + gapSpread;
     }
-  }
-  if (hasMissing) {
-    var blocks = [
-      { title: '入れ歯', aspect: 2.25, imgs: [[PLAN_IMGS.dentureHoken, '保険'], [PLAN_IMGS.dentureNon, 'ノンクラスプ']],
-        merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
-        demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] },
-      { title: 'ブリッジ', imgs: [[PLAN_IMGS.bridgeAdhMetal, '接着・メタル'], [PLAN_IMGS.bridgeAdhZirco, '接着・ジルコニア'], [PLAN_IMGS.bridgeCrwMetal, 'クラウン・メタル'], [PLAN_IMGS.bridgeCrwZirco, 'クラウン・ジルコニア']],
-        merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
-        demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
-      { title: 'インプラント', aspect: 0.98, imgs: [[PLAN_IMGS.implant, '']],
-        merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
-        demerit: ['お掃除を怠ると歯周病になる'] }
-    ];
-    h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2, '#3f6d44', '#d9edd9');
-    /* 各ブロックの高さは内容量（イラスト＋メリデメ行数）に合わせる */
-    var blockHs = missingBlockHs;
-    var blockYs = [], accY = RY + 20;
-    blockHs.forEach(function (bh) { blockYs.push(accY); accY += bh; });
+    var imgGap = gapSpread * 0.3, gap1 = 6 + gapSpread * 0.35, gap2 = 6 + gapSpread * 0.35;
     blocks.forEach(function (b, bi) {
-      var blockH = blockHs[bi];
-      var y0 = blockYs[bi];
-      h += sheetTitle(RX, y0 + 11, b.title, RX2, '#4a7d4f', '#c4dec4');
+      var cx = colXs[bi];
+      h += sheetTitle(cx, colsTop + 11, b.title, cx + colW, '#4a7d4f', '#c4dec4');
+      var imgTop = colsTop + 18 + imgGap;
+      var imgBottom = imgTop + imgBlockH;
       if (b.imgs.length === 4) {
-        /* ブリッジ：接着（メタル／ジルコニア）とクラウン（メタル／ジルコニア）を2段に分け、
-           メリット・デメリットは入れ歯と同じ右側に置く。イラスト幅は入れ歯と揃えたまま */
-        var bImgW = Math.round(48 * Math.min(IS, 1.2));
-        var bImgH = Math.min(bImgW / 1.55, Math.max(16, (blockH - 56) / 2));
-        var bCenters = [RX + 29, RX + 93];
+        /* ブリッジ：接着／クラウン×メタル／ジルコニアを列内に2×2 */
+        var cellOff = (colW - (2 * cellW + 6)) / 2;
         b.imgs.forEach(function (im, ii) {
-          var bcx = bCenters[ii % 2];
-          var biy = y0 + 22 + Math.floor(ii / 2) * (bImgH + 22);
-          h += '<image href="' + im[0] + '" x="' + (bcx - bImgW / 2) + '" y="' + biy + '" width="' + bImgW + '" height="' + bImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += sTxt(bcx, biy + bImgH + 11, im[1], { size: 7, weight: 600, fill: '#37474f', pe: false });
+          var cellX = cx + cellOff + (ii % 2) * (cellW + 6);
+          var iy = imgTop + Math.floor(ii / 2) * (bridgeImgH + 24);
+          h += '<image href="' + im[0] + '" x="' + cellX + '" y="' + iy + '" width="' + cellW + '" height="' + bridgeImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          im[1].forEach(function (ln, li) {
+            h += sTxt(cellX + cellW / 2, iy + bridgeImgH + 10 + li * 9, ln, { size: 7, weight: 600, fill: '#37474f', pe: false });
+          });
         });
-        h += sTxt(meritX, y0 + 28, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
-        h += sTxt(demeritX, y0 + 28, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
-        b.merit.forEach(function (t, li) {
-          h += sTxt(meritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+      } else if (b.imgs.length === 2) {
+        /* 入れ歯：保険／ノンクラスプを横並び。画像ブロックの中央に置く */
+        var dImgH = cellW / b.aspect;
+        var dOff = (colW - (2 * cellW + 6)) / 2;
+        var dTop = imgTop + Math.max(0, (imgBlockH - (dImgH + 22)) / 2);
+        b.imgs.forEach(function (im, ii) {
+          var cellX = cx + dOff + ii * (cellW + 6);
+          h += '<image href="' + im[0] + '" x="' + cellX + '" y="' + dTop + '" width="' + cellW + '" height="' + dImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(cellX + cellW / 2, dTop + dImgH + 12, im[1][0], { size: 7.5, weight: 600, fill: '#37474f', pe: false });
         });
-        b.demerit.forEach(function (t, li) {
-          h += sTxt(demeritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
-        });
-        return;
+      } else {
+        /* インプラント：列の中央に1つ */
+        var iImgW = cellW + 10 + gapSpread * 0.2;
+        var iImgH = iImgW / b.aspect;
+        h += '<image href="' + b.imgs[0][0] + '" x="' + (cx + (colW - iImgW) / 2) + '" y="' + (imgTop + Math.max(0, (imgBlockH - iImgH) / 2)) + '" width="' + iImgW + '" height="' + iImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
-      var imgW = Math.round(48 * Math.min(IS, 1.2));
-      var imgCols = Math.min(b.imgs.length, 2);
-      var imgRows = Math.ceil(b.imgs.length / 2);
-      var cellH = (blockH - 18) / imgRows;
-      b.imgs.forEach(function (im, ii) {
-        var gx = RX + 2 + (ii % 2) * (imgW + 10);
-        var ih = Math.min(cellH - (im[1] ? 12 : 2), imgW / (b.aspect || 1.6));
-        var gy = y0 + 18 + Math.floor(ii / 2) * cellH + Math.max(0, (cellH - ih - (im[1] ? 12 : 0)) / 2);
-        /* インプラントも入れ歯と同じ幅で表示する */
-        var iw2 = imgW * (b.imgScale || 1), ih2 = ih * (b.imgScale || 1);
-        h += '<image href="' + im[0] + '" x="' + (gx + (imgW - iw2) / 2) + '" y="' + (gy + (ih - ih2) / 2) + '" width="' + iw2 + '" height="' + ih2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        if (im[1]) h += sTxt(gx + imgW / 2, gy + ih + 11, im[1], { size: labelFs, weight: 600, fill: '#37474f', pe: false });
-      });
-      h += sTxt(meritX, y0 + 28, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
-      h += sTxt(demeritX, y0 + 28, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+      /* メリット／デメリット：列ごとに上から流す（見出し位置は画像ブロックの下で揃う） */
+      var meritHeadY = imgBottom + gap1 + 10;
+      h += sTxt(cx, meritHeadY, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
       b.merit.forEach(function (t, li) {
-        h += sTxt(meritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(cx, meritHeadY + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
       });
+      var demeritHeadY = meritHeadY + LH * (b.merit.length + 1) + gap2;
+      h += sTxt(cx, demeritHeadY, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
       b.demerit.forEach(function (t, li) {
-        h += sTxt(demeritX, y0 + 28 + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(cx, demeritHeadY + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
       });
     });
   }
