@@ -1067,9 +1067,9 @@ function chartOverlayA() {
   /* 凡例はイラストの下に横一列 */
   var lx = 404;
   AFTER_DEFS.forEach(function (d) {
-    if (d.color) h += '<circle cx="' + (lx + 4) + '" cy="169" r="4" fill="' + d.color + '" opacity="0.75" pointer-events="none"/>';
-    else h += sTxt(lx + 4, 169, '×', { size: 9, weight: 700, fill: '#555', base: 'central', pe: false });
-    h += sTxt(lx + 11, 171.5, d.label, { size: 7, fill: '#333', anchor: 'start', pe: false });
+    if (d.color) h += '<circle cx="' + (lx + 4) + '" cy="166" r="4" fill="' + d.color + '" opacity="0.75" pointer-events="none"/>';
+    else h += sTxt(lx + 4, 166, '×', { size: 9, weight: 700, fill: '#555', base: 'central', pe: false });
+    h += sTxt(lx + 11, 168.5, d.label, { size: 7, fill: '#333', anchor: 'start', pe: false });
     lx += 11 + d.label.length * 7 + 14;
   });
   return h;
@@ -1342,7 +1342,7 @@ function afterTitles() {
   function cover(x, y, w, hh) { h += sRect(x, y, w, hh, { fill: '#ffffff', attrs: ' pointer-events="none"' }); }
   cover(20, 14, 390, 20); h += sheetTitle(28, 25.5, '治療前後の比較', 402);
   cover(388, 14, 412, 20); h += sheetTitle(397, 25.5, '治療した歯', 798);
-  cover(388, 161, 412, 33); h += sheetTitle(397, 185, '歯周ポケット', 798);
+  cover(388, 161, 412, 42); h += sheetTitle(397, 194, '歯周ポケット', 798);
   cover(388, 354, 412, 22);
   h += sheetTitle(397, 368, '歯周ポケットの比較', 560);
   h += sheetTitle(585, 368, 'リスクチェック', 808);
@@ -2092,7 +2092,7 @@ function renderSheet(doc) {
     h += tableOverlay('tableP');
   } else {
     h += afterTitles();
-    h += afterMatOverlay();
+    /* 材料一覧はシート本体には載せない（歯根側の材料表示のみ） */
     h += chartOverlayA();
     h += riskOverlay('riskA');
   }
