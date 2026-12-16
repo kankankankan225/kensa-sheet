@@ -1785,6 +1785,24 @@ var PLAN_IMGS = {
 function fmtYen(n) {
   return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+/* プラン金額は通常の金額（"4000"）のほか、保険か自費か悩む場合の範囲（"4000-120000"）も持てる。
+   表示は「¥4,000〜¥120,000」、合計は下限同士・上限同士を足す */
+function parsePlanAmt(raw) {
+  var parts = String(raw || '').split('-').map(function (v) { return Number(v.replace(/[^0-9]/g, '')) || 0; }).filter(function (v) { return v > 0; });
+  if (!parts.length) return null;
+  return { lo: Math.min.apply(null, parts), hi: Math.max.apply(null, parts) };
+}
+function parsePlanAmtInput(ans) {
+  /* 入力は「4000」「4000〜120000」「¥4,000〜¥120,000」などを受け付ける（全角数字も可） */
+  var t = String(ans || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  var nums = t.split(/[〜~\-－―]/).map(function (v) { return Number(v.replace(/[^0-9]/g, '')) || 0; }).filter(function (v) { return v > 0; });
+  if (!nums.length) return '';
+  var lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
+  return lo === hi ? String(lo) : lo + '-' + hi;
+}
+function fmtPlanAmt(lo, hi, approx) {
+  return (approx ? '約' : '') + (lo === hi ? fmtYen(lo) : fmtYen(lo) + '〜' + fmtYen(hi));
+}
 function bigTitle(x, y, text, x2, color, bandColor, size) {
   /* 右ページ説明欄の題名：大きさは共通題名と同じ9ptが基本、現状図の●の色に合わせた
      パステル寄りの薄い色帯で塗り潰して目立たせる。文字は同系の濃い色で読みやすく。
@@ -1882,24 +1900,24 @@ function planCompareOverlay() {
     txs.slice(1, 3).forEach(function (x) {
       h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + totalY + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
     });
-    var total = 0, totalApprox = false;
+    var totalLo = 0, totalHi = 0, totalApprox = false;
     planRows.forEach(function (rowObj, ri) {
       var keys = rowObj.keys, key = keys[0];
       var ry = bodyY + rowH * ri, midY = ry + rowH / 2;
       var planVal = rowObj.planVal;
       /* 金額：まとめた行は歯ごとの金額を合計する（合計欄の総額は変わらない）。
          「約」付きの自動金額が1つでも入っていれば約表示を維持する */
-      var amtNum = 0, amtApprox = false, amtAny = false;
+      var amtLo = 0, amtHi = 0, amtApprox = false, amtAny = false;
       keys.forEach(function (kk) {
-        var raw = (state.planAmt[pn] && state.planAmt[pn][kk]) || '';
-        var num = Number(String(raw).replace(/[^0-9]/g, ''));
-        if (!num) return;
+        var parsedAmt = parsePlanAmt(state.planAmt[pn] && state.planAmt[pn][kk]);
+        if (!parsedAmt) return;
         amtAny = true;
-        amtNum += num;
+        amtLo += parsedAmt.lo;
+        amtHi += parsedAmt.hi;
         var price = PLAN_PRICES[state[chartName][kk] || ''];
         if (price && price.approx && state.planAmtAuto && state.planAmtAuto[pn] && state.planAmtAuto[pn][kk]) amtApprox = true;
       });
-      if (amtNum) { total += amtNum; if (amtApprox) totalApprox = true; }
+      if (amtAny) { totalLo += amtLo; totalHi += amtHi; if (amtApprox) totalApprox = true; }
       /* 部位：現状の状態色の●＋部位名。まとめた行で現状の状態が違う歯が混ざる場合は●を色ごとに並べる */
       var dotVals = [];
       keys.forEach(function (kk) {
@@ -1958,11 +1976,16 @@ function planCompareOverlay() {
         h += sTxt(txs[1] + 3, midY + (li - (tLines.length - 1) / 2) * lineH + tFs * 0.36, ln,
           { size: tFs, fill: planVal ? '#333' : '#9db3c4', anchor: 'start', pe: false });
       });
-      /* 金額 */
-      var amtLabel = amtNum ? (amtApprox ? '約' : '') + fmtYen(amtNum) : '入力';
-      var amtFit = amtNum ? Math.min(amtFs, (colAmt - 6) / ((amtLabel.length + (amtApprox ? 0.8 : 0)) * 0.55)) : 6.5;
-      h += sTxt(txs[3] - 4, midY + amtFit * 0.36, amtLabel,
-        { size: amtFit, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
+      /* 金額（範囲のときは「¥4,000〜」「¥120,000」の2行で出す） */
+      var amtLines = !amtAny ? ['入力']
+        : amtLo === amtHi ? [fmtPlanAmt(amtLo, amtHi, amtApprox)]
+        : [(amtApprox ? '約' : '') + fmtYen(amtLo) + '〜', fmtYen(amtHi)];
+      var amtLongest = Math.max.apply(null, amtLines.map(function (ln) { return ln.length; }));
+      var amtFit = amtAny ? Math.min(amtFs, (colAmt - 6) / (amtLongest * 0.55)) : 6.5;
+      amtLines.forEach(function (ln, li) {
+        h += sTxt(txs[3] - 4, midY + (li - (amtLines.length - 1) / 2) * (amtFit + 2) + amtFit * 0.36, ln,
+          { size: amtFit, fill: amtAny ? '#333' : '#9db3c4', anchor: 'end', pe: false });
+      });
       /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力。まとめた行は歯のリストも渡し、行全体に効かせる */
       var keysAttr = ' data-plan="' + pn + '" data-key="' + key + '" data-keys="' + keys.join(',') + '"';
       h += sHit(txs[0], ry, txs[1] - txs[0], rowH, planVal === 'Br' ? 'plansite' : 'plantreat', keysAttr);
@@ -1972,7 +1995,9 @@ function planCompareOverlay() {
     /* 合計 */
     h += '<line x1="' + cx0 + '" y1="' + totalY + '" x2="' + cx1 + '" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
     h += sTxt(cx0 + 8, totalY + 16, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
-    h += sTxt(cx1 - 6, totalY + 16.5, total ? (totalApprox ? '約' : '') + fmtYen(total) : '—', { size: 9.5, weight: 700, fill: '#33536e', anchor: 'end', pe: false });
+    var totalLabel = totalLo ? fmtPlanAmt(totalLo, totalHi, totalApprox) : '—';
+    var totalFs = Math.min(9.5, (cardW - 42) / (totalLabel.length * 0.55));
+    h += sTxt(cx1 - 6, totalY + 16.5, totalLabel, { size: totalFs, weight: 700, fill: '#33536e', anchor: 'end', pe: false });
     /* このプランのメモ：タップして入力する短いメモ（罫線なし、題名は「メモ」だけ）。
        入力した文字はカード幅で折り返して表示し、印刷・PDFにもそのまま出る */
     var memoTop = totalY + 24;
@@ -3589,18 +3614,22 @@ document.addEventListener('click', function (e) {
     if (!state.planAmt[pn2]) state.planAmt[pn2] = {};
     if (!state.planAmtAuto) state.planAmtAuto = { 1: {}, 2: {}, 3: {} };
     if (!state.planAmtAuto[pn2]) state.planAmtAuto[pn2] = {};
-    /* まとめた行は合計金額を編集する。入力した合計は先頭の歯に手入力として持ち、残りは消す */
-    var curAmtNum = 0;
-    amtKeys.forEach(function (ak) { curAmtNum += Number(String(state.planAmt[pn2][ak] || '').replace(/[^0-9]/g, '')) || 0; });
-    var curAmt = curAmtNum ? String(curAmtNum) : '';
-    var ans = window.prompt(planGroupLabel(amtKeys) + (amtKeys.length > 1 ? ' の合計金額（円）を入力してください' : ' の金額（円）を入力してください'), curAmt);
+    /* まとめた行は合計金額を編集する。入力した合計は先頭の歯に手入力として持ち、残りは消す。
+       範囲（例：4000〜120000）でも入力でき、その場合は下限・上限の合計を編集する */
+    var curLo = 0, curHi = 0;
+    amtKeys.forEach(function (ak) {
+      var pa = parsePlanAmt(state.planAmt[pn2][ak]);
+      if (pa) { curLo += pa.lo; curHi += pa.hi; }
+    });
+    var curAmt = curLo ? (curLo === curHi ? String(curLo) : curLo + '〜' + curHi) : '';
+    var ans = window.prompt(planGroupLabel(amtKeys) + (amtKeys.length > 1 ? ' の合計金額（円）を入力してください' : ' の金額（円）を入力してください') + '。範囲は「4000〜120000」のように入力できます', curAmt);
     if (ans !== null) {
-      var digits = String(ans).replace(/[^0-9]/g, '');
+      var amtVal = parsePlanAmtInput(ans);
       amtKeys.forEach(function (ak) {
         delete state.planAmt[pn2][ak];
         delete state.planAmtAuto[pn2][ak]; /* 手で入れた金額は自動入力で上書きしない */
       });
-      if (digits) state.planAmt[pn2][pk] = digits;
+      if (amtVal) state.planAmt[pn2][pk] = amtVal;
       save();
       renderSheet('plancompare');
       if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && state.doc === 'plancompare') renderWizardChart();
