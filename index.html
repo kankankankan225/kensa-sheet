@@ -1025,7 +1025,8 @@ function chartOverlayA() {
   var G = CHART_A, h = '';
   /* 土台の歯式図・左の凡例・右／左を白で消し、提供イラストで描き直す。
      上下の隙間は番号と十字線が入る分だけ残して詰める */
-  h += sRect(386, 29, 432, 152, { fill: '#ffffff', attrs: ' pointer-events="none"' });
+  /* 白消しは元の歯式・凡例（〜y≈155）まで。y=181まで消すと「歯周ポケット」題名（y=182）を消してしまう（ks131） */
+  h += sRect(386, 29, 432, 128, { fill: '#ffffff', attrs: ' pointer-events="none"' });
   h += '<image href="' + AFTER_TEETH.U + '" x="396" y="54" width="396" height="35" preserveAspectRatio="none" pointer-events="none"/>';
   h += '<image href="' + AFTER_TEETH.L + '" x="396" y="102" width="396" height="34" preserveAspectRatio="none" pointer-events="none"/>';
   /* 十字線（上下を分ける横線、11と21の間の縦線）と右／左 */
@@ -1394,7 +1395,9 @@ function afterTitles() {
   function cover(x, y, w, hh) { h += sRect(x, y, w, hh, { fill: '#ffffff', attrs: ' pointer-events="none"' }); }
   cover(20, 14, 390, 20); h += sheetTitle(28, 25.5, '治療前後の比較', 402);
   cover(388, 14, 412, 20); h += sheetTitle(397, 25.5, '治療した歯', 798);
-  cover(388, 161, 412, 42); h += sheetTitle(397, 194, '歯周ポケット', 798);
+  /* 「歯周ポケット」は凡例（y≈162〜170）の下、貼る表の上端より上に収める。
+     y=194だと表と被って印刷されたため、題名だけ y=182 へ上げた（ks131） */
+  cover(388, 161, 412, 24); h += sheetTitle(397, 182, '歯周ポケット', 798);
   cover(388, 354, 412, 22);
   h += sheetTitle(397, 368, '歯周ポケットの比較', 560);
   h += sheetTitle(585, 368, 'リスクチェック', 808);
@@ -1409,14 +1412,22 @@ function afterTitles() {
 }
 
 
-/* アフター本体：左ページ「治療前／治療後」の下に初診日とアフターの日付を出す。
-   どちらも空欄なら何も出さない（写真を貼る空白を汚さない） */
+/* アフター本体：左ページ、題名の線（y≈29）と「治療前／治療後」帯（y=54〜76）の間の
+   余白に、初診日〜アフター日とおつかれさまメッセージを中央揃えで出す（ks131）。
+   初診日が空欄ならアフター日だけ。表紙の表示はそのまま */
 function afterDatesOverlay() {
-  var parts = [];
-  if (state.firstDate) parts.push('初診日 ' + fmtDate(state.firstDate));
-  if (state.afterDate) parts.push('アフター ' + fmtDate(state.afterDate));
-  if (!parts.length) return '';
-  return sTxt(213, 84, parts.join('　／　'), { size: 10, fill: '#444', pe: false });
+  var h = '', dates = '';
+  if (state.firstDate && state.afterDate) {
+    dates = '初診日 ' + fmtDate(state.firstDate) + ' 〜 アフター ' + fmtDate(state.afterDate);
+  } else if (state.afterDate) {
+    dates = 'アフター ' + fmtDate(state.afterDate);
+  } else if (state.firstDate) {
+    dates = '初診日 ' + fmtDate(state.firstDate);
+  }
+  if (dates) h += sTxt(215, 40.5, dates, { size: 9, fill: '#444', pe: false });
+  h += sTxt(215, 50.5, '治療おつかれさまでした。これからはメンテナンスで一緒に守っていきましょう',
+    { size: 8.5, fill: '#4a7aa3', pe: false });
+  return h;
 }
 /* アフター：部位ごとの材料一覧（例：右下6 金属（保険））。順番は歯式図の並び */
 function afterMatEntries() {
@@ -2140,6 +2151,7 @@ function renderSheet(doc) {
     h += tableOverlay('tableP');
   } else {
     h += afterTitles();
+    h += afterDatesOverlay();
     /* 材料一覧はシート本体には載せない（歯根側の材料表示のみ） */
     h += chartOverlayA();
     h += riskOverlay('riskA');
