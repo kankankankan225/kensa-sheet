@@ -884,9 +884,10 @@ function perioOverlay(doc) {
 }
 
 /* 題名の共通スタイル（太字＋下にスカイブルーの線） */
-function sheetTitle(x, y, text, lineTo, color, lineColor) {
-  return sTxt(x, y, text, { size: 9, fill: color || '#444', anchor: 'start', pe: false })
-    + '<line x1="' + x + '" y1="' + (y + 3.5) + '" x2="' + lineTo + '" y2="' + (y + 3.5) + '" stroke="' + (lineColor || '#c3ddef') + '" stroke-width="1.2" pointer-events="none"/>';
+function sheetTitle(x, y, text, lineTo, color, lineColor, size) {
+  var fs = size || 9;
+  return sTxt(x, y, text, { size: fs, fill: color || '#444', anchor: 'start', pe: false })
+    + '<line x1="' + x + '" y1="' + (y + 3.5 * fs / 9) + '" x2="' + lineTo + '" y2="' + (y + 3.5 * fs / 9) + '" stroke="' + (lineColor || '#c3ddef') + '" stroke-width="1.2" pointer-events="none"/>';
 }
 /* 印刷された見出しを覆って、共通スタイルで描き直す（歯周病検査の結果は削除） */
 var PROG_COLS = [
@@ -1780,11 +1781,13 @@ var PLAN_IMGS = {
 function fmtYen(n) {
   return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
-function bigTitle(x, y, text, x2, color, bandColor) {
-  /* 右ページ説明欄の題名：大きさは共通題名と同じ9ptのまま、現状図の●の色に合わせた
-     パステル寄りの薄い色帯で塗り潰して目立たせる。文字は同系の濃い色で読みやすく */
-  return sRect(x, y - 10.5, x2 - x, 15, { fill: bandColor || '#dcebf7', rx: 3, attrs: ' pointer-events="none"' })
-    + sTxt(x + 6, y, text, { size: 9, weight: 700, fill: color || '#5a8ab0', anchor: 'start', pe: false });
+function bigTitle(x, y, text, x2, color, bandColor, size) {
+  /* 右ページ説明欄の題名：大きさは共通題名と同じ9ptが基本、現状図の●の色に合わせた
+     パステル寄りの薄い色帯で塗り潰して目立たせる。文字は同系の濃い色で読みやすく。
+     説明欄が少なく右ページに余裕があるときだけ size で大きくする */
+  var fs = size || 9, bandH = 15 * fs / 9;
+  return sRect(x, y - bandH * 0.7, x2 - x, bandH, { fill: bandColor || '#dcebf7', rx: 3, attrs: ' pointer-events="none"' })
+    + sTxt(x + 6, y, text, { size: fs, weight: 700, fill: color || '#5a8ab0', anchor: 'start', pe: false });
 }
 /* プラン表で同じ治療内容の歯をまとめたときの部位表示。
    同じ象限は「右下4・6」のように象限を1回だけ書き、歯番号は小さい順。
@@ -1981,7 +1984,12 @@ function planCompareOverlay() {
      どの組み合わせでも基準高さの比例でページ全体に広げる */
   var baseMissing = 285, baseRCT = 220, basePZ = 118, baseInlay = 140;
   var baseSum = (hasMissing ? baseMissing : 0) + (hasRCT ? baseRCT : 0) + ((hasPZ && !hasRCT) ? basePZ : 0) + (hasQuote ? baseInlay : 0);
-  var SC = baseSum ? Math.min(1.5, (RB - RY) / baseSum) : 1;
+  var SC = baseSum ? (RB - RY) / baseSum : 1;
+  /* 表示される説明欄が少ないときほど、イラストと文字を大きくして右ページ全体を使う。
+     BOOST は全部表示（欠損＋土台と被せ物＋詰め物＝基準645）で1＝今の見え方のまま、
+     欄が減るにつれて大きくなり、欠損のみで最大になる */
+  var BOOST = Math.min(1.55, Math.max(1, Math.sqrt(645 / baseSum)));
+  var spreadF = Math.min(1, (BOOST - 1) * 4); /* 余った高さを間隔へ配る割合（全部表示では配らない） */
   var missingH = hasMissing ? baseMissing * SC : 0;
   var rctH = hasRCT ? baseRCT * SC : 0;
   var pzH = (hasPZ && !hasRCT) ? basePZ * SC : 0;
@@ -1989,9 +1997,12 @@ function planCompareOverlay() {
   var FS = SC > 1.5 ? 9 : SC > 1.2 ? 8.4 : 7.5;
   var IS = Math.min(SC, 1.3);
   /* 右ページ説明欄の共通ルール：本文サイズ・行間・メリデメ列位置を全欄で揃える */
-  var LH = Math.min(12, Math.max(8.6, 11 * SC));
-  var bodyFs = Math.min(7.3, LH * 0.82);
-  var nameFs = 8.5, labelFs = 8, headFs = 8;
+  var LH = Math.min(18, Math.min(12, Math.max(8.6, 11 * SC)) * (1 + (BOOST - 1) * 0.9));
+  /* 本文は列幅（最長14文字×文字サイズ≦116）に収まる8ptまで大きくする */
+  var bodyFs = Math.min(8, 7.3 * (1 + (BOOST - 1) * 0.55));
+  var nameFs = 8.5, labelFs = 8, headFs = 8 * (1 + (BOOST - 1) * 0.5);
+  var titleFs = 9 * (1 + (BOOST - 1) * 0.5), subFs = 9 * (1 + (BOOST - 1) * 0.4);
+  var titleExtra = (titleFs - 9) * 1.6; /* 題名帯が大きくなった分、欄の中身を下げる */
   var meritX = RX + 140, demeritX = RX + 254;
   if (hasMissing) {
     /* 欠損の治療方法：入れ歯／ブリッジ／インプラントを横3列で比較する。
@@ -2008,18 +2019,22 @@ function planCompareOverlay() {
         merit: ['安定も良く違和感がない', '両端の歯を削らなくても良い', '永久歯と同じように噛める'],
         demerit: ['お掃除を怠ると歯周病になる'] }
     ];
-    h += bigTitle(RX, RY + 11, '欠損の治療方法', RX2, '#3f6d44', '#d9edd9');
+    h += bigTitle(RX, RY + 11 + titleExtra * 0.4, '欠損の治療方法', RX2, '#3f6d44', '#d9edd9', titleFs);
     var colXs = [RX + 2, RX + 126, RX + 250], colW = 116;
-    var colsTop = RY + 20;
+    var colsTop = RY + 20 + titleExtra;
+    var missingOnly = !(hasRCT || hasPZ || hasQuote);
     /* 画像セル幅は割り当て高さから逆算する（全部表示でも収まるよう、最大55）。
        ブリッジ画像ブロック（2段＋名前1行）が3列の中で最も高く、列の高さを決める */
-    var textRowsH = 30 + 7 * LH;
-    var imgAvail = missingH - 20 - 18 - textRowsH;
+    var textRowsH = 30 + 7 * LH + (headFs - 8) * 2;
+    var imgAvail = missingH - 20 - titleExtra - 18 - textRowsH;
     var cellW = Math.max(42, Math.min(55, (imgAvail - 28) * 1.55 / 2));
     var bridgeImgH = cellW / 1.55;
-    var imgBlockH = 2 * bridgeImgH + 28;
-    var neededH = 20 + 18 + imgBlockH + textRowsH;
-    /* 余った高さは他の欄へ回す。他の欄がなければ、間隔を広げて少しだけ使う */
+    /* インプラントは列幅いっぱいまで大きくできる。欠損のみのときは入れ歯も縦に並べて大きくする */
+    var implantW = Math.min(colW - 4, (cellW + 10) * (1 + (BOOST - 1) * 0.85));
+    var dentureStackH = missingOnly ? 2 * (102 / 2.25 + 17) : 0;
+    var imgBlockH = Math.max(2 * bridgeImgH + 28, implantW / 0.98 + 6, dentureStackH);
+    var neededH = 20 + titleExtra + 18 + imgBlockH + textRowsH;
+    /* 余った高さは他の欄へ回す。他の欄がなければ、間隔を広げてページ全体に配る */
     var gapSpread = 0;
     if (missingH > neededH) {
       var extraH = missingH - neededH;
@@ -2029,26 +2044,38 @@ function planCompareOverlay() {
         if (hasPZ && !hasRCT) pzH += extraH * basePZ / otherBase;
         if (hasQuote) inlayH += extraH * baseInlay / otherBase;
       } else {
-        gapSpread = Math.min(extraH, 72);
+        gapSpread = extraH;
       }
       missingH = neededH + gapSpread;
     }
-    var imgGap = gapSpread * 0.3, gap1 = 6 + gapSpread * 0.35, gap2 = 6 + gapSpread * 0.35;
+    /* 余りは題名下・画像まわり・メリット前・デメリット前へ均等に配る（下だけ空けない） */
+    var titleGap = gapSpread * 0.08;
+    var imgGap = gapSpread * 0.2, gap1 = 6 + gapSpread * 0.24, gap2 = 6 + gapSpread * 0.23;
+    imgBlockH += gapSpread * 0.25;
     blocks.forEach(function (b, bi) {
       var cx = colXs[bi];
-      h += sheetTitle(cx, colsTop + 11, b.title, cx + colW, '#4a7d4f', '#c4dec4');
-      var imgTop = colsTop + 18 + imgGap;
+      h += sheetTitle(cx, colsTop + titleGap + 11, b.title, cx + colW, '#4a7d4f', '#c4dec4', subFs);
+      var imgTop = colsTop + titleGap + 18 + imgGap;
       var imgBottom = imgTop + imgBlockH;
       if (b.imgs.length === 4) {
         /* ブリッジ：金属／ジルコニアのイラスト4つを列内に2×2、名前は1行 */
         var cellOff = (colW - (2 * cellW + 6)) / 2;
+        var bridgeRowStep = Math.max(bridgeImgH + 15, imgBlockH - bridgeImgH - 14);
         b.imgs.forEach(function (im, ii) {
           var cellX = cx + cellOff + (ii % 2) * (cellW + 6);
-          var iy = imgTop + Math.floor(ii / 2) * (bridgeImgH + 15);
+          var iy = imgTop + Math.floor(ii / 2) * bridgeRowStep;
           h += '<image href="' + im[0] + '" x="' + cellX + '" y="' + iy + '" width="' + cellW + '" height="' + bridgeImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
           im[1].forEach(function (ln, li) {
-            h += sTxt(cellX + cellW / 2, iy + bridgeImgH + 10 + li * 9, ln, { size: 7, weight: 600, fill: '#37474f', pe: false });
+            h += sTxt(cellX + cellW / 2, iy + bridgeImgH + 10 + (BOOST - 1) * 2 + li * 9, ln, { size: 7 * (1 + (BOOST - 1) * 0.4), weight: 600, fill: '#37474f', pe: false });
           });
+        });
+      } else if (b.imgs.length === 2 && missingOnly) {
+        /* 欠損のみ：入れ歯は保険／ノンクラスプを縦に並べて大きく見せる */
+        var dW = 102, dH = dW / b.aspect, dStep = (imgBlockH - dH - 16);
+        b.imgs.forEach(function (im, ii) {
+          var iy2 = imgTop + ii * dStep;
+          h += '<image href="' + im[0] + '" x="' + (cx + (colW - dW) / 2) + '" y="' + iy2 + '" width="' + dW + '" height="' + dH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += sTxt(cx + colW / 2, iy2 + dH + 13, im[1][0], { size: 8.5, weight: 600, fill: '#37474f', pe: false });
         });
       } else if (b.imgs.length === 2) {
         /* 入れ歯：保険／ノンクラスプを横並び。画像ブロックの中央に置く */
@@ -2058,11 +2085,11 @@ function planCompareOverlay() {
         b.imgs.forEach(function (im, ii) {
           var cellX = cx + dOff + ii * (cellW + 6);
           h += '<image href="' + im[0] + '" x="' + cellX + '" y="' + dTop + '" width="' + cellW + '" height="' + dImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-          h += sTxt(cellX + cellW / 2, dTop + dImgH + 12, im[1][0], { size: 7.5, weight: 600, fill: '#37474f', pe: false });
+          h += sTxt(cellX + cellW / 2, dTop + dImgH + 12, im[1][0], { size: 7.5 * (1 + (BOOST - 1) * 0.4), weight: 600, fill: '#37474f', pe: false });
         });
       } else {
         /* インプラント：列の中央に1つ */
-        var iImgW = cellW + 10 + gapSpread * 0.2;
+        var iImgW = Math.min(colW - 4, implantW + gapSpread * 0.03);
         var iImgH = iImgW / b.aspect;
         h += '<image href="' + b.imgs[0][0] + '" x="' + (cx + (colW - iImgW) / 2) + '" y="' + (imgTop + Math.max(0, (imgBlockH - iImgH) / 2)) + '" width="' + iImgW + '" height="' + iImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
@@ -2081,30 +2108,32 @@ function planCompareOverlay() {
   }
   if (hasRCT) {
     var ry = RY + missingH;
-    h += bigTitle(RX, ry + 11, '土台と被せ物', RX2, '#a34a45', '#f7e0dc');
-    var topY = ry + 18, availH = rctH - 22;
+    h += bigTitle(RX, ry + 11 + titleExtra * 0.4, '土台と被せ物', RX2, '#a34a45', '#f7e0dc', titleFs);
+    var topY = ry + 18 + titleExtra, availH = rctH - 22 - titleExtra;
     /* 流れ：①図 →（右矢印）②メタルコア／ファイバーコア（上下）→（右矢印）③被せ物3種（右側に縦3行） */
     h += '<image href="' + PLAN_IMGS.rctDiagram + '" x="' + RX + '" y="' + (topY + availH * 0.08) + '" width="60" height="' + (availH * 0.84) + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-    h += sTxt(RX + 65, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
+    h += sTxt(RX + 65, topY + availH / 2, '▶', { size: 11 * (1 + (BOOST - 1) * 0.5), fill: '#7fb6d9', pe: false });
     var coreDefs = [
       ['メタルコア', PLAN_IMGS.coreMetal, ['どんな歯でも使える', '歯が割れる可能性', '歯ぐきが黒ずむ', '金属アレルギーの可能性']],
       ['ファイバーコア', PLAN_IMGS.coreFiber, ['しなやかで歯根破折の予防', '被せ物が透けにくい', '金属アレルギーがない', '使えない場合あり', '保険適用外']]
     ];
     var coreH = availH / 2;
     /* コアのイラストは隣の被せ物（クラウン）イラストと同じくらいの大きさにする */
-    var coreImgW = Math.min(34, Math.max(27, Math.round(34 * IS)));
+    var coreImgW = Math.min(38, Math.max(27, Math.round(34 * IS * (1 + (BOOST - 1) * 0.3))));
+    /* コアの説明文（最長13文字）が右矢印に被らないよう、本文サイズに上限を付ける */
+    var coreFs = Math.min(bodyFs, (214 - (74 + coreImgW + 5)) / 13);
     var coreImgH = Math.min(coreH - 22, coreImgW / 0.595);
     coreDefs.forEach(function (cd, ci) {
       var cx0 = RX + 74, cy0 = topY + ci * coreH;
-      h += sheetTitle(cx0, cy0 + 9, cd[0], RX + 212, '#a34a45', '#eec9c4');
+      h += sheetTitle(cx0, cy0 + 9, cd[0], RX + 212, '#a34a45', '#eec9c4', subFs);
       var textBlockH = cd[2].length * LH;
       var ty0 = cy0 + 16 + Math.max(0, (coreH - 16 - textBlockH) / 2);
       h += '<image href="' + cd[1] + '" x="' + cx0 + '" y="' + (cy0 + 16 + Math.max(0, (coreH - 16 - coreImgH) / 2)) + '" width="' + coreImgW + '" height="' + coreImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       cd[2].forEach(function (t, li) {
-        h += sTxt(cx0 + coreImgW + 5, ty0 + 10 + LH * li, '・' + t, { size: bodyFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
+        h += sTxt(cx0 + coreImgW + 5, ty0 + 10 + LH * li, '・' + t, { size: coreFs, fill: li === 0 ? '#333' : '#b71c1c', anchor: 'start', pe: false });
       });
     });
-    h += sTxt(RX + 216, topY + availH / 2, '▶', { size: 11, fill: '#7fb6d9', pe: false });
+    h += sTxt(RX + 216, topY + availH / 2, '▶', { size: 11 * (1 + (BOOST - 1) * 0.5), fill: '#7fb6d9', pe: false });
     /* ③ 被せ物の材料：金属／プラスチック／セラミック（右側に縦3行。イラスト左・名前と説明右） */
     var rctKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'RCT'; });
     var showAnt = rctKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
@@ -2116,23 +2145,29 @@ function planCompareOverlay() {
     ];
     var rowH = availH / 3;
     matDefs.forEach(function (md, mi) {
-      var mx0 = RX + 228, my0 = topY + mi * rowH;
-      h += sheetTitle(mx0, my0 + 9, md[0], RX2, '#a34a45', '#eec9c4');
-      var matImgH = Math.max(22, Math.min(52 * IS, rowH - 18));
+      var mx0 = RX + 228 - 6 * spreadF, my0 = topY + mi * rowH;
+      h += sheetTitle(mx0, my0 + 9, md[0], RX2, '#a34a45', '#eec9c4', subFs);
+      var matImgH = Math.max(22, Math.min(52 * IS * (1 + (BOOST - 1) * 0.6), rowH - 18));
+      var matImgW = 36 * (1 + (BOOST - 1) * 0.15);
+      matImgH = Math.min(matImgH, matImgW / 0.8); /* 幅で決まる実寸に合わせ、中央寄せがずれないようにする */
+      /* 被せ物の説明文（最長13文字）が右端からはみ出さないよう上限を付ける */
+      var crownFs = Math.min(bodyFs, (RX2 - (mx0 + matImgW + 4)) / 13);
+      /* 欄が少ないときは行の中で中身を中央に寄せて、下だけ空けない */
+      var rowOff = Math.max(0, (rowH - 16 - Math.max(matImgH, 10 + 2 * LH)) / 2) * spreadF;
       if (showAnt && showPost) {
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my0 + 16) + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 19) + '" y="' + (my0 + 16) + '" width="18" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + mx0 + '" y="' + (my0 + 16 + rowOff) + '" width="' + (matImgW / 2) + '" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + matImgW / 2 + 1) + '" y="' + (my0 + 16 + rowOff) + '" width="' + (matImgW / 2) + '" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my0 + 16) + '" width="36" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (showAnt ? 'Ant' : 'Post')] + '" x="' + mx0 + '" y="' + (my0 + 16 + rowOff) + '" width="' + matImgW + '" height="' + matImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0 + 40, my0 + 26 + LH * li, '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0 + matImgW + 4, my0 + 26 + rowOff + Math.max(0, (matImgH - 10 - 2 * LH) / 2) * spreadF + LH * li, '・' + t, { size: crownFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
   }
   if (hasPZ && !hasRCT) {
     var py = RY + missingH + rctH;
-    h += bigTitle(RX, py + 11, '被せ物の種類', RX2, '#4a7aa3', '#dcedf8');
+    h += bigTitle(RX, py + 11 + titleExtra * 0.4, '被せ物の種類', RX2, '#4a7aa3', '#dcedf8', titleFs);
     var pzKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === 'PZ'; });
     var pzAnt = pzKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var pzPost = pzKeys.some(function (k) { return Number(k.slice(-1)) >= 4; });
@@ -2141,25 +2176,53 @@ function planCompareOverlay() {
       ['プラスチック', 'cadcam', ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い・変色する', '使える歯に制限がある'], 1],
       ['セラミック', 'zirco', ['着色や菌がつきにくい', '接着剤が劣化しにくい', '見た目がキレイ', '保険適用外'], 3]
     ];
+    if (baseSum === basePZ) {
+      /* 被せ物の種類だけのときは、材料ごとに縦3行で大きく見せてページ全体を使う */
+      var pzRowH = (pzH - 24 - titleExtra) / 3;
+      pzDefs.forEach(function (md, mi) {
+        var my0 = py + 24 + titleExtra + mi * pzRowH;
+        h += sheetTitle(RX + 2, my0 + 14, md[0], RX2, '#4a7aa3', '#b9d4ea', subFs + 1);
+        var pzImgH2 = Math.min(125, pzRowH - 34), pzTextX = RX + 150;
+        if (pzAnt && pzPost) {
+          h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + (RX + 14) + '" y="' + (my0 + 24) + '" width="62" height="' + pzImgH2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (RX + 80) + '" y="' + (my0 + 24) + '" width="62" height="' + pzImgH2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+          pzTextX = RX + 162;
+        } else {
+          h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + (RX + 24) + '" y="' + (my0 + 24) + '" width="100" height="' + pzImgH2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        }
+        var pzTy = my0 + 24 + Math.max(0, (pzImgH2 - 4 * 21) / 2);
+        md[2].forEach(function (t, li) {
+          h += sTxt(pzTextX, pzTy + 21 * (li + 1), '・' + t, { size: 9, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        });
+      });
+    } else {
     /* 被せ物の種類：金属／プラスチック／セラミック（横並び3列。イラスト上・名前・説明下） */
-    var pzImgH = Math.max(24, Math.min(56, pzH - 34 - 4 * LH - 2));
+    var pzImgH = Math.max(24, Math.min(56 * (1 + (BOOST - 1) * 0.9), pzH - 34 - titleExtra - 4 * LH - 10));
+    var pzImgW = Math.min(92, 60 * (1 + (BOOST - 1) * 0.6));
+    /* 割り当て高さに余りがあれば、画像まわりと行間へ配って下だけ空けない */
+    var pzExtra = Math.max(0, pzH - 8 - (34 + titleExtra + pzImgH + 4 * LH)) * spreadF;
+    var pzGap1 = pzExtra * 0.35, pzGap2 = pzExtra * 0.15, pzLH = LH + pzExtra * 0.5 / 4;
     pzDefs.forEach(function (md, mi) {
-      var mx0 = RX + 2 + mi * 124, my0 = py + 18;
-      h += sheetTitle(mx0, my0 + 9, md[0], mx0 + 116, '#4a7aa3', '#b9d4ea');
+      var mx0 = RX + 2 + mi * 124, my0 = py + 18 + titleExtra;
+      h += sheetTitle(mx0, my0 + 9, md[0], mx0 + 116, '#4a7aa3', '#b9d4ea', subFs);
+      var pzImgY = my0 + 16 + pzGap1;
       if (pzAnt && pzPost) {
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + (mx0 + 4) + '" y="' + (my0 + 16) + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (mx0 + 46) + '" y="' + (my0 + 16) + '" width="40" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        var pzEachW = Math.min(54, 40 * (1 + (BOOST - 1) * 0.6));
+        var pzPairX = mx0 + (116 - (2 * pzEachW + 2)) / 2;
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Ant'] + '" x="' + pzPairX + '" y="' + pzImgY + '" width="' + pzEachW + '" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + 'Post'] + '" x="' + (pzPairX + pzEachW + 2) + '" y="' + pzImgY + '" width="' + pzEachW + '" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       } else {
-        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + (mx0 + 10) + '" y="' + (my0 + 16) + '" width="60" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        h += '<image href="' + PLAN_IMGS[md[1] + (pzAnt ? 'Ant' : 'Post')] + '" x="' + (mx0 + (116 - pzImgW) / 2) + '" y="' + pzImgY + '" width="' + pzImgW + '" height="' + pzImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       }
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, my0 + 16 + pzImgH + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, pzImgY + pzImgH + pzGap2 + pzLH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
+    }
   }
   if (hasQuote) {
     var iy = RY + missingH + rctH + pzH;
-    h += bigTitle(RX, iy + 11, '詰め物の説明', RX2, '#b06f24', '#faecd4');
+    h += bigTitle(RX, iy + 11 + titleExtra * 0.4, '詰め物の説明', RX2, '#b06f24', '#faecd4', titleFs);
     var quoteKeys = Object.keys(state.chartH1).filter(function (k) { return state.chartH1[k] === '"' || state.chartH1[k] === 'In/On'; });
     var qAnt = quoteKeys.some(function (k) { return Number(k.slice(-1)) <= 3; });
     var inlayDefs = [
@@ -2167,16 +2230,34 @@ function planCompareOverlay() {
       ['プラスチック', PLAN_IMGS.inlayCad, ['金属アレルギーがない', '着色や菌がつきやすい', '耐久性が弱い', '変色する', '使える歯に制限がある'], 1],
       ['セラミック', PLAN_IMGS.inlayCeramic, ['着色や菌がつきにくい', '接着剤が劣化しにくい', '材料によっては丈夫', '見た目がキレイ', '保険適用外'], 4]
     ];
+    if (baseSum === baseInlay) {
+      /* 詰め物の説明だけのときは、材料ごとに縦3行で大きく見せてページ全体を使う */
+      var inRowH = (inlayH - 24 - titleExtra) / 3;
+      inlayDefs.forEach(function (md, mi) {
+        var my0 = iy + 24 + titleExtra + mi * inRowH;
+        h += sheetTitle(RX + 2, my0 + 14, md[0], RX2, '#b06f24', '#ecd3ac', subFs + 1);
+        var inImgH2 = Math.min(105, inRowH - 40), inImgW2 = Math.round(inImgH2 * 1.7);
+        h += '<image href="' + md[1] + '" x="' + (RX + 8) + '" y="' + (my0 + 28) + '" width="' + inImgW2 + '" height="' + inImgH2 + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+        var inTy = my0 + 28 + Math.max(0, (inImgH2 - 5 * 21) / 2);
+        md[2].forEach(function (t, li) {
+          h += sTxt(RX + 205, inTy + 21 * (li + 1), '・' + t, { size: 9, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        });
+      });
+    } else {
+    var inImgH = Math.max(24, Math.min(44 * (1 + (BOOST - 1) * 0.9), inlayH - 34 - titleExtra - 5 * LH - 2));
+    var inExtra = Math.max(0, inlayH - 8 - (34 + titleExtra + inImgH + 5 * LH)) * spreadF;
+    var inGap1 = inExtra * 0.35, inGap2 = inExtra * 0.15, inLH = LH + inExtra * 0.5 / 5;
     inlayDefs.forEach(function (md, mi) {
       var mx0 = RX + 2 + mi * 124;
-      h += sheetTitle(mx0, iy + 27, md[0], mx0 + 116, '#b06f24', '#ecd3ac');
-      var inImgH = Math.max(24, Math.min(44, inlayH - 34 - 5 * LH - 2));
-      var inImgW = Math.round(inImgH * 1.7);
-      h += '<image href="' + md[1] + '" x="' + mx0 + '" y="' + (iy + 34) + '" width="' + inImgW + '" height="' + inImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+      h += sheetTitle(mx0, iy + 27 + titleExtra, md[0], mx0 + 116, '#b06f24', '#ecd3ac', subFs);
+      var inImgW = Math.min(112, Math.round(inImgH * 1.7));
+      var inImgY = iy + 34 + titleExtra + inGap1;
+      h += '<image href="' + md[1] + '" x="' + (mx0 + Math.max(0, (116 - inImgW) / 2) * spreadF) + '" y="' + inImgY + '" width="' + inImgW + '" height="' + inImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
       md[2].forEach(function (t, li) {
-        h += sTxt(mx0, iy + 34 + inImgH + LH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
+        h += sTxt(mx0, inImgY + inImgH + inGap2 + inLH * (li + 1), '・' + t, { size: bodyFs, fill: li >= md[3] ? '#b71c1c' : '#333', anchor: 'start', pe: false });
       });
     });
+    }
   }
   return h;
 }
