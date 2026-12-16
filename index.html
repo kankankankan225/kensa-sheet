@@ -1786,6 +1786,30 @@ function bigTitle(x, y, text, x2, color, bandColor) {
   return sRect(x, y - 10.5, x2 - x, 15, { fill: bandColor || '#dcebf7', rx: 3, attrs: ' pointer-events="none"' })
     + sTxt(x + 6, y, text, { size: 9, weight: 700, fill: color || '#5a8ab0', anchor: 'start', pe: false });
 }
+/* プラン表で同じ治療内容の歯をまとめたときの部位表示。
+   同じ象限は「右下4・6」のように象限を1回だけ書き、歯番号は小さい順。
+   象限が違う歯は「右下4・6、左下6・7」のように象限ごとに分ける */
+function planGroupParts(keys) {
+  var quadName = { UR: '右上', UL: '左上', LR: '右下', LL: '左下' };
+  var quads = [], byQuad = {};
+  keys.forEach(function (k) {
+    var q = k.substring(0, 2);
+    if (!byQuad[q]) { byQuad[q] = []; quads.push(q); }
+    byQuad[q].push(k);
+  });
+  return quads.map(function (q) {
+    var ks = byQuad[q].slice().sort(function (a, b) { return Number(a.substring(2)) - Number(b.substring(2)); });
+    var nums = ks.map(function (k) {
+      var d = k.substring(2);
+      return (state.deci && state.deci[k] && DECI_LETTERS[d]) ? DECI_LETTERS[d] : d;
+    }).join('・');
+    return { quad: quadName[q], nums: nums };
+  });
+}
+function planGroupLabel(keys) {
+  if (keys.length === 1) return partLabel(keys[0]);
+  return planGroupParts(keys).map(function (g) { return g.quad + g.nums; }).join('、');
+}
 function planCompareOverlay() {
   var h = sRect(0, 0, 842, 595, { fill: '#fefffe' });
   /* 左ページ上：現状 */
@@ -1820,7 +1844,9 @@ function planCompareOverlay() {
     ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
       h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 10, hd, { size: 7, fill: '#5b7a94', pe: false });
     });
-    /* 行：現状の部位＋プランだけに入っている部位（歯式順） */
+    /* 行：現状の部位＋プランだけに入っている部位（歯式順）。
+       同じ治療内容（材料）で（保険）／（自費）も同じ歯は、治療計画表と同じく1行にまとめる。
+       治療内容が未選択の歯とブリッジ（部位の範囲が歯ごとに違う）はまとめない */
     var rowKeys = [];
     ['U', 'L'].forEach(function (row) {
       for (var idx = 0; idx < 16; idx++) {
@@ -1828,7 +1854,17 @@ function planCompareOverlay() {
         if ((state.chartH1[k] || state[chartName][k]) && !(state.planHidden && state.planHidden[pn] && state.planHidden[pn][k])) rowKeys.push(k);
       }
     });
-    var n = Math.max(4, rowKeys.length);
+    var planRows = [], planRowByGroup = {};
+    rowKeys.forEach(function (key) {
+      var pv = state[chartName][key] || '';
+      var iv = (pv && state.planIns && state.planIns[pn]) ? (state.planIns[pn][key] || '') : '';
+      var gk = (pv && pv !== 'Br') ? pv + '|' + iv : '';
+      if (gk && planRowByGroup[gk]) { planRowByGroup[gk].keys.push(key); return; }
+      var rowObj = { keys: [key], planVal: pv, insVal: iv };
+      if (gk) planRowByGroup[gk] = rowObj;
+      planRows.push(rowObj);
+    });
+    var n = Math.max(4, planRows.length);
     var rowH = Math.min(42, (totalY - bodyY) / n);
     var partFs = rowH >= 20 ? 7.5 : 7, amtFs = rowH >= 34 ? 8 : partFs;
     for (var r = 0; r <= n; r++) {
@@ -1838,16 +1874,34 @@ function planCompareOverlay() {
       h += '<line x1="' + x + '" y1="' + headY + '" x2="' + x + '" y2="' + totalY + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
     });
     var total = 0, totalApprox = false;
-    rowKeys.forEach(function (key, ri) {
+    planRows.forEach(function (rowObj, ri) {
+      var keys = rowObj.keys, key = keys[0];
       var ry = bodyY + rowH * ri, midY = ry + rowH / 2;
-      var curVal = state.chartH1[key], planVal = state[chartName][key] || '';
-      var amtRaw = (state.planAmt[pn] && state.planAmt[pn][key]) || '';
-      var amtNum = Number(String(amtRaw).replace(/[^0-9]/g, ''));
-      var amtPrice = PLAN_PRICES[planVal];
-      var amtApprox = !!(amtNum && amtPrice && amtPrice.approx && state.planAmtAuto && state.planAmtAuto[pn] && state.planAmtAuto[pn][key]);
+      var planVal = rowObj.planVal;
+      /* 金額：まとめた行は歯ごとの金額を合計する（合計欄の総額は変わらない）。
+         「約」付きの自動金額が1つでも入っていれば約表示を維持する */
+      var amtNum = 0, amtApprox = false, amtAny = false;
+      keys.forEach(function (kk) {
+        var raw = (state.planAmt[pn] && state.planAmt[pn][kk]) || '';
+        var num = Number(String(raw).replace(/[^0-9]/g, ''));
+        if (!num) return;
+        amtAny = true;
+        amtNum += num;
+        var price = PLAN_PRICES[state[chartName][kk] || ''];
+        if (price && price.approx && state.planAmtAuto && state.planAmtAuto[pn] && state.planAmtAuto[pn][kk]) amtApprox = true;
+      });
       if (amtNum) { total += amtNum; if (amtApprox) totalApprox = true; }
-      /* 部位：現状の状態色の●＋部位名 */
-      h += '<circle cx="' + (txs[0] + 6) + '" cy="' + midY + '" r="3.5" fill="' + (CURRENT_COLORS[curVal] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
+      /* 部位：現状の状態色の●＋部位名。まとめた行で現状の状態が違う歯が混ざる場合は●を色ごとに並べる */
+      var dotVals = [];
+      keys.forEach(function (kk) {
+        var cv = state.chartH1[kk] || '';
+        if (dotVals.indexOf(cv) < 0) dotVals.push(cv);
+      });
+      dotVals.forEach(function (cv, di) {
+        var dotR = dotVals.length === 1 ? 3.5 : 2.8;
+        var dotY = midY + (di - (dotVals.length - 1) / 2) * (dotR * 2 + 1.5);
+        h += '<circle cx="' + (txs[0] + 6) + '" cy="' + dotY + '" r="' + dotR + '" fill="' + (CURRENT_COLORS[cv] || '#b0bec5') + '" opacity="0.55" pointer-events="none"/>';
+      });
       var siteVal = (planVal === 'Br' && state.planSite && state.planSite[pn]) ? (state.planSite[pn][key] || '') : '';
       if (siteVal) {
         var siteFs = 6.5, sitePer = 3, siteLines = [];
@@ -1857,13 +1911,25 @@ function planCompareOverlay() {
           h += sTxt(txs[0] + 12, midY + (li - (siteLines.length - 1) / 2) * (siteFs + 1.6) + siteFs * 0.36, ln,
             { size: siteFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
         });
-      } else {
+      } else if (keys.length === 1) {
         h += sTxt(txs[0] + 12, midY + partFs * 0.36, partLabel(key), { size: partFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+      } else {
+        /* まとめた部位は象限と歯番号を2行に分けて、隣の列にはみ出さないようにする */
+        var partLines = [];
+        planGroupParts(keys).forEach(function (g) {
+          partLines.push(g.quad);
+          for (var ns = 0; ns < g.nums.length; ns += 4) partLines.push(g.nums.substring(ns, ns + 4));
+        });
+        var gFs = 7;
+        if (partLines.length * (gFs + 1.6) > rowH) gFs = Math.max(5, rowH / partLines.length - 1.6);
+        partLines.forEach(function (ln, li) {
+          h += sTxt(txs[0] + 12, midY + (li - (partLines.length - 1) / 2) * (gFs + 1.6) + gFs * 0.36, ln,
+            { size: gFs, weight: 600, fill: '#20507e', anchor: 'start', pe: false });
+        });
       }
       /* 治療内容：長い名前は2行まで折り返し、入らなければ文字を小さくする */
       var treatBase = planVal ? (PLAN_LABEL[planVal] || planVal) : '選択';
-      var insVal = (planVal && state.planIns && state.planIns[pn]) ? (state.planIns[pn][key] || '') : '';
-      var insSuffix = insVal ? '（' + insVal + '）' : '';
+      var insSuffix = rowObj.insVal ? '（' + rowObj.insVal + '）' : '';
       var treatLabel = treatBase + insSuffix;
       var treatW = txs[2] - txs[1] - 6;
       var tFs, tLines;
@@ -1874,7 +1940,7 @@ function planCompareOverlay() {
         tFs = rowH < 20 ? 6 : 6.5;
         var perLine = Math.max(3, Math.floor(treatW / tFs));
         tLines = [];
-        for (var s = 0; s < treatBase.length; s += perLine) tLines.push(treatBase.substring(s, s + perLine));
+        for (var s2 = 0; s2 < treatBase.length; s2 += perLine) tLines.push(treatBase.substring(s2, s2 + perLine));
         if (insSuffix) tLines.push(insSuffix);
         if (tLines.length * (tFs + 1.6) > rowH) tFs = Math.max(5, rowH / tLines.length - 1.6);
       }
@@ -1888,10 +1954,11 @@ function planCompareOverlay() {
       var amtFit = amtNum ? Math.min(amtFs, (colAmt - 6) / ((amtLabel.length + (amtApprox ? 0.8 : 0)) * 0.55)) : 6.5;
       h += sTxt(txs[3] - 4, midY + amtFit * 0.36, amtLabel,
         { size: amtFit, fill: amtNum ? '#333' : '#9db3c4', anchor: 'end', pe: false });
-      /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力 */
-      h += sHit(txs[0], ry, txs[1] - txs[0], rowH, planVal === 'Br' ? 'plansite' : 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
-      h += sHit(txs[1], ry, txs[2] - txs[1], rowH, 'plantreat', ' data-plan="' + pn + '" data-key="' + key + '"');
-      h += sHit(txs[2], ry, txs[3] - txs[2], rowH, 'planamt', ' data-plan="' + pn + '" data-key="' + key + '"');
+      /* タップ判定：部位＋治療内容＝治療選択、金額＝金額入力。まとめた行は歯のリストも渡し、行全体に効かせる */
+      var keysAttr = ' data-plan="' + pn + '" data-key="' + key + '" data-keys="' + keys.join(',') + '"';
+      h += sHit(txs[0], ry, txs[1] - txs[0], rowH, planVal === 'Br' ? 'plansite' : 'plantreat', keysAttr);
+      h += sHit(txs[1], ry, txs[2] - txs[1], rowH, 'plantreat', keysAttr);
+      h += sHit(txs[2], ry, txs[3] - txs[2], rowH, 'planamt', keysAttr);
     });
     /* 合計 */
     h += '<line x1="' + cx0 + '" y1="' + totalY + '" x2="' + cx1 + '" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
@@ -1929,12 +1996,12 @@ function planCompareOverlay() {
   if (hasMissing) {
     /* 欠損の治療方法：入れ歯／ブリッジ／インプラントを横3列で比較する。
        各列に小見出し（緑＋横線）、イラスト、メリット、デメリットを入れる。
-       ブリッジのイラスト4つは列内に2×2で収め、名前は2行（接着／クラウン＋材料）で出す */
+       ブリッジのイラスト4つは列内に2×2で収め、名前は材料だけ1行（金属／ジルコニア）で出す */
     var blocks = [
       { title: '入れ歯', aspect: 2.25, imgs: [[PLAN_IMGS.dentureHoken, ['保険']], [PLAN_IMGS.dentureNon, ['ノンクラスプ']]],
         merit: ['両端の歯を大きく削らない', '取り外し可。掃除がしやすい'],
         demerit: ['慣れるまでに違和感あり', '噛む力は20〜30%', 'ひっかける歯の負担が大きい', '今後歯を失う可能性が大きい'] },
-      { title: 'ブリッジ', aspect: 1.55, imgs: [[PLAN_IMGS.bridgeAdhMetal, ['接着', 'メタル']], [PLAN_IMGS.bridgeAdhZirco, ['接着', 'ジルコニア']], [PLAN_IMGS.bridgeCrwMetal, ['クラウン', 'メタル']], [PLAN_IMGS.bridgeCrwZirco, ['クラウン', 'ジルコニア']]],
+      { title: 'ブリッジ', aspect: 1.55, imgs: [[PLAN_IMGS.bridgeAdhMetal, ['金属']], [PLAN_IMGS.bridgeAdhZirco, ['ジルコニア']], [PLAN_IMGS.bridgeCrwMetal, ['金属']], [PLAN_IMGS.bridgeCrwZirco, ['ジルコニア']]],
         merit: ['取り外ししなくても良い', '入れ歯に比べると違和感→少'],
         demerit: ['汚れが溜まりやすい', '両端の歯を大きく削る', '両端の歯に大きな負担', '今後歯を失う可能性が大きい'] },
       { title: 'インプラント', aspect: 0.98, imgs: [[PLAN_IMGS.implant, []]],
@@ -1945,12 +2012,12 @@ function planCompareOverlay() {
     var colXs = [RX + 2, RX + 126, RX + 250], colW = 116;
     var colsTop = RY + 20;
     /* 画像セル幅は割り当て高さから逆算する（全部表示でも収まるよう、最大55）。
-       ブリッジ画像ブロック（2段＋名前2行）が3列の中で最も高く、列の高さを決める */
+       ブリッジ画像ブロック（2段＋名前1行）が3列の中で最も高く、列の高さを決める */
     var textRowsH = 30 + 7 * LH;
     var imgAvail = missingH - 20 - 18 - textRowsH;
-    var cellW = Math.max(42, Math.min(55, (imgAvail - 46) * 1.55 / 2));
+    var cellW = Math.max(42, Math.min(55, (imgAvail - 28) * 1.55 / 2));
     var bridgeImgH = cellW / 1.55;
-    var imgBlockH = 2 * bridgeImgH + 46;
+    var imgBlockH = 2 * bridgeImgH + 28;
     var neededH = 20 + 18 + imgBlockH + textRowsH;
     /* 余った高さは他の欄へ回す。他の欄がなければ、間隔を広げて少しだけ使う */
     var gapSpread = 0;
@@ -1973,11 +2040,11 @@ function planCompareOverlay() {
       var imgTop = colsTop + 18 + imgGap;
       var imgBottom = imgTop + imgBlockH;
       if (b.imgs.length === 4) {
-        /* ブリッジ：接着／クラウン×メタル／ジルコニアを列内に2×2 */
+        /* ブリッジ：金属／ジルコニアのイラスト4つを列内に2×2、名前は1行 */
         var cellOff = (colW - (2 * cellW + 6)) / 2;
         b.imgs.forEach(function (im, ii) {
           var cellX = cx + cellOff + (ii % 2) * (cellW + 6);
-          var iy = imgTop + Math.floor(ii / 2) * (bridgeImgH + 24);
+          var iy = imgTop + Math.floor(ii / 2) * (bridgeImgH + 15);
           h += '<image href="' + im[0] + '" x="' + cellX + '" y="' + iy + '" width="' + cellW + '" height="' + bridgeImgH + '" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
           im[1].forEach(function (ln, li) {
             h += sTxt(cellX + cellW / 2, iy + bridgeImgH + 10 + li * 9, ln, { size: 7, weight: 600, fill: '#37474f', pe: false });
@@ -2549,12 +2616,12 @@ var uiStepIdx = 0;
 var afterBrush = 1; /* ウィザードのアフター歯式で選択中の色チップ（1〜6、0=消す） */
 var seimitsuMode = 'symbol'; /* 精密検査の歯式入力モード：'symbol'（○□△×）|'caries'（C分類） */
 var pendingPalette = null; /* 状態パレットで編集中：{chart, key} */
-function openToothPalette(chart, key, x, y) {
-  pendingPalette = { chart: chart, key: key, x: x, y: y };
+function openToothPalette(chart, key, x, y, keys) {
+  pendingPalette = { chart: chart, key: key, keys: (keys && keys.length) ? keys : [key], x: x, y: y };
   var pal = document.getElementById('tooth-palette');
   if (!pal) return;
   var cur = state[chart][key] || '';
-  var h = '<div class="tp-title">' + (chart === 'chartA' ? partLabel(key) + ' の材料' + (state.chartA[key] ? '（' + AFTER_DEFS[state.chartA[key] - 1].label + '）' : '') : chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + partLabel(key) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
+  var h = '<div class="tp-title">' + (chart === 'chartA' ? partLabel(key) + ' の材料' + (state.chartA[key] ? '（' + AFTER_DEFS[state.chartA[key] - 1].label + '）' : '') : chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + planGroupLabel(pendingPalette.keys) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
   if (chart === 'chartA') {
     /* アフター：治療の種類に応じた材料＋（保険）／（自費）を選ぶ */
     var av = state.chartA[key] || 0;
@@ -3206,11 +3273,13 @@ document.addEventListener('click', function (e) {
   } else if (act === 'planins') {
     /* （保険）／（自費）トグル：パレットは閉じず、その場で切り替える */
     if (pendingPalette && pendingPalette.chart.indexOf('chartP') === 0) {
-      var insPn2 = pendingPalette.chart.substring(6), insKy = pendingPalette.key;
+      var insPn2 = pendingPalette.chart.substring(6);
       if (!state.planIns) state.planIns = { 1: {}, 2: {}, 3: {} };
       if (!state.planIns[insPn2]) state.planIns[insPn2] = {};
-      if (el.dataset.val) state.planIns[insPn2][insKy] = el.dataset.val;
-      else delete state.planIns[insPn2][insKy];
+      (pendingPalette.keys || [pendingPalette.key]).forEach(function (insKy) {
+        if (el.dataset.val) state.planIns[insPn2][insKy] = el.dataset.val;
+        else delete state.planIns[insPn2][insKy];
+      });
       save();
       if (palEl) palEl.querySelectorAll('[data-act="planins"]').forEach(function (b) {
         b.classList.toggle('sel', b.dataset.val === (el.dataset.val || ''));
@@ -3221,15 +3290,17 @@ document.addEventListener('click', function (e) {
     /* プラン表の行削除：そのプランのその歯の行だけ消す。現状（chartH1）の選択は消さない。
        戻したいときは現状の歯式でその歯を選び直すと行が復活する */
     if (pendingPalette && pendingPalette.chart.indexOf('chartP') === 0) {
-      var delPn = pendingPalette.chart.substring(6), delKy = pendingPalette.key;
+      var delPn = pendingPalette.chart.substring(6);
       if (!state.planHidden) state.planHidden = { 1: {}, 2: {}, 3: {} };
       if (!state.planHidden[delPn]) state.planHidden[delPn] = {};
-      state.planHidden[delPn][delKy] = 1;
-      delete state[pendingPalette.chart][delKy];
-      if (state.planIns && state.planIns[delPn]) delete state.planIns[delPn][delKy];
-      if (state.planSite && state.planSite[delPn]) delete state.planSite[delPn][delKy];
-      if (state.planAmt && state.planAmt[delPn]) delete state.planAmt[delPn][delKy];
-      if (state.planAmtAuto && state.planAmtAuto[delPn]) delete state.planAmtAuto[delPn][delKy];
+      (pendingPalette.keys || [pendingPalette.key]).forEach(function (delKy) {
+        state.planHidden[delPn][delKy] = 1;
+        delete state[pendingPalette.chart][delKy];
+        if (state.planIns && state.planIns[delPn]) delete state.planIns[delPn][delKy];
+        if (state.planSite && state.planSite[delPn]) delete state.planSite[delPn][delKy];
+        if (state.planAmt && state.planAmt[delPn]) delete state.planAmt[delPn][delKy];
+        if (state.planAmtAuto && state.planAmtAuto[delPn]) delete state.planAmtAuto[delPn][delKy];
+      });
       save();
       refreshChart(pendingPalette.chart);
     }
@@ -3238,13 +3309,17 @@ document.addEventListener('click', function (e) {
     if (pendingPalette) {
       var nv = el.dataset.val;
       var ch = pendingPalette.chart, ky = pendingPalette.key;
-      if (nv) state[ch][ky] = nv;
-      else {
-        delete state[ch][ky];
-        if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][ky];
-        if (ch.indexOf('chartP') === 0 && state.planSite && state.planSite[ch.substring(6)]) delete state.planSite[ch.substring(6)][ky];
-      }
-      if (ch === 'chartP1' || ch === 'chartP2' || ch === 'chartP3') applyPlanPrice(ch, ky, nv);
+      /* プラン表でまとめた行から開いた場合は、その行の歯すべてに同じ変更を効かせる */
+      var pickKeys = (ch.indexOf('chartP') === 0 && pendingPalette.keys) ? pendingPalette.keys : [ky];
+      pickKeys.forEach(function (pk2) {
+        if (nv) state[ch][pk2] = nv;
+        else {
+          delete state[ch][pk2];
+          if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][pk2];
+          if (ch.indexOf('chartP') === 0 && state.planSite && state.planSite[ch.substring(6)]) delete state.planSite[ch.substring(6)][pk2];
+        }
+        if (ch === 'chartP1' || ch === 'chartP2' || ch === 'chartP3') applyPlanPrice(ch, pk2, nv);
+      });
       if (ch === 'chartH1' && state.planHidden) {
         /* 現状で選び直した歯は、プラン表で消した行も復活させる */
         [1, 2, 3].forEach(function (pp) { if (state.planHidden[pp]) delete state.planHidden[pp][ky]; });
@@ -3389,20 +3464,27 @@ document.addEventListener('click', function (e) {
     else openCellEditor(el);
   } else if (act === 'plantreat') {
     /* プランカードの治療内容セル：そのプラン・その歯の治療選択パレットを開く */
-    openToothPalette('chartP' + el.dataset.plan, el.dataset.key, e.clientX || 0, e.clientY || 0);
+    openToothPalette('chartP' + el.dataset.plan, el.dataset.key, e.clientX || 0, e.clientY || 0,
+      el.dataset.keys ? el.dataset.keys.split(',') : null);
     return;
   } else if (act === 'planamt') {
     var pn2 = el.dataset.plan, pk = el.dataset.key;
+    var amtKeys = el.dataset.keys ? el.dataset.keys.split(',') : [pk];
     if (!state.planAmt[pn2]) state.planAmt[pn2] = {};
     if (!state.planAmtAuto) state.planAmtAuto = { 1: {}, 2: {}, 3: {} };
     if (!state.planAmtAuto[pn2]) state.planAmtAuto[pn2] = {};
-    var curAmt = state.planAmt[pn2][pk] || '';
-    var ans = window.prompt(partLabel(pk) + ' の金額（円）を入力してください', curAmt);
+    /* まとめた行は合計金額を編集する。入力した合計は先頭の歯に手入力として持ち、残りは消す */
+    var curAmtNum = 0;
+    amtKeys.forEach(function (ak) { curAmtNum += Number(String(state.planAmt[pn2][ak] || '').replace(/[^0-9]/g, '')) || 0; });
+    var curAmt = curAmtNum ? String(curAmtNum) : '';
+    var ans = window.prompt(planGroupLabel(amtKeys) + (amtKeys.length > 1 ? ' の合計金額（円）を入力してください' : ' の金額（円）を入力してください'), curAmt);
     if (ans !== null) {
       var digits = String(ans).replace(/[^0-9]/g, '');
+      amtKeys.forEach(function (ak) {
+        delete state.planAmt[pn2][ak];
+        delete state.planAmtAuto[pn2][ak]; /* 手で入れた金額は自動入力で上書きしない */
+      });
       if (digits) state.planAmt[pn2][pk] = digits;
-      else delete state.planAmt[pn2][pk];
-      delete state.planAmtAuto[pn2][pk]; /* 手で入れた金額は自動入力で上書きしない */
       save();
       renderSheet('plancompare');
       if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && state.doc === 'plancompare') renderWizardChart();
