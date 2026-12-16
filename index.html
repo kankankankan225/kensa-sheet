@@ -3637,7 +3637,7 @@ document.addEventListener('click', function (e) {
   } else if (act === 'planmemo') {
     var memoPn = el.dataset.plan;
     if (!state.planMemo || typeof state.planMemo !== 'object') state.planMemo = { 1: '', 2: '', 3: '' };
-    var memoAns = window.prompt('プラン' + memoPn + 'のメモを入力してください（例：糖尿があるから主治医に確認）', state.planMemo[memoPn] || '');
+    var memoAns = window.prompt('プラン' + memoPn + 'のメモを入力してください', state.planMemo[memoPn] || '');
     if (memoAns !== null) {
       state.planMemo[memoPn] = String(memoAns).trim();
       save();
