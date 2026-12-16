@@ -219,6 +219,7 @@
     .sheet.cover { display: block; page-break-after: auto; break-after: auto; transform: rotate(180deg); }
     .addrow, .cell-editor, #tooth-palette, .row-del-btn { display: none !important; }
     .ov .hit { fill: transparent !important; }
+    .ov .screen-only { display: none !important; }
   }
 </style>
 </head>
@@ -733,6 +734,7 @@ var RISK_POS = {
 function sTxt(x, y, str, o) {
   o = o || {};
   return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 9) + '"' +
+    (o.cls ? ' class="' + o.cls + '"' : '') +
     (o.weight ? ' font-weight="' + o.weight + '"' : '') +
     (o.pe === false ? ' pointer-events="none"' : '') +
     ' fill="' + (o.fill || '#333') + '" text-anchor="' + (o.anchor || 'middle') + '"' +
@@ -2001,11 +2003,11 @@ function planCompareOverlay() {
     /* このプランのメモ：タップして入力する短いメモ（罫線なし、題名は「メモ」だけ）。
        入力した文字はカード幅で折り返して表示し、印刷・PDFにもそのまま出る */
     var memoTop = totalY + 24;
-    h += '<line x1="' + cx0 + '" y1="' + memoTop + '" x2="' + cx1 + '" y2="' + memoTop + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
-    h += sheetTitle(cx0 + 8, memoTop + 13, 'メモ', cx1 - 8, '#444', '#c3ddef', 8);
+    h += sTxt(cx0 + 8, memoTop + 13, 'メモ', { size: 8, fill: '#444', anchor: 'start', pe: false });
     var memoTxt = (state.planMemo && state.planMemo[pn]) || '';
     if (!memoTxt) {
-      h += sTxt(cx0 + 8, memoTop + 30, 'タップしてメモを入力', { size: 7.5, fill: '#9db3c4', anchor: 'start', pe: false });
+      /* 案内表示は画面上だけ。印刷・PDFには出さず、未入力なら空白にする */
+      h += sTxt(cx0 + 8, memoTop + 30, 'タップしてメモを入力', { size: 7.5, fill: '#9db3c4', anchor: 'start', pe: false, cls: 'screen-only' });
     } else {
       var memoFs = 7.5, memoLH = 13, memoLines = [];
       var perLine = Math.max(4, Math.floor((cardW - 16) / memoFs));
@@ -2151,14 +2153,14 @@ function planCompareOverlay() {
       }
       /* メリット／デメリット：列ごとに上から流す（見出し位置は画像ブロックの下で揃う） */
       var meritHeadY = imgBottom + gap1 + 10;
-      h += sTxt(cx, meritHeadY, 'メリット', { size: headFs, weight: 700, fill: '#2e7d32', anchor: 'start', pe: false });
+      h += sTxt(cx, meritHeadY, 'メリット', { size: headFs, weight: 700, fill: '#333', anchor: 'start', pe: false });
       b.merit.forEach(function (t, li) {
         h += sTxt(cx, meritHeadY + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
       });
       var demeritHeadY = meritHeadY + LH * (b.merit.length + 1) + gap2;
-      h += sTxt(cx, demeritHeadY, 'デメリット', { size: headFs, weight: 700, fill: '#c62828', anchor: 'start', pe: false });
+      h += sTxt(cx, demeritHeadY, 'デメリット', { size: headFs, weight: 700, fill: '#b71c1c', anchor: 'start', pe: false });
       b.demerit.forEach(function (t, li) {
-        h += sTxt(cx, demeritHeadY + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#333', anchor: 'start', pe: false });
+        h += sTxt(cx, demeritHeadY + LH * (li + 1), '・' + t, { size: bodyFs, fill: '#b71c1c', anchor: 'start', pe: false });
       });
     });
   }
@@ -3047,7 +3049,8 @@ function rasterizeSheet(doc, isCover) {
         }
         if (!srcSvg) { resolve(cv); return; }
         var clone = srcSvg.cloneNode(true);
-        var hits = clone.querySelectorAll('.hit');
+        /* タップ領域と画面上だけの案内表示（メモ未入力の案内など）はPDFに入れない */
+        var hits = clone.querySelectorAll('.hit, .screen-only');
         for (var i = hits.length - 1; i >= 0; i--) {
           if (hits[i].parentNode) hits[i].parentNode.removeChild(hits[i]);
         }
