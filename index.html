@@ -1843,7 +1843,9 @@ function planCompareOverlay() {
     /* 列位置：部位／治療内容／金額 */
     var colPart = 34, colAmt = 38;
     var txs = [cx0, cx0 + colPart, cx1 - colAmt, cx1];
-    var headY = cardY + 23, bodyY = headY + 14, totalY = cardY + cardH - 24;
+    /* カード下部に「このプランのメモ」欄（題名＋罫線3行）を確保し、合計はその上に置く */
+    var memoH = 72;
+    var headY = cardY + 23, bodyY = headY + 14, totalY = cardY + cardH - 24 - memoH;
     ['部位', '治療内容', '金額'].forEach(function (hd, ci) {
       h += sTxt((txs[ci] + txs[ci + 1]) / 2, headY + 10, hd, { size: 7, fill: '#5b7a94', pe: false });
     });
@@ -1967,6 +1969,14 @@ function planCompareOverlay() {
     h += '<line x1="' + cx0 + '" y1="' + totalY + '" x2="' + cx1 + '" y2="' + totalY + '" stroke="#9db3c4" stroke-width="1" pointer-events="none"/>';
     h += sTxt(cx0 + 8, totalY + 16, '合計', { size: 8.5, weight: 700, fill: '#37474f', anchor: 'start', pe: false });
     h += sTxt(cx1 - 6, totalY + 16.5, total ? (totalApprox ? '約' : '') + fmtYen(total) : '—', { size: 9.5, weight: 700, fill: '#33536e', anchor: 'end', pe: false });
+    /* このプランのメモ：手書き用の罫線スペース（プランごとに付ける） */
+    var memoTop = totalY + 24;
+    h += '<line x1="' + cx0 + '" y1="' + memoTop + '" x2="' + cx1 + '" y2="' + memoTop + '" stroke="#dbe7f1" stroke-width="0.7" pointer-events="none"/>';
+    h += sheetTitle(cx0 + 8, memoTop + 13, 'このプランのメモ', cx1 - 8, '#444', '#c3ddef', 8);
+    for (var ml = 0; ml < 3; ml++) {
+      var mly = memoTop + 30 + ml * 16;
+      h += '<line x1="' + (cx0 + 8) + '" y1="' + mly + '" x2="' + (cx1 - 8) + '" y2="' + mly + '" stroke="#c3ddef" stroke-width="0.7" pointer-events="none"/>';
+    }
   });
   /* 右ページ全体：説明欄 */
   var hasMissing = Object.keys(state.chartH1).some(function (k) { return state.chartH1[k] === 'MT' || state.chartH1[k] === '欠損'; });
