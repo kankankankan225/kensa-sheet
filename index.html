@@ -469,7 +469,8 @@ function toothKey(row, idx) {
 function partLabel(key) {
   var quad = { UR: '右上', UL: '左上', LR: '右下', LL: '左下' };
   var d = key.substring(2);
-  if (typeof state !== 'undefined' && state.deci && state.deci[key] && typeof DECI_LETTERS !== 'undefined' && DECI_LETTERS[d]) {
+  var ipTooth = typeof state !== 'undefined' && ((state.chartSC && state.chartSC[key] === 'IP') || (state.chartK && state.chartK[key] === 'IP'));
+  if (!ipTooth && typeof state !== 'undefined' && state.deci && state.deci[key] && typeof DECI_LETTERS !== 'undefined' && DECI_LETTERS[d]) {
     return quad[key.substring(0, 2)] + DECI_LETTERS[d];
   }
   return quad[key.substring(0, 2)] + d;
@@ -694,17 +695,30 @@ var CHART_A = {
   circUpY: 89, circLoY: 127
 };
 function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
-/* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし */
+/* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし。
+   IP（インプラント）も歯根側ラベルではなく、乳歯と同じく番号の位置に「IP」と出す。
+   IPの歯では番号タップは乳歯切替にせず、状態パレットを開く（乳歯と干渉しない） */
 var DECI_LETTERS = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' };
+function isIPTooth(chart, key) {
+  if (chart === 'chartS') return !!(state.chartSC && state.chartSC[key] === 'IP');
+  if (chart === 'chartK') return !!(state.chartK && state.chartK[key] === 'IP');
+  return false;
+}
 function deciMark(G, bounds, row, i, chart) {
   var key = toothKey(row, i);
   var cx = cellCenter(bounds, i);
   var cy = row === 'U' ? G.numUpY : G.numLoY;
   var h = '';
+  var chh = (chart === 'seimitsu' && row === 'L') ? 5.8 : 4.8;
+  if (isIPTooth(chart, key)) {
+    h += '<rect x="' + (cx - 5) + '" y="' + (cy - chh / 2) + '" width="10" height="' + chh + '" fill="#fefffe" pointer-events="none"/>';
+    h += sTxt(cx, cy, 'IP', { size: 5.5, fill: '#00897b', base: 'central', pe: false });
+    h += sHit(bounds[i], cy - 6, bounds[i + 1] - bounds[i], 12, 'tooth', ' data-chart="' + (chart === 'chartS' ? 'chartSC' : chart) + '" data-key="' + key + '"');
+    return h;
+  }
   if (state.deci && state.deci[key]) {
     var d = key.slice(-1);
     if (d !== '6') {
-      var chh = (chart === 'seimitsu' && row === 'L') ? 5.8 : 4.8;
       h += '<rect x="' + (cx - 4) + '" y="' + (cy - chh / 2) + '" width="8" height="' + chh + '" fill="#fefffe" pointer-events="none"/>';
       if (DECI_LETTERS[d]) h += sTxt(cx, cy, DECI_LETTERS[d], { size: 5.5, fill: '#00897b', base: 'central', pe: false });
     }
@@ -974,14 +988,14 @@ function chartOverlayS() {
     key = toothKey('U', i); cx = cellCenter(G.bU, i);
     h += sHit(G.bU[i], G.top, G.bU[i + 1] - G.bU[i], G.mid - G.top, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symUpY) + '</g>';
-    if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carUpY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
+    if (state.chartSC[key] && state.chartSC[key] !== 'IP') h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carUpY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
     h += deciMark(G, G.bU, 'U', i, 'chartS');
   }
   for (i = 0; i < 16; i++) {
     key = toothKey('L', i); cx = cellCenter(G.bL, i);
     h += sHit(G.bL[i], G.mid, G.bL[i + 1] - G.bL[i], G.bot - G.mid, 'tooth', ' data-chart="chartS" data-key="' + key + '"');
     if (state.chartS[key]) h += '<g pointer-events="none">' + symbolShape(state.chartS[key], cx, G.symLoY) + '</g>';
-    if (state.chartSC[key]) h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carLoY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
+    if (state.chartSC[key] && state.chartSC[key] !== 'IP') h += '<text style="pointer-events:all;cursor:pointer" x="' + cx + '" y="' + G.carLoY + '" font-size="5.5" font-weight="600" fill="#b71c1c" text-anchor="middle" font-family="' + FONT + '" data-act="tooth" data-chart="chartSC" data-key="' + key + '">' + esc(state.chartSC[key]) + '</text>';
     h += deciMark(G, G.bL, 'L', i, 'chartS');
   }
   return h;
@@ -1003,6 +1017,7 @@ function countsOverlay() {
 /* 治療計画の値表示：「×（欠損）」は値ラベルの位置ではなく、歯のイラストの上に×印を重ねる。
    それ以外は従来どおり歯根側に値ラベルを出す */
 function keikakuValMark(cx, toothCY, labelY, val) {
+  if (val === 'IP') return '';
   if (val === '×') {
     return sTxt(cx, toothCY, '×', { size: 17, weight: 700, fill: '#555', base: 'central', pe: false });
   }
@@ -2930,7 +2945,7 @@ function renderWizardChart() {
       legend.innerHTML = modeBtns + symbolLegendHTML();
     } else {
       title.textContent = 'むし歯の状態を入力してください（歯をタップして C分類を選んでください）';
-      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字で出ます）</span>';
+      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字、IPは番号の位置に出ます）</span>';
     }
   } else if (doc === 'hotetsu') {
     title.textContent = '左が現在の状態、右が治療後の状態です。歯をタップして選んでください';
@@ -3458,7 +3473,10 @@ document.addEventListener('click', function (e) {
       pickKeys.forEach(function (pk2) {
         /* IPは同じ歯でもう一度選ぶと解除できる（トグル） */
         if (nv === 'IP' && state[ch][pk2] === 'IP') delete state[ch][pk2];
-        else if (nv) state[ch][pk2] = nv;
+        else if (nv) {
+          state[ch][pk2] = nv;
+          if (nv === 'IP' && (ch === 'chartSC' || ch === 'chartK') && state.deci) delete state.deci[pk2];
+        }
         else {
           delete state[ch][pk2];
           if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][pk2];
