@@ -456,7 +456,7 @@ var PERIO_STEPS = [
   '歯ぐきの上の歯石やプラークの除去',
   '歯ぐきの下の歯石やプラークの除去'
 ];
-var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', 'WSD', '注'];
+var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', 'WSD', 'IP', '注'];
 /* 治療計画のパレットには「×（欠損）」も加える（精密検査のC分類パレットには入れない） */
 var CARIES_OPTS_K = CARIES_OPTS.concat(['×']);
 /* 表の「治療内容」セルの選択肢（タップでピッカーから選ぶ。「その他」は手入力） */
@@ -2422,7 +2422,7 @@ function buildRows(tblName) {
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
-        entriesS.push({ key: key, status: m.status || (cv === 'WSD' ? '付け根が削れている' : String(cv)), treat: m.treat || '', count: m.count || '' });
+        entriesS.push({ key: key, status: m.status || (cv === 'WSD' ? '付け根が削れている' : cv === 'IP' ? 'インプラント' : String(cv)), treat: m.treat || '', count: m.count || '' });
       }
     });
     /* 同じ状態の歯は1行にまとめる。治療内容が未入力の歯も同じ状態の行に入る
@@ -2463,7 +2463,7 @@ function buildRows(tblName) {
       if (en.val === 'C0') return;
       if (state.hiddenK && state.hiddenK[en.key]) return;
       var m = memo[en.key] || {};
-      var derived = en.val === '×' ? '欠損' : en.val === 'WSD' ? '付け根が削れている' : String(en.val);
+      var derived = en.val === '×' ? '欠損' : en.val === 'WSD' ? '付け根が削れている' : en.val === 'IP' ? 'インプラント' : String(en.val);
       var status = m.statusOv !== undefined ? m.statusOv : derived;
       var treat = m.treat || '';
       if (treat) {
@@ -2764,7 +2764,7 @@ function openToothPalette(chart, key, x, y, keys) {
   var pal = document.getElementById('tooth-palette');
   if (!pal) return;
   var cur = state[chart][key] || '';
-  var h = '<div class="tp-title">' + (chart === 'chartA' ? partLabel(key) + ' の材料' + (state.chartA[key] ? '（' + AFTER_DEFS[state.chartA[key] - 1].label + '）' : '') : chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + planGroupLabel(pendingPalette.keys) + ' の治療内容' : partLabel(key) + (chart === 'chartSC' ? ' のむし歯' : ' の状態')) + '</div>';
+  var h = '<div class="tp-title">' + (chart === 'chartA' ? partLabel(key) + ' の材料' + (state.chartA[key] ? '（' + AFTER_DEFS[state.chartA[key] - 1].label + '）' : '') : chart.indexOf('chartP') === 0 ? 'プラン' + chart.substring(6) + '：' + planGroupLabel(pendingPalette.keys) + ' の治療内容' : partLabel(key) + ' の状態') + '</div>';
   if (chart === 'chartA') {
     /* アフター：治療の種類に応じた材料＋（保険）／（自費）を選ぶ */
     var av = state.chartA[key] || 0;
@@ -3456,7 +3456,9 @@ document.addEventListener('click', function (e) {
       /* プラン表でまとめた行から開いた場合は、その行の歯すべてに同じ変更を効かせる */
       var pickKeys = (ch.indexOf('chartP') === 0 && pendingPalette.keys) ? pendingPalette.keys : [ky];
       pickKeys.forEach(function (pk2) {
-        if (nv) state[ch][pk2] = nv;
+        /* IPは同じ歯でもう一度選ぶと解除できる（トグル） */
+        if (nv === 'IP' && state[ch][pk2] === 'IP') delete state[ch][pk2];
+        else if (nv) state[ch][pk2] = nv;
         else {
           delete state[ch][pk2];
           if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][pk2];
