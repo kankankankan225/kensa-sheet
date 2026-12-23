@@ -495,7 +495,7 @@ function defaultState() {
     afterDate: todayStr(),
     afterMat: {},
     afterIns: {},
-    perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '' },
+    perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '', nightGuard: false },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planHidden: { 1: {}, 2: {}, 3: {} }, planMemo: { 1: '', 2: '', 3: '' }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
     caries: -1,
@@ -1248,6 +1248,15 @@ function riskLabelSVG(x, y, st, size) {
   h += sTxt(x, y, st.lab, { size: size, fill: '#333', anchor: 'start', pe: false });
   return h;
 }
+/* ナイトガード使用：質問画面でチェックしたときだけ、リスク欄の右列の空き行に
+   「☑ ナイトガード使用」と出す。チェックなしのときは何も表示しない */
+function nightGuardSVG(boxX, cy, boxSize, fontSize) {
+  if (!state.perio.nightGuard) return '';
+  var h = sRect(boxX, cy - boxSize / 2, boxSize, boxSize, { rx: 2, fill: '#fefffe', stroke: '#8a8a8a', sw: 0.9, attrs: ' pointer-events="none"' });
+  h += sCheck(boxX + boxSize / 2, cy, boxSize * 0.84);
+  h += sTxt(boxX + boxSize + 4.5, cy + fontSize * 0.35, 'ナイトガード使用', { size: fontSize, fill: '#333', anchor: 'start', pe: false });
+  return h;
+}
 function riskSeimitsu() {
   var h = '';
   h += sheetTitle(28.6, 493, 'リスクについて', 402);
@@ -1262,6 +1271,7 @@ function riskSeimitsu() {
     if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite' || it.kind === 'snack') h += sHit(cx - 10, cy - 8, 150, 16, 'riskderived', ' data-kind="' + it.kind + '"');
     else h += sHit(cx - 10, cy - 8, i < 5 ? 150 : 140, 16, 'risk', ' data-list="riskS" data-idx="' + it.sIdx + '"');
   });
+  h += nightGuardSVG(214 - 6.25, rows[3], 12.5, 8.5);
   return h;
 }
 function planOverlayKeikaku() {
@@ -1304,6 +1314,7 @@ function riskKeikaku() {
     if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite' || it.kind === 'snack') h += sHit(x - 6, y - 9, 160, 18, 'riskderived', ' data-kind="' + it.kind + '"');
     else h += sHit(x - 6, y - 9, i < 5 ? 160 : 150, 18, 'risk', ' data-list="riskK" data-idx="' + it.kIdx + '"');
   });
+  h += nightGuardSVG(224, rows[3], 11, 9.5);
   return h;
 }
 function planOverlaySeimitsu() {
@@ -1552,6 +1563,7 @@ function planOnlyOverlay() {
     if (it.kind === 'smoke' || it.kind === 'diab' || it.kind === 'bite' || it.kind === 'snack') h += sHit(x - 6, y - 9, 160, 18, 'riskderived', ' data-kind="' + it.kind + '"');
     else h += sHit(x - 6, y - 9, i2 < 5 ? 160 : 150, 18, 'risk', ' data-list="riskK" data-idx="' + it.kIdx + '"');
   });
+  h += nightGuardSVG(224, rows[2], 11, 9.5);
   /* メモ欄（手書き用） */
   h += sheetTitle(28, 468, 'メモ', 402);
   [500, 532, 564].forEach(function (y) {
@@ -2751,7 +2763,8 @@ function renderQuestions() {
   h += '<div class="' + cls('bite') + '" id="q-bite"><div class="q-title"><span class="q-num">6</span>TCHは？' + badge + '</div><div class="q-opts">' +
     qBtn('biteans', 'yes', 'あり', p.biteAns === 'yes') +
     qBtn('biteans', 'no', 'なし', p.biteAns === 'no') +
-    qBtn('biteans', 'unanswered', '未', p.biteAns === 'unanswered') + '</div></div>';
+    qBtn('biteans', 'unanswered', '未', p.biteAns === 'unanswered') +
+    qBtn('nightguard', '', (p.nightGuard ? '☑ ' : '☐ ') + 'ナイトガード使用', !!p.nightGuard) + '</div></div>';
   /* 7. 歯周病治療の回数（「治療なし」と回数入力は排他） */
   var pp = state.perioPlan;
   h += '<div class="' + cls('counts') + '" id="q-counts"><div class="q-title"><span class="q-num">7</span>歯周病治療の回数は？' + badge + '</div><div class="q-opts">' +
@@ -3356,6 +3369,10 @@ document.addEventListener('click', function (e) {
   } else if (act === 'biteans') {
     state.perio.biteAns = el.dataset.val;
     state.perio.bite = el.dataset.val === 'yes';
+    save(); renderPerioSheets(); renderQuestions();
+  } else if (act === 'nightguard') {
+    /* ナイトガード使用：TCHのあり／なし／未とは独立のチェック。シートのリスク欄に反映 */
+    state.perio.nightGuard = !state.perio.nightGuard;
     save(); renderPerioSheets(); renderQuestions();
   } else if (act === 'snackans') {
     state.snack = state.snack === el.dataset.val ? '' : el.dataset.val;
