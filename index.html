@@ -1131,7 +1131,7 @@ function bopCommentOverlay(doc) {
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
    メンテナンス推奨期間ブロックの空白（手書き下線の下〜リスク題名の上）に
    患者さん向けコメントを1つの文章として自動生成する。部品は最大3つまで
-   （プラコン→歯間清掃→歯石・着色→不適合→嚢胞の優先順）で、接続形を
+   （プラコン→歯間清掃→歯石・着色→不適合の優先順）で、接続形を
    工夫して文章として破綻しないようにする。何もなければ表示なし。
    生成されたコメントは確認画面でタップして書き換えられる（編集文は
    生成元の組み合わせと紐付けて保存し、チェックを変えたら自動生成に戻る） */
@@ -1142,7 +1142,13 @@ function maintCommentGenerated() {
      定期メンテナンスへの案内を付ける。その場合は重複する文を省く */
   var invite = (state.maintVisitType === 'irregular' || state.maintVisitType === 'symptom') &&
     (hg.plaque === 'good' || hg.plaque === 'mid');
-  if (hg.plaque === 'good') parts.push(invite
+  /* 歯式チェックからの自動コメントは不適合のみ（嚢胞は出さない） */
+  var misfit = false;
+  for (var k in state.chartSC) if (state.chartSC[k] === '不適') misfit = true;
+  if (state.riskS && state.riskS[7]) misfit = true;
+  /* 部品が多いときは文を短くして最大3行に収める */
+  var crowded = inter && misfit;
+  if (hg.plaque === 'good') parts.push((invite || crowded)
     ? 'お口の中がきれいに保てています。日々のケアの成果ですね。'
     : 'お口の中がきれいに保てています。日々のケアの成果ですね。この調子で一緒に守っていきましょう。');
   else if (hg.plaque === 'mid') {
@@ -1151,17 +1157,14 @@ function maintCommentGenerated() {
   }
   else if (hg.plaque === 'poor') parts.push('毎日の歯みがきを続けられているのがまず素晴らしいです。少しずつ工夫していくと、歯ぐきはもっと元気になっていきます。');
   if (inter) {
-    var interText = 'フロスや歯間ブラシを加えると、歯ぐきがぐっと引き締まってきます。まずは夜1回から始めてみましょう。';
+    var interText = crowded
+      ? 'フロスや歯間ブラシを加えると、歯ぐきがぐっと引き締まってきます。'
+      : 'フロスや歯間ブラシを加えると、歯ぐきがぐっと引き締まってきます。まずは夜1回から始めてみましょう。';
     if (hg.plaque === 'poor') interText = 'また、' + interText;
     parts.push(interText);
   }
   if (hg.calculus === 'prone' && !invite) parts.push('定期的なクリーニングで、きれいな状態を保っていきましょう。');
-  var has = { '不適': false, '嚢胞': false };
-  for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
-  if (state.riskS && state.riskS[7]) has['不適'] = true;
-  var misfit = false;
-  if (has['不適']) { parts.push('詰め物・被せ物の合っていないところは、次回も一緒に経過を見ていきましょう。'); misfit = true; }
-  if (has['嚢胞']) parts.push(misfit ? '根の先の影も、次回の検査で一緒に経過を見ていきましょう。' : '根の先の影は、次回の検査でも一緒に経過を見ていきましょう。');
+  if (misfit) parts.push('詰め物・被せ物の合っていないところは汚れが溜まりやすいので、丁寧に磨いていくと歯ぐきも元気になっていきます。次回も一緒に経過を見ていきましょう。');
   var text = parts.slice(0, 3).join('');
   if (invite) text += 'このきれいな状態を保つために、定期的なメンテナンスで一緒に見守っていきましょう。';
   return text;
@@ -1196,7 +1199,7 @@ function maintCommentLines() {
   var text = maintCommentText();
   if (!text) return null;
   var size = 8, lines = wrapCommentText(text, size);
-  while (lines.length > 3 && size > 6) { size -= 0.4; lines = wrapCommentText(text, size); }
+  while (lines.length > 3 && size > 5.6) { size -= 0.4; lines = wrapCommentText(text, size); }
   return { lines: lines, size: size, height: lines.length * 10 + 8 };
 }
 function maintCommentOverlay(topY) {
