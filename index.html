@@ -1153,15 +1153,23 @@ function maintCommentGenerated() {
      定期メンテナンスへの案内を付ける。その場合は重複する文を省く */
   var invite = (state.maintVisitType === 'irregular' || state.maintVisitType === 'symptom') &&
     (hg.plaque === 'good' || hg.plaque === 'mid');
+  /* 出血率20%以上チェックがあるときは「きれいに保てています」と矛盾しない文にする */
+  var bopOn = !!(state.riskS && state.riskS[4]);
   /* 歯式チェックからの自動コメントは不適合のみ（嚢胞は出さない） */
   var misfit = false;
   for (var k in state.chartSC) if (state.chartSC[k] === '不適') misfit = true;
   if (state.riskS && state.riskS[7]) misfit = true;
   /* 部品が多いときは文を短くして最大3行に収める */
-  var crowded = inter && misfit;
-  if (hg.plaque === 'good') parts.push((invite || crowded)
+  var crowded = misfit && (inter || invite || hg.calculus === 'prone');
+  if (hg.plaque === 'good' && bopOn) parts.push(inter
+    ? 'よく磨けていますが、歯ぐきにはまだ炎症が残っています。'
+    : 'よく磨けていますが、歯ぐきにはまだ炎症が残っています。歯と歯の間を丁寧にケアしていくと、出血は減っていきます。');
+  else if (hg.plaque === 'good') parts.push((invite || crowded)
     ? 'お口の中がきれいに保てています。日々のケアの成果ですね。'
     : 'お口の中がきれいに保てています。日々のケアの成果ですね。この調子で一緒に守っていきましょう。');
+  else if (hg.plaque === 'mid' && bopOn) parts.push(inter
+    ? 'おおむね磨けていますが、歯ぐきにはまだ炎症が残っています。'
+    : 'おおむね磨けていますが、歯ぐきにはまだ炎症が残っています。歯と歯の間を丁寧にケアしていくと、出血は減っていきます。');
   else if (hg.plaque === 'mid') {
     /* 歯間清掃の文が続くときは「歯と歯の間も意識して」を省いて重複を避ける */
     parts.push(inter ? 'おおむねきれいに磨けています。' : 'おおむねきれいに磨けています。歯と歯の間も意識できると、より良くなります。');
@@ -1175,9 +1183,13 @@ function maintCommentGenerated() {
     parts.push(interText);
   }
   if (hg.calculus === 'prone' && !invite) parts.push('定期的なクリーニングで、きれいな状態を保っていきましょう。');
-  if (misfit) parts.push('詰め物・被せ物の合っていないところは汚れが溜まりやすいので、丁寧に磨いていきましょう。歯ぐきも元気になっていきます。気になることがあればご連絡ください。');
+  if (misfit) parts.push(crowded
+    ? '合っていない詰め物・被せ物は汚れが溜まりやすいので、丁寧に磨いていきましょう。'
+    : '詰め物・被せ物の合っていないところは汚れが溜まりやすいので、丁寧に磨いていきましょう。歯ぐきも元気になっていきます。気になることがあればご連絡ください。');
   var text = parts.slice(0, 3).join('');
-  if (invite) text += 'このきれいな状態を保つために、定期的なメンテナンスで一緒に見守っていきましょう。';
+  if (invite) text += bopOn
+    ? '定期的なメンテナンスで一緒に見守っていきましょう。'
+    : 'このきれいな状態を保つために、定期的なメンテナンスで一緒に見守っていきましょう。';
   /* 最後の一文だけ「！」で終わる形にする（途中の文は「。」のまま） */
   return text.replace(/。$/, '！');
 }
@@ -1192,7 +1204,7 @@ function maintCommentText() {
 }
 /* 文章を幅に合わせて折り返す（句読点の直後で切れるときはそちらを優先） */
 function wrapCommentText(text, size) {
-  var maxChars = Math.max(10, Math.floor(358 / size));
+  var maxChars = Math.max(10, Math.floor(306 / size));
   var lines = [], rest = String(text || '');
   while (rest.length > maxChars) {
     var cut = maxChars;
@@ -1211,19 +1223,19 @@ function maintCommentLines() {
   var text = maintCommentText();
   if (!text) return null;
   var size = 8, lines = wrapCommentText(text, size);
-  while (lines.length > 3 && size > 5.6) { size -= 0.4; lines = wrapCommentText(text, size); }
+  while (lines.length > 3 && size > 5.2) { size -= 0.4; lines = wrapCommentText(text, size); }
   return { lines: lines, size: size, height: lines.length * 10 + 8 };
 }
 function maintCommentOverlay(topY) {
   var c = maintCommentLines();
   if (!c) return '';
   var lh = 10, y0 = topY + 12;
-  /* 帯は水色の題名線と同じ幅（x28.6〜402）まで伸ばす */
-  var h = sRect(28.6, topY, 373.4, c.height, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
+  /* 帯の幅は貼付表（x54〜376）と揃える */
+  var h = sRect(54, topY, 322, c.height, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
   c.lines.forEach(function (t, i) {
-    h += sTxt(37, y0 + i * lh, t, { size: c.size, fill: '#33503f', anchor: 'start', pe: false });
+    h += sTxt(62, y0 + i * lh, t, { size: c.size, fill: '#33503f', anchor: 'start', pe: false });
   });
-  h += sHit(28.6, topY, 373.4, c.height, 'maintcomment', '');
+  h += sHit(54, topY, 322, c.height, 'maintcomment', '');
   return h;
 }
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
@@ -1296,7 +1308,7 @@ function sheetTitles(doc) {
     h += sheetTitle(446, 294.5, 'むし歯の進行と治療方法', 794);
     h += sRect(428, 449, 378, 16, { fill: '#fefffe' });
     h += sheetTitle(446, 461.5, '歯の検査結果', 794);
-    h += sRect(16, 162, 400, 44, { fill: '#fefffe' });
+    h += sRect(16, 162, 400, 64, { fill: '#fefffe' });
     h += sheetTitle(28, 176, '歯周ポケットの検査結果', 402);
   }
   return h;
@@ -1648,7 +1660,7 @@ function riskSeimitsu() {
 function planOverlayKeikaku() {
   /* 治療計画：ポケット見出しは上へ詰め、計画ブロックは精密検査と同じ場所に配置し、下に必ずリスクチェックを出す */
   var pp = state.perioPlan, t = planTotals(), h = '';
-  h += sRect(16, 162, 400, 44, { fill: '#fefffe' });
+  h += sRect(16, 162, 400, 72, { fill: '#fefffe' });
   h += sheetTitle(28, 176, '歯周ポケットの検査結果', 402);
   h += sRect(16, 348, 404, 247, { fill: '#fefffe' });
   h += sheetTitle(28, 361, '歯周病治療計画', 402);
