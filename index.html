@@ -1161,7 +1161,7 @@ function chartOverlayA() {
       for (var c = 0; c < str.length; c++) u += str.charCodeAt(c) < 128 ? 0.55 : 1;
       return u;
     }
-    var size = 6.2, gap = 5, availL = 424, availR = 764;
+    var size = 5.6, gap = 5, availL = 424, availR = 764; /* ks147: 字を小さく細く、段差を大きく */
     groups.forEach(function (g) {
       g.units = Math.max.apply(null, g.lines.map(units));
       g.cx = g.idx.reduce(function (a, i) { return a + centers[i]; }, 0) / g.idx.length;
@@ -1205,8 +1205,8 @@ function chartOverlayA() {
     function rowBases(g) {
       var bs = [];
       for (var li = 0; li < g.lines.length; li++) {
-        bs.push(upper ? 50.2 - g.tier * 9 - (g.lines.length - 1 - li) * lineH0
-                      : 165.7 + g.tier * 9 + li * lineH0);
+        bs.push(upper ? 50.2 - g.tier * 11 - (g.lines.length - 1 - li) * lineH0
+                      : 165.7 + g.tier * 11 + li * lineH0);
       }
       return bs;
     }
@@ -1221,12 +1221,12 @@ function chartOverlayA() {
       }
     }
     var out = '', lineH = size + 0.4;
-    /* 段ごとの基準：上顎は歯の上、下顎は歯の下。遠い段は9ptずらす */
+    /* 段ごとの基準：上顎は歯の上、下顎は歯の下。遠い段は11ptずらす（ks147） */
     var toothY = upper ? 56 : 156.7;
-    function bracketY(tier) { return upper ? 53 - tier * 9 : 159.2 + tier * 9; }
+    function bracketY(tier) { return upper ? 53 - tier * 11 : 159.2 + tier * 11; }
     function baseY(g, li) {
-      if (upper) return 50.2 - g.tier * 9 - (g.lines.length - 1 - li) * lineH;
-      return 165.7 + g.tier * 9 + li * lineH;
+      if (upper) return 50.2 - g.tier * 11 - (g.lines.length - 1 - li) * lineH;
+      return 165.7 + g.tier * 11 + li * lineH;
     }
     var seg = 'stroke="#90a4ae" stroke-width="0.7" pointer-events="none"';
     /* 引き出し線を先に描き、文字は白い縁取りで線の上でも読めるようにする */
@@ -1245,7 +1245,7 @@ function chartOverlayA() {
     });
     groups.forEach(function (g) {
       g.lines.forEach(function (ln, li) {
-        out += '<text x="' + g.x + '" y="' + baseY(g, li) + '" font-size="' + size + '" font-weight="600" fill="#37474f" text-anchor="middle" pointer-events="none" style="paint-order:stroke;stroke:#ffffff;stroke-width:2.4" font-family="' + FONT + '">' + esc(ln) + '</text>';
+        out += '<text x="' + g.x + '" y="' + baseY(g, li) + '" font-size="' + size + '" font-weight="400" fill="#37474f" text-anchor="middle" pointer-events="none" style="paint-order:stroke;stroke:#ffffff;stroke-width:1.8" font-family="' + FONT + '">' + esc(ln) + '</text>';
       });
     });
     return out;
