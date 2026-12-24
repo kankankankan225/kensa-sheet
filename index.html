@@ -1103,19 +1103,28 @@ function bopCommentOverlay(doc) {
   if (!on) return '';
   var lines;
   if (doc === 'seimitsu' && isRegularVisitor()) {
-    lines = ['せっかくメンテナンスに通っていただいているのに、出血が続くのはもったいないです。',
-             '歯科医院でのケアに加えて、毎日の歯みがきと歯間ケアを続けていきましょう。'];
+    lines = ['せっかくメンテナンスに通っていただいているので、毎日のホームケアを加えると、',
+             '歯ぐきはもっと元気になっていきます。歯みがきと歯間ケアを続けていきましょう。'];
   } else if (doc === 'seimitsu') {
     /* 不定期・症状のみ・未選択：定期通院のメリットを伝える文 */
-    lines = ['定期的に通うことで、悪くなる前に見つけられます。',
-             '歯科医院でのケアに加えて、毎日の歯みがきと歯間ケアを続けていきましょう。'];
+    lines = ['定期的に通うことで、悪くなる前に見つけられます。毎日のホームケアと合わせると、',
+             '歯ぐきはもっと元気になっていきます。'];
   } else {
-    lines = ['出血は歯ぐきの炎症のサインです。歯科医院でのケアに加えて、',
-             '毎日の歯みがきと歯間ケアを続けていきましょう。'];
+    lines = ['歯ぐきの炎症は、毎日のホームケアで少しずつ良くしていけます。',
+             '歯みがきと歯間ケアを続けていきましょう。'];
   }
-  var y2 = doc === 'seimitsu' ? 369 : 338;
   var h = '';
-  h += sRect(28, y2 - (doc === 'seimitsu' ? 21 : 22), 374, doc === 'seimitsu' ? 25 : 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+  if (doc === 'seimitsu') {
+    /* 前回BOP（y〜345）の下に置く。帯の幅は文字に合わせ、右の余白をなくす */
+    var bw = Math.min(374, Math.max(riskTextWidth(lines[0], 7.9), riskTextWidth(lines[1], 7.9)) + 18);
+    var topY = String(state.prevBop || '').trim() ? 353 : 346;
+    h += sRect(28, topY, bw, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+    h += sTxt(37, topY + 7.5, lines[0], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
+    h += sTxt(37, topY + 16, lines[1], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
+    return h;
+  }
+  var y2 = 338;
+  h += sRect(28, y2 - 22, 374, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
   h += sTxt(36, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   h += sTxt(36, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   return h;
@@ -1130,24 +1139,24 @@ function bopCommentOverlay(doc) {
 function maintCommentGenerated() {
   var hg = state.hygiene || {}, parts = [];
   var inter = hg.interdental === 'none';
-  if (hg.plaque === 'good') parts.push('お口の中がきれいに保てています。この調子で続けていきましょう。');
+  if (hg.plaque === 'good') parts.push('お口の中がきれいに保てています。日々のケアの成果ですね。この調子で一緒に守っていきましょう。');
   else if (hg.plaque === 'mid') {
     /* 歯間清掃の文が続くときは「歯と歯の間も意識して」を省いて重複を避ける */
-    parts.push(inter ? 'おおむねきれいに磨けていますが、' : 'おおむねきれいに磨けています。歯と歯の間も意識していきましょう。');
+    parts.push(inter ? 'おおむねきれいに磨けています。' : 'おおむねきれいに磨けています。歯と歯の間も意識できると、より良くなります。');
   }
-  else if (hg.plaque === 'poor') parts.push('汚れが残りやすいところがあるので、毎日の歯みがきで少しずつ改善していきましょう。');
+  else if (hg.plaque === 'poor') parts.push('毎日の歯みがきを続けられているのがまず素晴らしいです。少しずつ工夫していくと、歯ぐきはもっと元気になっていきます。');
   if (inter) {
-    var interText = '歯と歯の間の汚れは歯ブラシだけでは取れにくいため、フロスや歯間ブラシを毎日の習慣にしていきましょう。';
+    var interText = 'フロスや歯間ブラシを加えると、歯ぐきがぐっと引き締まってきます。まずは夜1回から始めてみましょう。';
     if (hg.plaque === 'poor') interText = 'また、' + interText;
     parts.push(interText);
   }
-  if (hg.calculus === 'prone') parts.push('歯石や着色が付きやすいタイプなので、定期的なクリーニングで落としていきましょう。');
+  if (hg.calculus === 'prone') parts.push('定期的なクリーニングで、きれいな状態を保っていきましょう。');
   var has = { '不適': false, '嚢胞': false };
   for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
   if (state.riskS && state.riskS[7]) has['不適'] = true;
   var misfit = false;
-  if (has['不適']) { parts.push('詰め物・被せ物の合っていないところは、次回も経過を見ていきます。'); misfit = true; }
-  if (has['嚢胞']) parts.push(misfit ? '根の先の影も、次回の検査で経過を見ていきます。' : '根の先の影は、次回の検査でも経過を見ていきます。');
+  if (has['不適']) { parts.push('詰め物・被せ物の合っていないところは、次回も一緒に経過を見ていきましょう。'); misfit = true; }
+  if (has['嚢胞']) parts.push(misfit ? '根の先の影も、次回の検査で一緒に経過を見ていきましょう。' : '根の先の影は、次回の検査でも一緒に経過を見ていきましょう。');
   return parts.slice(0, 3).join('');
 }
 function maintCommentText() {
@@ -1176,32 +1185,41 @@ function wrapCommentText(text, size) {
   if (rest) lines.push(rest);
   return lines;
 }
-function maintCommentOverlay() {
+function maintCommentLines() {
   var text = maintCommentText();
-  if (!text) return '';
-  /* 最大3行に収める。長い文（編集文含む）のときだけ字を少し落とす */
+  if (!text) return null;
   var size = 8, lines = wrapCommentText(text, size);
   while (lines.length > 3 && size > 6) { size -= 0.4; lines = wrapCommentText(text, size); }
-  var lh = 10, y0 = 458;
-  var h = sRect(28, y0 - 9.5, 374, lines.length * lh + 5, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
-  lines.forEach(function (t, i) {
-    h += sTxt(36, y0 + i * lh, t, { size: size, fill: '#33503f', anchor: 'start', pe: false });
+  return { lines: lines, size: size, height: lines.length * 10 + 8 };
+}
+function maintCommentOverlay(topY) {
+  var c = maintCommentLines();
+  if (!c) return '';
+  var lh = 10, y0 = topY + 12;
+  var bw = 0;
+  c.lines.forEach(function (t) { bw = Math.max(bw, riskTextWidth(t, c.size)); });
+  bw = Math.min(374, bw + 18);
+  var h = sRect(28, topY, bw, c.height, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
+  c.lines.forEach(function (t, i) {
+    h += sTxt(37, y0 + i * lh, t, { size: c.size, fill: '#33503f', anchor: 'start', pe: false });
   });
-  h += sHit(28, y0 - 9.5, 374, lines.length * lh + 5, 'maintcomment', '');
+  h += sHit(28, topY, bw, c.height, 'maintcomment', '');
   return h;
 }
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
    空白（題名と「メンテナンス　ヶ月ごと」の間）に表示し、推奨と比べられる形にする。
    手書き用の空欄（下線）はそのまま。未入力なら何も表示しない */
-function maintHistoryOverlay(dy) {
-  dy = dy || 0;
+function maintHistoryOverlay(baseY) {
   var text = maintVisitText();
   if (!text) return '';
-  var size = 11;
-  var w = riskTextWidth(text, size);
-  if (w > 340) size = Math.max(7, 11 * 340 / w);
-  var h = sTxt(215, 405 + dy, text, { size: size, fill: '#44586c', pe: false });
-  h += sTxt(215, 421 + dy, '↓　推奨', { size: 9, fill: '#888', pe: false });
+  var size = 10.5;
+  var suffix = '　→ 推奨';
+  var w = riskTextWidth(text, size) + riskTextWidth(suffix, 8.5);
+  if (w > 360) size = Math.max(7, 10.5 * 360 / w);
+  var totalW = riskTextWidth(text, size) + riskTextWidth(suffix, 8.5);
+  var x = 215 - totalW / 2;
+  var h = sTxt(x, baseY, text, { size: size, fill: '#44586c', anchor: 'start', pe: false });
+  h += sTxt(x + riskTextWidth(text, size), baseY, suffix, { size: 8.5, fill: '#888', anchor: 'start', pe: false });
   return h;
 }
 /* 歯周病治療計画ブロックが出る場合（回数入力あり）は推奨期間ブロックがないため、
@@ -1228,8 +1246,12 @@ function prevBopOverlay() {
   var text = '前回の出血率（BOP）：' + pb + (/^[0-9]+(\.[0-9]+)?$/.test(pb) ? '%' : '');
   var size = 8.5;
   var w = riskTextWidth(text, size);
-  if (w > 220) size = Math.max(7, 8.5 * 220 / w);
-  return sTxt(402, 343, text, { size: size, weight: 600, fill: '#44586c', anchor: 'end', pe: false });
+  if (w > 220) { size = Math.max(7, 8.5 * 220 / w); w = riskTextWidth(text, size); }
+  /* 貼付画像の「出血率」の真下（中央）に、薄い帯付きで置いて浮かないようにする */
+  var bw = w + 18, bx = 215 - bw / 2;
+  var h = sRect(bx, 339, bw, 13, { rx: 6.75, fill: '#eef3f8', attrs: ' pointer-events="none"' });
+  h += sTxt(215, 348.5, text, { size: size, weight: 600, fill: '#44586c', pe: false });
+  return h;
 }
 
 function sheetTitles(doc) {
@@ -1675,13 +1697,37 @@ function maintOverlaySeimitsu() {
   var h = '';
   h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
   h += sheetTitle(28.6, 381, 'メンテナンス推奨期間', 402);
-  /* コメントが出るときだけ全体を少し上げて、下線の下に3行分の余白を作る */
-  var dy = maintCommentText() ? -8 : 0;
-  h += sTxt(96, 444 + dy, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += sTxt(253, 444 + dy, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += '<line x1="218" y1="' + (452.8 + dy) + '" x2="334" y2="' + (452.8 + dy) + '" stroke="#333" stroke-width="1" pointer-events="none"/>';
-  h += maintHistoryOverlay(dy);
-  h += maintCommentOverlay();
+  /* 題名の下線（y384.5）〜リスク題名（y493）の間に、通院歴・
+     メンテナンスヶ月ごと・コメントを均等な間隔で中央に配置する。
+     出る項目が変わっても上下の余白と項目間の間隔が揃うようにする */
+  var zoneTop = 390, zoneBot = 482;
+  var hasHist = !!maintVisitText();
+  var comment = maintCommentLines();
+  var items = [];
+  if (hasHist) items.push({ kind: 'hist', height: 11 });
+  items.push({ kind: 'big', height: 26.5 });
+  if (comment) items.push({ kind: 'comment', height: comment.height });
+  var fixed = items.reduce(function (a, it) { return a + it.height; }, 0);
+  var gap = items.length > 1 ? 9 : 0;
+  var margin = (zoneBot - zoneTop - fixed - gap * (items.length - 1)) / 2;
+  if (margin < 2 && items.length > 1) {
+    gap = Math.max(4, (zoneBot - zoneTop - fixed - 4) / (items.length - 1));
+    margin = (zoneBot - zoneTop - fixed - gap * (items.length - 1)) / 2;
+  }
+  var y = zoneTop + margin;
+  items.forEach(function (it) {
+    if (it.kind === 'hist') {
+      h += maintHistoryOverlay(y + 10.5);
+    } else if (it.kind === 'big') {
+      var baseY = y + 18;
+      h += sTxt(96, baseY, 'メンテナンス', { size: 18, weight: 700, fill: '#333', anchor: 'start', pe: false });
+      h += sTxt(253, baseY, 'ヶ月ごと', { size: 18, weight: 700, fill: '#333', anchor: 'start', pe: false });
+      h += '<line x1="218" y1="' + (baseY + 8.5) + '" x2="334" y2="' + (baseY + 8.5) + '" stroke="#333" stroke-width="1" pointer-events="none"/>';
+    } else {
+      h += maintCommentOverlay(y);
+    }
+    y += it.height + gap;
+  });
   h += riskSeimitsu();
   return h;
 }
