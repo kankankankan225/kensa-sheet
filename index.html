@@ -2435,6 +2435,38 @@ function fmtCount(c) {
 function buildRows(tblName) {
   var memo = state[tblName === 'tableS' ? 'memoS' : 'memoK'];
   var rows = [];
+  /* 「注」の旧グループメモ移行：以前は注の歯が文言に関係なく1行にまとまり、
+     現在の状態・治療内容がグループメモ（G:注|…）に書かれていた。
+     その文言を該当する注の歯（状態未入力のもの）へ移し、グループメモは消す。
+     これで後から足した注の歯が既存の行に勝手に入らなくなる */
+  Object.keys(memo).forEach(function (gk0) {
+    if (gk0.indexOf('G:') !== 0) return;
+    var gm0 = memo[gk0] || {};
+    var gStatus0 = (tblName === 'tableS' ? gm0.status : gm0.statusOv) || '';
+    if (gm0.part) return; /* 部位を手で直した行はそのまま残す */
+    if (!gStatus0 && !gm0.treat && !gm0.count) return;
+    var rest0 = gk0.substring(2), bar0 = rest0.indexOf('|');
+    var keyStatus0 = bar0 >= 0 ? rest0.substring(0, bar0) : rest0;
+    var keyTreat0 = bar0 >= 0 ? rest0.substring(bar0 + 1) : '';
+    var chart0 = tblName === 'tableS' ? state.chartSC : state.chartK;
+    var targets0 = [];
+    Object.keys(chart0 || {}).forEach(function (k0) {
+      if (chart0[k0] !== '注') return;
+      var m0 = memo[k0] || {};
+      var man0 = String((tblName === 'tableS' ? m0.status : m0.statusOv) || '').trim();
+      if (keyStatus0 === '注' ? man0 : man0 !== keyStatus0) return;
+      if (m0.treat && keyTreat0 && m0.treat !== keyTreat0) return;
+      targets0.push(k0);
+    });
+    if (!targets0.length) return;
+    targets0.forEach(function (k0, i0) {
+      var m0 = memo[k0] || (memo[k0] = { status: '', treat: '', count: '' });
+      if (gStatus0) { if (tblName === 'tableS') m0.status = gStatus0; else m0.statusOv = gStatus0; }
+      if (!m0.treat && (gm0.treat || keyTreat0)) m0.treat = gm0.treat || keyTreat0;
+      if (i0 === 0 && !m0.count && gm0.count) m0.count = gm0.count;
+    });
+    delete memo[gk0];
+  });
   if (tblName === 'tableS') {
     /* 精密検査の表に自動で行を作るのはC分類を選んだ歯だけ（部位のみ自動。
        状態・治療内容・回数はメモ＝手入力）。○△□×の記号は表に反映しない
@@ -2449,16 +2481,24 @@ function buildRows(tblName) {
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
-        entriesS.push({ key: key, status: m.status || (cv === 'WSD' ? '付け根が削れている' : cv === 'IP' ? 'インプラント' : String(cv)), treat: m.treat || '', count: m.count || '' });
+        entriesS.push({ key: key, cv: cv, manual: String(m.status || '').trim(), status: m.status || (cv === 'WSD' ? '付け根が削れている' : cv === 'IP' ? 'インプラント' : String(cv)), treat: m.treat || '', count: m.count || '' });
       }
     });
     /* 同じ状態の歯は1行にまとめる。治療内容が未入力の歯も同じ状態の行に入る
-       （治療内容は入っているものを採用）。分けたいときは状態か治療内容を変える */
+       （治療内容は入っているものを採用）。分けたいときは状態か治療内容を変える。
+       ただし「注」は現在の状態の文言が同じものだけをまとめる。文言が未入力の注は
+       1本ずつ別行にし（後から違う文言を書けるように）、治療内容も引き継がない */
     var firstTreatS = {};
-    entriesS.forEach(function (en) { if (en.treat && !firstTreatS[en.status]) firstTreatS[en.status] = en.treat; });
+    entriesS.forEach(function (en) { if (en.cv !== '注' && en.treat && !firstTreatS[en.status]) firstTreatS[en.status] = en.treat; });
     var orderedS = [], groupsS = {};
     entriesS.forEach(function (en) {
-      var treat = en.treat || firstTreatS[en.status] || '';
+      if (en.cv === '注' && !en.manual) {
+        var soloS = 'S:' + en.key;
+        groupsS[soloS] = { keys: [en.key], status: en.status, treat: en.treat, count: en.count };
+        orderedS.push(soloS);
+        return;
+      }
+      var treat = en.cv === '注' ? en.treat : (en.treat || firstTreatS[en.status] || '');
       var gk = 'G:' + en.status + '|' + treat;
       if (!groupsS[gk]) { groupsS[gk] = { keys: [], status: en.status, treat: treat, count: '' }; orderedS.push(gk); }
       groupsS[gk].keys.push(en.key);
@@ -2473,7 +2513,7 @@ function buildRows(tblName) {
         return;
       }
       var gm2 = memo[gk] || {};
-      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.status || g.status, treat: gm2.treat || g.treat, count: gm2.count || g.count || '', akey: gk, kind: 'C', rid: 'A:' + gk });
+      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.status || g.status, treat: gm2.treat || g.treat, count: gm2.count || g.count || '', akey: gk, keys: g.keys.slice(), kind: 'C', rid: 'A:' + gk });
     });
     if (c0keysS.length && !(state.hiddenS && state.hiddenS['C0GROUPS'])) {
       var gmS = memo['C0GROUPS'] || {};
@@ -2493,7 +2533,14 @@ function buildRows(tblName) {
       var derived = en.val === '×' ? '欠損' : en.val === 'WSD' ? '付け根が削れている' : en.val === 'IP' ? 'インプラント' : String(en.val);
       var status = m.statusOv !== undefined ? m.statusOv : derived;
       var treat = m.treat || '';
-      if (treat) {
+      /* 「注」は現在の状態の文言が同じものだけをまとめる。文言未入力の注は
+         治療内容が同じでもまとめず1本ずつ別行にする。文言が同じ注は
+         治療内容が未入力同士でも1行にまとめる */
+      var isNoteK = en.val === '注';
+      var noteManualK = isNoteK && String(m.statusOv || '').trim() !== '';
+      if (isNoteK && !noteManualK) {
+        orderedK.push({ part: partLabel(en.key), status: status, treat: treat, count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
+      } else if (treat || noteManualK) {
         var gk = 'G:' + status + '|' + treat;
         if (!groupsK[gk]) { groupsK[gk] = { keys: [], status: status, treat: treat, count: '' }; orderedK.push({ gk: gk }); }
         groupsK[gk].keys.push(en.key);
@@ -2514,7 +2561,7 @@ function buildRows(tblName) {
       }
       var gm2 = memo[gk] || {};
       var cnt = gm2.count || g.count || '';
-      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.statusOv !== undefined ? gm2.statusOv : g.status, treat: gm2.treat || g.treat, count: cnt, akey: gk, kind: 'K', rid: 'A:' + gk });
+      rows.push({ part: gm2.part || g.keys.map(function (k2) { return partLabel(k2); }).join('、'), status: gm2.statusOv !== undefined ? gm2.statusOv : g.status, treat: gm2.treat || g.treat, count: cnt, akey: gk, keys: g.keys.slice(), kind: 'K', rid: 'A:' + gk });
     });
     /* C0はすべて経過観察のため、該当歯を1行にまとめる（治療内容の初期値は「経過観察」） */
     if (c0list.length && !(state.hiddenK && state.hiddenK['C0GROUP'])) {
@@ -2564,6 +2611,41 @@ function deleteTableRow(tbl, akey, midx) {
 }
 
 /* ============ 表セルの直接編集（画面のみ） ============ */
+/* 「注」をまとめた行の現在の状態・治療内容を編集したら、行内の各歯のメモへ
+   書き戻す。グループメモにだけ書くと、後から足した注の歯が同じ行に入って
+   文言を共有してしまうため。回数・部位は行単位のままグループメモに残し、
+   文言変更でキーが変わるときは新しいキーへ移す */
+function applyNoteGroupEdit(tbl, akey, field, value) {
+  if (!akey || akey.indexOf('G:') !== 0) return false;
+  if (field !== 'status' && field !== 'treat') return false;
+  var row = null;
+  buildRows(tbl).forEach(function (r) { if (r.akey === akey) row = r; });
+  if (!row || !row.keys || row.keys.length < 2) return false;
+  var chart = tbl === 'tableS' ? state.chartSC : state.chartK;
+  var allNote = row.keys.every(function (k) { return chart && chart[k] === '注'; });
+  if (!allNote) return false;
+  var memo = state[tbl === 'tableS' ? 'memoS' : 'memoK'];
+  row.keys.forEach(function (k) {
+    var m = memo[k] || (memo[k] = { status: '', treat: '', count: '' });
+    if (field === 'status') { if (tbl === 'tableS') m.status = value; else m.statusOv = value; }
+    else m.treat = value;
+  });
+  var gm = memo[akey];
+  if (gm) {
+    delete gm.status; delete gm.statusOv; delete gm.treat;
+    var newStatus = field === 'status' ? value : row.status;
+    var newTreat = field === 'treat' ? value : row.treat;
+    var newGk = 'G:' + newStatus + '|' + newTreat;
+    if (newGk !== akey && (gm.count || gm.part)) {
+      var ngm = memo[newGk] || (memo[newGk] = { status: '', treat: '', count: '' });
+      if (gm.count && !ngm.count) ngm.count = gm.count;
+      if (gm.part && !ngm.part) ngm.part = gm.part;
+      delete gm.count; delete gm.part;
+    }
+    if (!gm.count && !gm.part) delete memo[akey];
+  }
+  return true;
+}
 var editing = null;
 function openCellEditor(hitEl) {
   closeCellEditor(true);
@@ -2616,7 +2698,9 @@ function closeCellEditor(commit) {
   var ed = sheet ? sheet.querySelector('.cell-editor') : null;
   if (ed) {
     if (commit !== false) {
-      if (editing.akey) {
+      if (editing.akey && applyNoteGroupEdit(editing.tbl, editing.akey, editing.field, ed.value)) {
+        /* 注のまとめた行は各歯のメモへ書き戻し済み */
+      } else if (editing.akey) {
         var memo = state[editing.tbl === 'tableS' ? 'memoS' : 'memoK'];
         var m = memo[editing.akey] || (memo[editing.akey] = { status: '', treat: '', count: '' });
         /* 治療計画の自動行の「現在の状態」は自動値を壊さず上書きとして別に持つ */
@@ -2898,7 +2982,9 @@ function openTreatPalette(hitEl, x, y) {
   pal.style.top = Math.max(8, top) + 'px';
 }
 function setTreatValue(pt, val) {
-  if (pt.akey) {
+  if (pt.akey && applyNoteGroupEdit(pt.tbl, pt.akey, 'treat', val)) {
+    /* 注のまとめた行は各歯のメモへ書き戻し済み */
+  } else if (pt.akey) {
     var memo = state[pt.tbl === 'tableS' ? 'memoS' : 'memoK'];
     var m = memo[pt.akey] || (memo[pt.akey] = { status: '', treat: '', count: '' });
     m.treat = val;
