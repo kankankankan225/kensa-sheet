@@ -520,6 +520,7 @@ function defaultState() {
     maintInterval: '',
     prevBop: '',
     hygiene: { plaque: '', interdental: '', calculus: '' },
+    maintCommentEdit: null,
     snack: ''
   };
 }
@@ -572,6 +573,7 @@ function migrateTable(tblName, memoName) {
   if (state.prevBop === undefined) state.prevBop = '';
   if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
   ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
+  if (state.maintCommentEdit !== null && (typeof state.maintCommentEdit !== 'object' || !Array.isArray(state.maintCommentEdit.list))) state.maintCommentEdit = null;
   if (state.firstDate === undefined) state.firstDate = '';
   if (state.afterDate === undefined) state.afterDate = todayStr();
   if (state.afterMat === undefined || typeof state.afterMat !== 'object') state.afterMat = {};
@@ -1093,33 +1095,43 @@ function bopCommentOverlay(doc) {
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
    メンテナンス推奨期間ブロックの空白（手書き下線の下〜リスク題名の上）に
    患者さん向けコメントを自動生成する。最大3件まで（プラコン→歯間清掃→
-   歯石・着色→不適合→嚢胞→動揺→WSDの優先順）。何もなければ表示なし */
-function maintComments() {
+   歯石・着色→不適合→嚢胞の優先順）。何もなければ表示なし。
+   生成されたコメントは確認画面でタップして書き換えられる（編集文は
+   生成元の組み合わせと紐付けて保存し、チェックを変えたら自動生成に戻る） */
+function maintCommentsGenerated() {
   var hg = state.hygiene || {}, list = [];
   if (hg.plaque === 'good') list.push('お口の中がきれいに保てています。この調子で続けていきましょう');
   else if (hg.plaque === 'mid') list.push('おおむねきれいに磨けています。歯と歯の間も意識していきましょう');
   else if (hg.plaque === 'poor') list.push('汚れが残りやすいところがあります。毎日の歯みがきで少しずつ改善していきましょう');
   if (hg.interdental === 'none') list.push('歯と歯の間の汚れは歯ブラシだけでは取れにくいので、フロスや歯間ブラシを毎日の習慣にしていきましょう');
   if (hg.calculus === 'prone') list.push('歯石や着色が付きやすいタイプなので、定期的なクリーニングで落としていきましょう');
-  var has = { '不適': false, '嚢胞': false, '動揺': false, 'WSD': false };
+  var has = { '不適': false, '嚢胞': false };
   for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
   if (state.riskS && state.riskS[7]) has['不適'] = true;
   if (has['不適']) list.push('詰め物・被せ物の合っていないところは、次回も経過を見ていきましょう');
   if (has['嚢胞']) list.push('根の先の影は、次回の検査でも経過を見ていきましょう');
-  if (has['動揺']) list.push('少し揺れている歯があるので、次回も確認していきましょう');
-  if (has['WSD']) list.push('歯の付け根が削れているところは、ブラッシングの力加減に気をつけていきましょう');
   return list.slice(0, 3);
+}
+function maintComments() {
+  var gen = maintCommentsGenerated();
+  var ed = state.maintCommentEdit;
+  if (ed && Array.isArray(ed.list) && ed.sig === gen.join('\n')) return ed.list.slice(0, 3);
+  return gen;
 }
 function maintCommentOverlay() {
   var list = maintComments();
   if (!list.length) return '';
   /* 1件1行に収める。長い文があるときだけ字を少し落とす（下線y452.8〜リスク題名y493の間） */
   var size = 8;
-  list.forEach(function (t) { if (riskTextWidth('・' + t, size) > 358) size = 7.4; });
+  list.forEach(function (t) {
+    var w = riskTextWidth('・' + t, 8);
+    if (w > 358) size = Math.min(size, Math.max(5.5, 8 * 358 / w));
+  });
   var lh = 10, y0 = 458;
   var h = sRect(28, y0 - 9.5, 374, list.length * lh + 5, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
   list.forEach(function (t, i) {
     h += sTxt(36, y0 + i * lh, '・' + t, { size: size, fill: '#33503f', anchor: 'start', pe: false });
+    h += sHit(28, y0 + i * lh - 8, 374, lh, 'maintcomment', ' data-idx="' + i + '"');
   });
   return h;
 }
@@ -3178,7 +3190,7 @@ function renderQuestions() {
       '<div class="q-opts"><span class="q-note">プラコン</span>' + hgBtn('plaque', 'good', '◎') + hgBtn('plaque', 'mid', '○') + hgBtn('plaque', 'poor', '△') + '</div>' +
       '<div class="q-opts"><span class="q-note">歯間清掃</span>' + hgBtn('interdental', 'good', 'できてる') + hgBtn('interdental', 'sometimes', '時々') + hgBtn('interdental', 'none', 'できてない') + '</div>' +
       '<div class="q-opts"><span class="q-note">歯石・着色</span>' + hgBtn('calculus', 'prone', '付きやすい') + hgBtn('calculus', 'normal', '普通') + '</div>' +
-      '<div class="q-note">選んだ内容に合わせたコメントが、シートのメンテナンス推奨期間のところに入ります（最大3つまで）。同じボタンをもう一度押すと未選択に戻ります。</div></div>';
+      '<div class="q-note">選んだ内容に合わせたコメントが、シートのメンテナンス推奨期間のところに入ります（最大3つまで）。コメントは確認画面でタップして書き換えられます。同じボタンをもう一度押すと未選択に戻ります。</div></div>';
   }
   body.innerHTML = h;
   renderProgress();
@@ -4109,6 +4121,23 @@ document.addEventListener('click', function (e) {
         state.perioComp[pcKey] = String(pcAns).trim();
         save();
         renderSheet('after');
+      }
+    }
+  } else if (act === 'maintcomment') {
+    /* 生成コメントの書き換え：タップした行を編集。空欄にするとその行が消える。
+       編集文は生成元の組み合わせ（sig）と一緒に保存するので、一時保存でも残り、
+       チェックを変えて生成内容が変わったら自動生成の文に戻る */
+    var mcIdx = Number(el.dataset.idx);
+    var mcList = maintComments();
+    if (mcList[mcIdx] !== undefined) {
+      var mcAns = window.prompt('コメントを書き換えてください（空欄にするとこの行が消えます）', mcList[mcIdx]);
+      if (mcAns !== null) {
+        var mcNew = mcList.slice();
+        var mcText = String(mcAns).trim();
+        if (mcText) mcNew[mcIdx] = mcText; else mcNew.splice(mcIdx, 1);
+        state.maintCommentEdit = { sig: maintCommentsGenerated().join('\n'), list: mcNew };
+        save();
+        renderSheet('seimitsu');
       }
     }
   } else if (act === 'addrow') {
