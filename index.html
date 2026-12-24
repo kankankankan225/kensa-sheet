@@ -1207,20 +1207,15 @@ function maintCommentOverlay(topY) {
   return h;
 }
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
-   空白（題名と「メンテナンス　ヶ月ごと」の間）に表示し、推奨と比べられる形にする。
+   空白（題名と「メンテナンス　ヶ月ごと」の間）に通院歴だけ表示する。
    手書き用の空欄（下線）はそのまま。未入力なら何も表示しない */
 function maintHistoryOverlay(baseY) {
   var text = maintVisitText();
   if (!text) return '';
   var size = 10.5;
-  var suffix = '　→ 推奨';
-  var w = riskTextWidth(text, size) + riskTextWidth(suffix, 8.5);
+  var w = riskTextWidth(text, size);
   if (w > 360) size = Math.max(7, 10.5 * 360 / w);
-  var totalW = riskTextWidth(text, size) + riskTextWidth(suffix, 8.5);
-  var x = 215 - totalW / 2;
-  var h = sTxt(x, baseY, text, { size: size, fill: '#44586c', anchor: 'start', pe: false });
-  h += sTxt(x + riskTextWidth(text, size), baseY, suffix, { size: 8.5, fill: '#888', anchor: 'start', pe: false });
-  return h;
+  return sTxt(215, baseY, text, { size: size, fill: '#44586c', pe: false });
 }
 /* 歯周病治療計画ブロックが出る場合（回数入力あり）は推奨期間ブロックがないため、
    「今までのメンテ間隔」は治療計画の題名行の右端に小さく表示して消えないようにする */
