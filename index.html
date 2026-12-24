@@ -246,7 +246,7 @@
       <button class="docsel-btn" data-act="docsel" data-doc="seimitsu">精密検査<small>検査結果のシート</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="keikaku">治療計画<small>検査結果と治療の計画</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="planonly">治療計画のみ<small>診断・ポケットなし</small></button>
-      <button class="docsel-btn" data-act="docsel" data-doc="hotetsu">補綴カウンセリング<small>治療前後の比較</small></button>
+      <button class="docsel-btn" data-act="docsel" data-doc="hotetsu">中間<small>治療前後の比較</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="plancompare">プラン比較<small>治療の選択肢</small></button>
       <button class="docsel-btn" data-act="docsel" data-doc="after">アフター<small>今回の治療のまとめ</small></button>
     </div>
@@ -590,7 +590,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
 }
 /* ============ 一時保存（複数患者さん分・保存から7日で自動削除） ============ */
-var DOC_LABELS = { seimitsu: '精密検査', keikaku: '治療計画', planonly: '治療計画のみ', hotetsu: '補綴カウンセリング', plancompare: 'プラン比較', after: 'アフター' };
+var DOC_LABELS = { seimitsu: '精密検査', keikaku: '治療計画', planonly: '治療計画のみ', hotetsu: '中間', plancompare: 'プラン比較', after: 'アフター' };
 function loadSaves() {
   var arr = [];
   try {
