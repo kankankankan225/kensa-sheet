@@ -1115,16 +1115,15 @@ function bopCommentOverlay(doc) {
   }
   var h = '';
   if (doc === 'seimitsu') {
-    /* 前回BOP（y〜345）の下に置く。帯の幅は文字に合わせ、右の余白をなくす */
-    var bw = Math.min(374, Math.max(riskTextWidth(lines[0], 7.9), riskTextWidth(lines[1], 7.9)) + 18);
+    /* 前回BOP（y〜345）の下に置く。帯は水色の題名線と同じ幅（x28.6〜402） */
     var topY = String(state.prevBop || '').trim() ? 353 : 346;
-    h += sRect(28, topY, bw, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+    h += sRect(28.6, topY, 373.4, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
     h += sTxt(37, topY + 7.5, lines[0], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
     h += sTxt(37, topY + 16, lines[1], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
     return h;
   }
   var y2 = 338;
-  h += sRect(28, y2 - 22, 374, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+  h += sRect(28.6, y2 - 22, 373.4, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
   h += sTxt(36, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   h += sTxt(36, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   return h;
@@ -1204,14 +1203,12 @@ function maintCommentOverlay(topY) {
   var c = maintCommentLines();
   if (!c) return '';
   var lh = 10, y0 = topY + 12;
-  var bw = 0;
-  c.lines.forEach(function (t) { bw = Math.max(bw, riskTextWidth(t, c.size)); });
-  bw = Math.min(374, bw + 18);
-  var h = sRect(28, topY, bw, c.height, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
+  /* 帯は水色の題名線と同じ幅（x28.6〜402）まで伸ばす */
+  var h = sRect(28.6, topY, 373.4, c.height, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
   c.lines.forEach(function (t, i) {
     h += sTxt(37, y0 + i * lh, t, { size: c.size, fill: '#33503f', anchor: 'start', pe: false });
   });
-  h += sHit(28, topY, bw, c.height, 'maintcomment', '');
+  h += sHit(28.6, topY, 373.4, c.height, 'maintcomment', '');
   return h;
 }
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
