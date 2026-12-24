@@ -518,6 +518,8 @@ function defaultState() {
     maintA: 0,
     maintAReason: '',
     maintInterval: '',
+    maintVisitType: '',
+    maintIntervalMonths: '',
     prevBop: '',
     hygiene: { plaque: '', interdental: '', calculus: '' },
     maintCommentEdit: null,
@@ -570,6 +572,8 @@ function migrateTable(tblName, memoName) {
   for (var kk in state.chartK) { if (typeof state.chartK[kk] !== 'string') delete state.chartK[kk]; }
   if (state.snack === undefined) state.snack = '';
   if (state.maintInterval === undefined) state.maintInterval = '';
+  if (state.maintVisitType === undefined) state.maintVisitType = '';
+  if (state.maintIntervalMonths === undefined) state.maintIntervalMonths = '';
   if (state.prevBop === undefined) state.prevBop = '';
   if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
   ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
@@ -1077,17 +1081,41 @@ function progOverlay(doc) {
    ポケット貼付欄の下部（貼付表の下・治療計画ブロックの直上の余白）に表示。
    チェックなしでは何も出さない。精密検査はメンテ通院者向けの文に変える。
    貼付欄の下端は精密検査 y368／治療計画 y348 なので、コメント2行はその直上に置く */
+/* 通院歴の表示文：定期／不定期／症状のみの3タイプ。未選択は表示なし。
+   旧自由入力（maintInterval）だけある場合は従来表示のまま壊さない */
+function maintVisitText() {
+  var t = state.maintVisitType || '';
+  if (t === 'regular') {
+    var m = String(state.maintIntervalMonths || '').trim();
+    return m ? '今までのメンテ間隔：' + m + 'ヶ月ごと' : '今までの通院：定期的に来ている';
+  }
+  if (t === 'irregular') return '今までの通院：不定期';
+  if (t === 'symptom') return '今までの通院：症状があるときのみ';
+  var legacy = String(state.maintInterval || '').trim();
+  return legacy ? '今までのメンテ間隔：' + legacy : '';
+}
+function isRegularVisitor() {
+  if (state.maintVisitType) return state.maintVisitType === 'regular';
+  return !!String(state.maintInterval || '').trim(); /* 旧自由入力は定期扱い */
+}
 function bopCommentOverlay(doc) {
   var on = doc === 'seimitsu' ? !!(state.riskS && state.riskS[4]) : !!(state.riskK && state.riskK[2]);
   if (!on) return '';
-  var lines = doc === 'seimitsu'
-    ? ['せっかくメンテナンスに通っていただいているのに、出血が続くのはもったいないです。',
-       '歯科医院でのケアに加えて、毎日の歯みがきと歯間ケアを続けていきましょう。']
-    : ['出血は歯ぐきの炎症のサインです。歯科医院でのケアに加えて、',
-       '毎日の歯みがきと歯間ケアを続けていきましょう。'];
-  var y2 = doc === 'seimitsu' ? 358 : 338;
+  var lines;
+  if (doc === 'seimitsu' && isRegularVisitor()) {
+    lines = ['せっかくメンテナンスに通っていただいているのに、出血が続くのはもったいないです。',
+             '歯科医院でのケアに加えて、毎日の歯みがきと歯間ケアを続けていきましょう。'];
+  } else if (doc === 'seimitsu') {
+    /* 不定期・症状のみ・未選択：定期通院のメリットを伝える文 */
+    lines = ['定期的に通うことで、悪くなる前に見つけられます。',
+             '歯科医院でのケアに加えて、毎日の歯みがきと歯間ケアを続けていきましょう。'];
+  } else {
+    lines = ['出血は歯ぐきの炎症のサインです。歯科医院でのケアに加えて、',
+             '毎日の歯みがきと歯間ケアを続けていきましょう。'];
+  }
+  var y2 = doc === 'seimitsu' ? 369 : 338;
   var h = '';
-  h += sRect(28, y2 - 22, 374, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+  h += sRect(28, y2 - (doc === 'seimitsu' ? 21 : 22), 374, doc === 'seimitsu' ? 25 : 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
   h += sTxt(36, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   h += sTxt(36, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   return h;
@@ -1167,9 +1195,8 @@ function maintCommentOverlay() {
    手書き用の空欄（下線）はそのまま。未入力なら何も表示しない */
 function maintHistoryOverlay(dy) {
   dy = dy || 0;
-  var mi = String(state.maintInterval || '').trim();
-  if (!mi) return '';
-  var text = '今までのメンテ間隔：' + mi;
+  var text = maintVisitText();
+  if (!text) return '';
   var size = 11;
   var w = riskTextWidth(text, size);
   if (w > 340) size = Math.max(7, 11 * 340 / w);
@@ -1180,9 +1207,8 @@ function maintHistoryOverlay(dy) {
 /* 歯周病治療計画ブロックが出る場合（回数入力あり）は推奨期間ブロックがないため、
    「今までのメンテ間隔」は治療計画の題名行の右端に小さく表示して消えないようにする */
 function maintIntervalTitleOverlay() {
-  var mi = String(state.maintInterval || '').trim();
-  if (!mi) return '';
-  var text = '今までのメンテ間隔：' + mi;
+  var text = maintVisitText();
+  if (!text) return '';
   var size = 8.5;
   var w = riskTextWidth(text, size);
   if (w > 240) size = Math.max(6.5, 8.5 * 240 / w);
@@ -1190,19 +1216,20 @@ function maintIntervalTitleOverlay() {
   h += sTxt(402, 381, text, { size: size, fill: '#44586c', anchor: 'end', pe: false });
   return h;
 }
-/* 前回の出血率（BOP）：精密検査のみ、「歯周ポケットの検査結果」題名行の右端に表示
-   （貼付表と見比べられる位置。貼付表は題名の下、BOPコメントは貼付欄の下部なので重ならない）。
-   未入力なら何も表示しない */
+/* 前回の出血率（BOP）：精密検査のみ、貼付画像の下（画像内の
+   「プラーク付着率／出血率／排膿率」の行の下あたり）に表示し、今回の
+   出血率と見比べられる位置にする。貼付位置は元の位置から約13マス下に
+   ずらす前提で、出血率行の下端はy338付近。その下に前回BOP（y342）、
+   さらに下にBOPコメント帯（y346〜373）、治療計画／メンテナンス題名は
+   y381なので重ならない。未入力なら何も表示しない */
 function prevBopOverlay() {
   var pb = String(state.prevBop || '').trim();
   if (!pb) return '';
   var text = '前回の出血率（BOP）：' + pb + (/^[0-9]+(\.[0-9]+)?$/.test(pb) ? '%' : '');
   var size = 8.5;
   var w = riskTextWidth(text, size);
-  if (w > 200) size = Math.max(6.5, 8.5 * 200 / w);
-  var h = sRect(196, 187, 210, 10.5, { fill: '#fefffe', attrs: ' pointer-events="none"' });
-  h += sTxt(402, 198, text, { size: size, fill: '#44586c', anchor: 'end', pe: false });
-  return h;
+  if (w > 220) size = Math.max(7, 8.5 * 220 / w);
+  return sTxt(402, 343, text, { size: size, weight: 600, fill: '#44586c', anchor: 'end', pe: false });
 }
 
 function sheetTitles(doc) {
@@ -3201,12 +3228,18 @@ function renderQuestions() {
     qBtn('snackans', 'rare', 'あまりしない', state.snack === 'rare') +
     qBtn('snackans', 'regular', '規則的', state.snack === 'regular') +
     qBtn('snackans', 'irregular', '不規則', state.snack === 'irregular') + '</div></div>';
-  /* 9. 通院歴（精密検査のみ・任意）：シート左上に表示。未入力なら表示なし */
+  /* 9. 通院歴（精密検査のみ・任意）：3タイプ選択。未選択なら表示なし。
+     旧自由入力データがある場合はその表示を維持する（タイプを選ぶと切り替わる） */
   if (state.doc === 'seimitsu') {
-    h += '<div class="q"><div class="q-title"><span class="q-num">9</span>通院歴は？（空欄でも大丈夫です）</div><div class="q-opts">' +
-      '<span class="q-note">今までのメンテ間隔 <input type="text" data-bind="maintinterval" value="' + esc(state.maintInterval || '') + '" style="width:120px;font-size:16px;padding:6px"></span>' +
+    var vt = state.maintVisitType || '';
+    h += '<div class="q"><div class="q-title"><span class="q-num">9</span>通院歴は？（選ばなくても大丈夫です）</div><div class="q-opts">' +
+      qBtn('maintvisit', 'regular', '定期的に来ている', vt === 'regular') +
+      qBtn('maintvisit', 'irregular', '来たり来なかったり（不定期）', vt === 'irregular') +
+      qBtn('maintvisit', 'symptom', '症状があるときだけ', vt === 'symptom') +
+      (vt === 'regular' ? '<span class="q-note"><input type="text" inputmode="numeric" data-bind="maintmonths" value="' + esc(state.maintIntervalMonths || '') + '" style="width:64px;font-size:16px;padding:6px;text-align:center"> ヶ月ごと</span>' : '') +
+      '</div><div class="q-opts">' +
       '<span class="q-note">前回の出血率（BOP） <input type="text" inputmode="decimal" data-bind="prevbop" value="' + esc(state.prevBop || '') + '" style="width:80px;font-size:16px;padding:6px;text-align:center"> %</span>' +
-      '</div><div class="q-note">メンテ間隔はメンテナンス推奨期間のところに、前回の出血率は歯周ポケットの検査結果の題名の近くに表示されます。入れた項目だけ表示されます。</div></div>';
+      '</div><div class="q-note">通院歴はメンテナンス推奨期間のところに、前回の出血率は貼付画像の下に表示されます。同じボタンをもう一度押すと未選択に戻ります。</div></div>';
     /* 10. 衛生士チェック（精密検査のみ・任意）：メンテナンス欄にコメントを自動生成。
        同じボタンをもう一度押すと未選択に戻る */
     var hg = state.hygiene || {};
@@ -3838,6 +3871,10 @@ document.addEventListener('click', function (e) {
     var hgField = el.dataset.field;
     state.hygiene[hgField] = state.hygiene[hgField] === el.dataset.val ? '' : el.dataset.val;
     save(); renderSheet('seimitsu'); renderQuestions();
+  } else if (act === 'maintvisit') {
+    /* 通院歴3タイプ：同じ値をもう一度押すと未選択に戻る */
+    state.maintVisitType = state.maintVisitType === el.dataset.val ? '' : el.dataset.val;
+    save(); renderSheet('seimitsu'); renderQuestions();
   } else if (act === 'plannone') {
     state.perioPlan.none = !state.perioPlan.none;
     if (state.perioPlan.none) { state.perioPlan.upper = ''; state.perioPlan.lower = ''; }
@@ -4186,6 +4223,7 @@ document.addEventListener('input', function (e) {
   else if (bind === 'plower') state.perioPlan.lower = el.value;
   else if (bind === 'periocomp') { if (!state.perioComp || typeof state.perioComp !== 'object') state.perioComp = {}; state.perioComp[el.dataset.key] = el.value; }
   else if (bind === 'maintinterval') state.maintInterval = el.value;
+  else if (bind === 'maintmonths') state.maintIntervalMonths = el.value;
   else if (bind === 'prevbop') state.prevBop = el.value;
   save();
   if (bind === 'patient' || bind === 'date' || bind === 'firstdate' || bind === 'afterdate') {
@@ -4204,7 +4242,7 @@ document.addEventListener('input', function (e) {
     else { renderProgress(); syncPanelInputs(); }
   }
   if (bind === 'periocomp') renderSheet('after');
-  if (bind === 'maintinterval' || bind === 'prevbop') renderSheet('seimitsu');
+  if (bind === 'maintinterval' || bind === 'maintmonths' || bind === 'prevbop') renderSheet('seimitsu');
   if (bind === 'pupper' || bind === 'plower') {
     if (el.value.trim() !== '' && state.perioPlan.none) {
       state.perioPlan.none = false;
