@@ -883,6 +883,11 @@ function coverNameOverlay(doc) {
   if (state.patient) {
     h += '<text x="' + pos.cx + '" y="' + nameY + '" font-size="12" fill="#444" text-anchor="middle" font-family="' + FONT + '"><tspan font-weight="700">' + esc(state.patient) + '</tspan><tspan> 様</tspan></text>';
   }
+  /* アフター表紙：おつかれさまメッセージは本体ではなく表紙タイトルの下
+     （初診日・アフター日・患者名の下）に置く（ks148） */
+  if (doc === 'after') {
+    h += sTxt(pos.cx, nameY + 24, '治療おつかれさまでした。', { size: 11, fill: '#4a7aa3', pe: false });
+  }
   return h;
 }
 
@@ -1570,8 +1575,8 @@ function afterTitles() {
 
 
 /* アフター本体：左ページ、題名の線（y≈29）と「治療前／治療後」帯（y=54〜76）の間の
-   余白に、初診日〜アフター日とおつかれさまメッセージを中央揃えで出す（ks131）。
-   初診日が空欄ならアフター日だけ。表紙の表示はそのまま */
+   余白に、初診日〜アフター日を中央揃えで出す（ks131）。
+   初診日が空欄ならアフター日だけ。おつかれさまメッセージは表紙へ移した（ks148） */
 function afterDatesOverlay() {
   var h = '', dates = '';
   if (state.firstDate && state.afterDate) {
@@ -1581,9 +1586,7 @@ function afterDatesOverlay() {
   } else if (state.firstDate) {
     dates = '初診日 ' + fmtDate(state.firstDate);
   }
-  if (dates) h += sTxt(215, 40.5, dates, { size: 9, fill: '#444', pe: false });
-  h += sTxt(215, 50.5, '治療おつかれさまでした。',
-    { size: 8.5, fill: '#4a7aa3', pe: false });
+  if (dates) h += sTxt(215, 45, dates, { size: 9, fill: '#444', pe: false });
   return h;
 }
 /* アフター：部位ごとの材料一覧（例：右下6 金属（保険））。順番は歯式図の並び */
