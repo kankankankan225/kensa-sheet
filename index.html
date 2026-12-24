@@ -922,44 +922,32 @@ function perioOverlay(doc) {
   /* 診断・グレード・範囲は選んだ項目だけを出す。診断のステージとグレードの
      英字は塗りつぶしの丸で囲み、グレードは下に小さくリスク表記。
      範囲は見出しの下の行に小さく説明を出す */
-  var dgLabel = '';
-  DIAGS.forEach(function (dg) { if (p.diag === dg.sym) dgLabel = dg.label; });
-  var isStage = (p.diag === 'I' || p.diag === 'II' || p.diag === 'III' || p.diag === 'IV');
-  /* 診断結果は範囲ブロックの真ん中（x=82）に寄せ、四角い枠で囲む。
-     ステージのマークは「歯周炎」の下に、同じく真ん中に置く */
-  /* 左：上に診断名（改行なし）、下にイラスト */
-  h += sRect(28, 38, 336, 98, { fill: '#ffffff', attrs: ' pointer-events="none"' });
-  if (p.diag && isStage) {
-    h += sTxt(72, 58, '歯周炎', { size: 14, weight: 700, fill: '#44586c', pe: false });
-    h += '<circle cx="106" cy="53" r="10" fill="#d7e5f5" pointer-events="none"/>';
-    h += sTxt(106, 53, p.diag, { size: 9, weight: 700, fill: '#3a5a7c', base: 'central', pe: false });
-  } else if (p.diag) {
-    h += sTxt(82, 58, dgLabel, { size: 14, weight: 700, fill: '#44586c', pe: false });
-  }
-  /* 診断イラスト単体は下の進行ストリップ（perioProgOverlay）に置き換え */
-  h += sHit(24, 38, 116, 60, 'diagcycle', '');
-  /* 真ん中：上に範囲、下に限局型/広汎型 */
-  h += sTxt(186, 50, '範囲', { size: 10, fill: '#666', pe: false });
+  /* 左上の診断名単体表示は削除（進行ストリップの○で示す）。
+     配置順：診断結果の題名→進行ストリップ（y38〜110）→範囲・グレード（y110〜172）→ポケット題名（y178、変更なし）。
+     範囲とグレードは左ページ幅（x28〜402）に等間隔（中心x130／300） */
+  h += sRect(16, 110, 400, 62, { fill: '#ffffff', attrs: ' pointer-events="none"' });
+  /* 左：範囲 */
+  h += sTxt(130, 122, '範囲', { size: 10, fill: '#666', pe: false });
   if (p.extent) {
-    h += sTxt(186, 74, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
-    h += sTxt(186, 90, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
+    h += sTxt(130, 144, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
+    h += sTxt(130, 159, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
   }
-  h += sHit(140, 38, 92, 60, 'extentcycle', '');
-  /* 右：グレード（今まで通り） */
+  h += sHit(70, 110, 120, 58, 'extentcycle', '');
+  /* 右：グレード */
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
-  if (!gradeNA) h += sTxt(240, 50, 'グレード（進行リスク）', { size: 10, fill: '#666', anchor: 'start', pe: false });
+  if (!gradeNA) h += sTxt(300, 122, 'グレード（進行リスク）', { size: 10, fill: '#666', pe: false });
   if (!gradeNA && p.grade) {
     var gi = p.grade === 'A' ? 0 : p.grade === 'B' ? 1 : 2;
-    h += '<circle cx="290" cy="72" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
-    h += sTxt(290, 72, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
-    h += sTxt(290, 94, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
+    h += '<circle cx="300" cy="142" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
+    h += sTxt(300, 142, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
+    h += sTxt(300, 161, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
   }
-  if (!gradeNA) h += sHit(230, 42, 120, 56, 'gradecycle', '');
+  if (!gradeNA) h += sHit(240, 110, 120, 58, 'gradecycle', '');
   return h;
 }
 
 /* 歯周病の進行ストリップ：健康〜ステージIVを横一列に並べ、現在の診断を○で囲む。
-   ポケット貼付欄の題名を y160→178 に下げて確保した場所（y100〜168）に描く。
+   診断結果の題名の直下（y38〜110）に描く。範囲・グレードはその下、ポケット題名は y178 のまま。
    土台画像の元の題名・表を消す白塗りの後に描く必要があるため、renderSheet の最後に呼ぶ */
 var PERIO_PROG_COLS = [
   { sym: 'H', chip: '健康', name: '健康', color: '#dcefe2' },
@@ -971,17 +959,17 @@ var PERIO_PROG_COLS = [
 ];
 function perioProgOverlay() {
   var p = state.perio, h = '';
-  h += sRect(16, 100, 400, 68, { fill: '#fefffe', attrs: ' pointer-events="none"' });
+  h += sRect(16, 38, 400, 72, { fill: '#fefffe', attrs: ' pointer-events="none"' });
   for (var i = 0; i < PERIO_PROG_COLS.length; i++) {
     var c = PERIO_PROG_COLS[i], cx = 59.2 + i * 62.3;
     var cur = (p.diag === c.sym);
-    if (i > 0) h += '<line x1="' + (cx - 31.2) + '" y1="106" x2="' + (cx - 31.2) + '" y2="168" stroke="#e3e3e3" stroke-width="0.7" pointer-events="none"/>';
-    h += sRect(cx - 24, 104, 48, 13, { rx: 6.5, fill: c.color, attrs: ' pointer-events="none"' });
-    h += sTxt(cx, 113.5, c.chip, { size: 8.5, weight: 600, fill: '#444', pe: false });
-    if (PERIO_IMGS[c.sym]) h += '<image href="' + PERIO_IMGS[c.sym] + '" x="' + (cx - 25) + '" y="119" width="50" height="36" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-    h += sTxt(cx, 166, c.name, { size: 7.5, weight: cur ? 700 : 400, fill: cur ? '#b71c1c' : '#555', pe: false });
+    if (i > 0) h += '<line x1="' + (cx - 31.2) + '" y1="44" x2="' + (cx - 31.2) + '" y2="106" stroke="#e3e3e3" stroke-width="0.7" pointer-events="none"/>';
+    h += sRect(cx - 24, 42, 48, 13, { rx: 6.5, fill: c.color, attrs: ' pointer-events="none"' });
+    h += sTxt(cx, 51.5, c.chip, { size: 8.5, weight: 600, fill: '#444', pe: false });
+    if (PERIO_IMGS[c.sym]) h += '<image href="' + PERIO_IMGS[c.sym] + '" x="' + (cx - 25) + '" y="57" width="50" height="36" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    h += sTxt(cx, 104, c.name, { size: 7.5, weight: cur ? 700 : 400, fill: cur ? '#b71c1c' : '#555', pe: false });
     if (cur) {
-      h += '<ellipse cx="' + cx + '" cy="130" rx="30" ry="32" fill="none" stroke="#e57373" stroke-width="2.4" pointer-events="none"/>';
+      h += '<ellipse cx="' + cx + '" cy="67" rx="30" ry="27" fill="none" stroke="#e57373" stroke-width="2.4" pointer-events="none"/>';
     }
   }
   return h;
@@ -1059,7 +1047,7 @@ function sheetTitles(doc) {
     h += sheetTitle(446, 294.5, 'むし歯の進行と治療方法', 794);
     h += sRect(428, 449, 378, 16, { fill: '#fefffe' });
     h += sheetTitle(446, 461.5, '歯の検査結果', 794);
-    h += sRect(16, 152, 400, 76, { fill: '#fefffe' });
+    h += sRect(16, 164, 400, 64, { fill: '#fefffe' });
     h += sheetTitle(28, 178, '歯周ポケットの検査結果', 402);
   }
   return h;
@@ -1413,7 +1401,7 @@ function riskSeimitsu() {
 function planOverlayKeikaku() {
   /* 治療計画：ポケット見出しは上へ詰め、計画ブロックは精密検査と同じ場所に配置し、下に必ずリスクチェックを出す */
   var pp = state.perioPlan, t = planTotals(), h = '';
-  h += sRect(16, 152, 400, 76, { fill: '#fefffe' });
+  h += sRect(16, 164, 400, 64, { fill: '#fefffe' });
   h += sheetTitle(28, 178, '歯周ポケットの検査結果', 402);
   h += sRect(16, 348, 404, 247, { fill: '#fefffe' });
   h += sheetTitle(28, 361, '歯周病治療計画', 402);
