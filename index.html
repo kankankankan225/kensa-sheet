@@ -520,7 +520,7 @@ function defaultState() {
     maintInterval: '',
     maintVisitType: '',
     maintIntervalMonths: '',
-    prevBop: '',
+    prevBop: '', prevBopDate: '',
     hygiene: { plaque: '', interdental: '', calculus: '' },
     maintCommentEdit: null,
     snack: ''
@@ -575,6 +575,7 @@ function migrateTable(tblName, memoName) {
   if (state.maintVisitType === undefined) state.maintVisitType = '';
   if (state.maintIntervalMonths === undefined) state.maintIntervalMonths = '';
   if (state.prevBop === undefined) state.prevBop = '';
+  if (state.prevBopDate === undefined) state.prevBopDate = '';
   if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
   ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
   if (state.maintCommentEdit !== null && (typeof state.maintCommentEdit !== 'object' || (typeof state.maintCommentEdit.text !== 'string' && !Array.isArray(state.maintCommentEdit.list)))) state.maintCommentEdit = null;
@@ -1258,6 +1259,9 @@ function prevBopOverlay() {
   var pb = String(state.prevBop || '').trim();
   if (!pb) return '';
   var text = '前回の出血率（BOP）：' + pb + (/^[0-9]+(\.[0-9]+)?$/.test(pb) ? '%' : '');
+  var pd = String(state.prevBopDate || '').trim();
+  var dm = pd.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (dm) text += '（' + dm[1] + '年' + Number(dm[2]) + '月' + Number(dm[3]) + '日）';
   var size = 8.5;
   var w = riskTextWidth(text, size);
   if (w > 220) { size = Math.max(7, 8.5 * 220 / w); w = riskTextWidth(text, size); }
@@ -3305,6 +3309,7 @@ function renderQuestions() {
       (vt === 'regular' ? '<span class="q-note"><input type="text" inputmode="numeric" data-bind="maintmonths" value="' + esc(state.maintIntervalMonths || '') + '" style="width:64px;font-size:16px;padding:6px;text-align:center"> ヶ月ごと</span>' : '') +
       '</div><div class="q-opts">' +
       '<span class="q-note">前回の出血率（BOP） <input type="text" inputmode="decimal" data-bind="prevbop" value="' + esc(state.prevBop || '') + '" style="width:80px;font-size:16px;padding:6px;text-align:center"> %</span>' +
+      '<span class="q-note">前回BOPの日付 <input type="date" data-bind="prevbopdate" value="' + esc(state.prevBopDate || '') + '" style="font-size:16px;padding:6px"></span>' +
       '</div><div class="q-note">通院歴はメンテナンス推奨期間のところに、前回の出血率は貼付画像の下に表示されます。同じボタンをもう一度押すと未選択に戻ります。</div></div>';
     /* 10. 衛生士チェック（精密検査のみ・任意）：メンテナンス欄にコメントを自動生成。
        同じボタンをもう一度押すと未選択に戻る */
@@ -4291,6 +4296,7 @@ document.addEventListener('input', function (e) {
   else if (bind === 'maintinterval') state.maintInterval = el.value;
   else if (bind === 'maintmonths') state.maintIntervalMonths = el.value;
   else if (bind === 'prevbop') state.prevBop = el.value;
+  else if (bind === 'prevbopdate') state.prevBopDate = el.value;
   save();
   if (bind === 'patient' || bind === 'date' || bind === 'firstdate' || bind === 'afterdate') {
     renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('plancompare'); renderSheet('after');
