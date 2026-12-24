@@ -573,7 +573,7 @@ function migrateTable(tblName, memoName) {
   if (state.prevBop === undefined) state.prevBop = '';
   if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
   ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
-  if (state.maintCommentEdit !== null && (typeof state.maintCommentEdit !== 'object' || !Array.isArray(state.maintCommentEdit.list))) state.maintCommentEdit = null;
+  if (state.maintCommentEdit !== null && (typeof state.maintCommentEdit !== 'object' || (typeof state.maintCommentEdit.text !== 'string' && !Array.isArray(state.maintCommentEdit.list)))) state.maintCommentEdit = null;
   if (state.firstDate === undefined) state.firstDate = '';
   if (state.afterDate === undefined) state.afterDate = todayStr();
   if (state.afterMat === undefined || typeof state.afterMat !== 'object') state.afterMat = {};
@@ -1094,45 +1094,72 @@ function bopCommentOverlay(doc) {
 }
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
    メンテナンス推奨期間ブロックの空白（手書き下線の下〜リスク題名の上）に
-   患者さん向けコメントを自動生成する。最大3件まで（プラコン→歯間清掃→
-   歯石・着色→不適合→嚢胞の優先順）。何もなければ表示なし。
+   患者さん向けコメントを1つの文章として自動生成する。部品は最大3つまで
+   （プラコン→歯間清掃→歯石・着色→不適合→嚢胞の優先順）で、接続形を
+   工夫して文章として破綻しないようにする。何もなければ表示なし。
    生成されたコメントは確認画面でタップして書き換えられる（編集文は
    生成元の組み合わせと紐付けて保存し、チェックを変えたら自動生成に戻る） */
-function maintCommentsGenerated() {
-  var hg = state.hygiene || {}, list = [];
-  if (hg.plaque === 'good') list.push('お口の中がきれいに保てています。この調子で続けていきましょう');
-  else if (hg.plaque === 'mid') list.push('おおむねきれいに磨けています。歯と歯の間も意識していきましょう');
-  else if (hg.plaque === 'poor') list.push('汚れが残りやすいところがあります。毎日の歯みがきで少しずつ改善していきましょう');
-  if (hg.interdental === 'none') list.push('歯と歯の間の汚れは歯ブラシだけでは取れにくいので、フロスや歯間ブラシを毎日の習慣にしていきましょう');
-  if (hg.calculus === 'prone') list.push('歯石や着色が付きやすいタイプなので、定期的なクリーニングで落としていきましょう');
+function maintCommentGenerated() {
+  var hg = state.hygiene || {}, parts = [];
+  var inter = hg.interdental === 'none';
+  if (hg.plaque === 'good') parts.push('お口の中がきれいに保てています。この調子で続けていきましょう。');
+  else if (hg.plaque === 'mid') {
+    /* 歯間清掃の文が続くときは「歯と歯の間も意識して」を省いて重複を避ける */
+    parts.push(inter ? 'おおむねきれいに磨けていますが、' : 'おおむねきれいに磨けています。歯と歯の間も意識していきましょう。');
+  }
+  else if (hg.plaque === 'poor') parts.push('汚れが残りやすいところがあるので、毎日の歯みがきで少しずつ改善していきましょう。');
+  if (inter) {
+    var interText = '歯と歯の間の汚れは歯ブラシだけでは取れにくいため、フロスや歯間ブラシを毎日の習慣にしていきましょう。';
+    if (hg.plaque === 'poor') interText = 'また、' + interText;
+    parts.push(interText);
+  }
+  if (hg.calculus === 'prone') parts.push('歯石や着色が付きやすいタイプなので、定期的なクリーニングで落としていきましょう。');
   var has = { '不適': false, '嚢胞': false };
   for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
   if (state.riskS && state.riskS[7]) has['不適'] = true;
-  if (has['不適']) list.push('詰め物・被せ物の合っていないところは、次回も経過を見ていきましょう');
-  if (has['嚢胞']) list.push('根の先の影は、次回の検査でも経過を見ていきましょう');
-  return list.slice(0, 3);
+  var misfit = false;
+  if (has['不適']) { parts.push('詰め物・被せ物の合っていないところは、次回も経過を見ていきます。'); misfit = true; }
+  if (has['嚢胞']) parts.push(misfit ? '根の先の影も、次回の検査で経過を見ていきます。' : '根の先の影は、次回の検査でも経過を見ていきます。');
+  return parts.slice(0, 3).join('');
 }
-function maintComments() {
-  var gen = maintCommentsGenerated();
+function maintCommentText() {
+  var gen = maintCommentGenerated();
   var ed = state.maintCommentEdit;
-  if (ed && Array.isArray(ed.list) && ed.sig === gen.join('\n')) return ed.list.slice(0, 3);
+  if (ed && ed.sig === gen) {
+    if (typeof ed.text === 'string') return ed.text;
+    if (Array.isArray(ed.list)) return ed.list.join(''); /* 旧形式（行リスト） */
+  }
   return gen;
 }
+/* 文章を幅に合わせて折り返す（句読点の直後で切れるときはそちらを優先） */
+function wrapCommentText(text, size) {
+  var maxChars = Math.max(10, Math.floor(358 / size));
+  var lines = [], rest = String(text || '');
+  while (rest.length > maxChars) {
+    var cut = maxChars;
+    var punct = Math.max(rest.lastIndexOf('。', maxChars), rest.lastIndexOf('、', maxChars));
+    if (punct >= maxChars * 0.6) cut = punct + 1;
+    /* 「ましょう」等の途中で切れないよう、少しだけ延ばして語尾まで入れる */
+    var tail = rest.slice(cut, cut + 3);
+    if (/^(ょう。|う。|い。|す。)/.test(tail)) cut += tail.indexOf('。') + 1;
+    lines.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest) lines.push(rest);
+  return lines;
+}
 function maintCommentOverlay() {
-  var list = maintComments();
-  if (!list.length) return '';
-  /* 1件1行に収める。長い文があるときだけ字を少し落とす（下線y452.8〜リスク題名y493の間） */
-  var size = 8;
-  list.forEach(function (t) {
-    var w = riskTextWidth('・' + t, 8);
-    if (w > 358) size = Math.min(size, Math.max(5.5, 8 * 358 / w));
-  });
+  var text = maintCommentText();
+  if (!text) return '';
+  /* 最大3行に収める。長い文（編集文含む）のときだけ字を少し落とす */
+  var size = 8, lines = wrapCommentText(text, size);
+  while (lines.length > 3 && size > 6) { size -= 0.4; lines = wrapCommentText(text, size); }
   var lh = 10, y0 = 458;
-  var h = sRect(28, y0 - 9.5, 374, list.length * lh + 5, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
-  list.forEach(function (t, i) {
-    h += sTxt(36, y0 + i * lh, '・' + t, { size: size, fill: '#33503f', anchor: 'start', pe: false });
-    h += sHit(28, y0 + i * lh - 8, 374, lh, 'maintcomment', ' data-idx="' + i + '"');
+  var h = sRect(28, y0 - 9.5, 374, lines.length * lh + 5, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
+  lines.forEach(function (t, i) {
+    h += sTxt(36, y0 + i * lh, t, { size: size, fill: '#33503f', anchor: 'start', pe: false });
   });
+  h += sHit(28, y0 - 9.5, 374, lines.length * lh + 5, 'maintcomment', '');
   return h;
 }
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
@@ -1622,7 +1649,7 @@ function maintOverlaySeimitsu() {
   h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
   h += sheetTitle(28.6, 381, 'メンテナンス推奨期間', 402);
   /* コメントが出るときだけ全体を少し上げて、下線の下に3行分の余白を作る */
-  var dy = maintComments().length ? -8 : 0;
+  var dy = maintCommentText() ? -8 : 0;
   h += sTxt(96, 444 + dy, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
   h += sTxt(253, 444 + dy, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
   h += '<line x1="218" y1="' + (452.8 + dy) + '" x2="334" y2="' + (452.8 + dy) + '" stroke="#333" stroke-width="1" pointer-events="none"/>';
@@ -4124,18 +4151,14 @@ document.addEventListener('click', function (e) {
       }
     }
   } else if (act === 'maintcomment') {
-    /* 生成コメントの書き換え：タップした行を編集。空欄にするとその行が消える。
+    /* 生成コメントの書き換え：文章全体を編集。空欄にするとコメントが消える。
        編集文は生成元の組み合わせ（sig）と一緒に保存するので、一時保存でも残り、
        チェックを変えて生成内容が変わったら自動生成の文に戻る */
-    var mcIdx = Number(el.dataset.idx);
-    var mcList = maintComments();
-    if (mcList[mcIdx] !== undefined) {
-      var mcAns = window.prompt('コメントを書き換えてください（空欄にするとこの行が消えます）', mcList[mcIdx]);
+    var mcText = maintCommentText();
+    if (mcText) {
+      var mcAns = window.prompt('コメントを書き換えてください（空欄にするとコメントが消えます）', mcText);
       if (mcAns !== null) {
-        var mcNew = mcList.slice();
-        var mcText = String(mcAns).trim();
-        if (mcText) mcNew[mcIdx] = mcText; else mcNew.splice(mcIdx, 1);
-        state.maintCommentEdit = { sig: maintCommentsGenerated().join('\n'), list: mcNew };
+        state.maintCommentEdit = { sig: maintCommentGenerated(), text: String(mcAns).trim() };
         save();
         renderSheet('seimitsu');
       }
