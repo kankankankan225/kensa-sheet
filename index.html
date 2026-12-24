@@ -2892,6 +2892,8 @@ function buildRows(tblName) {
         var key = toothKey(row, idx);
         var cv = state.chartSC[key];
         if (!cv) { if (!state.chartS[key]) delete memo[key]; continue; }
+        /* IP（インプラント）と乳歯（A〜E切替）は計画欄の表に入れない */
+        if (cv === 'IP' || (state.deci && state.deci[key])) continue;
         if (cv === 'C0') { c0keysS.push(key); continue; }
         if (state.hiddenS && state.hiddenS[key]) continue;
         var m = memo[key] || {};
@@ -2935,7 +2937,10 @@ function buildRows(tblName) {
     }
     if (!c0keysS.length) delete memo['C0GROUPS'];
   } else {
-    var entriesK = chartEntries('chartK');
+    /* IP（インプラント）と乳歯（A〜E切替）は計画欄の表に入れない */
+    var entriesK = chartEntries('chartK').filter(function (en) {
+      return en.val !== 'IP' && !(state.deci && state.deci[en.key]);
+    });
     var c0list = entriesK.filter(function (en) { return en.val === 'C0'; });
     /* 同じ状態・同じ治療内容の歯は1行にまとめる（例：右上1・左上1の詰め物を同じ日に）。
        回数は「まとめて○回」と出す。治療内容が未入力の歯はまとめない */
