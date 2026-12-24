@@ -1116,17 +1116,19 @@ function bopCommentOverlay(doc) {
   }
   var h = '';
   if (doc === 'seimitsu') {
-    /* 前回BOP（y〜345）の下に置く。帯は水色の題名線と同じ幅（x28.6〜402） */
+    /* 前回BOP（y〜345）の下に置く。帯は貼付画像（歯周ポケット検査表）の
+       幅と揃える（表の左右端 x54〜376） */
     var topY = String(state.prevBop || '').trim() ? 353 : 346;
-    h += sRect(28.6, topY, 373.4, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-    h += sTxt(37, topY + 7.5, lines[0], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
-    h += sTxt(37, topY + 16, lines[1], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
+    h += sRect(54, topY, 322, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+    h += sTxt(63, topY + 7.5, lines[0], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
+    h += sTxt(63, topY + 16, lines[1], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
     return h;
   }
   var y2 = 338;
-  h += sRect(28.6, y2 - 22, 373.4, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-  h += sTxt(36, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
-  h += sTxt(36, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
+  /* 帯は貼付画像（歯周ポケット検査表）の幅と揃える（表の左右端 x54〜376） */
+  h += sRect(54, y2 - 22, 322, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+  h += sTxt(63, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
+  h += sTxt(63, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   return h;
 }
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
@@ -1252,10 +1254,14 @@ function prevBopOverlay() {
   var size = 8.5;
   var w = riskTextWidth(text, size);
   if (w > 220) { size = Math.max(7, 8.5 * 220 / w); w = riskTextWidth(text, size); }
-  /* 貼付画像の「出血率」の真下（中央）に、薄い帯付きで置いて浮かないようにする */
-  var bw = w + 18, bx = 215 - bw / 2;
-  var h = sRect(bx, 339, bw, 13, { rx: 6.75, fill: '#eef3f8', attrs: ' pointer-events="none"' });
-  h += sTxt(215, 348.5, text, { size: size, weight: 600, fill: '#44586c', pe: false });
+  /* 貼付画像の「出血率」の真下に、帯を表の幅（左右端 x54〜376）と揃えて置く。
+     色は20%以上が薄ピンク（注意）、20%未満が薄緑（良好） */
+  var num = parseFloat(pb);
+  var bandFill = '#eef3f8', bandText = '#44586c';
+  if (!isNaN(num) && num >= 20) { bandFill = '#fdecec'; bandText = '#7a3b3b'; }
+  else if (!isNaN(num)) { bandFill = '#eef6f1'; bandText = '#33503f'; }
+  var h = sRect(54, 339, 322, 13, { rx: 4, fill: bandFill, attrs: ' pointer-events="none"' });
+  h += sTxt(215, 348.5, text, { size: size, weight: 600, fill: bandText, pe: false });
   return h;
 }
 
