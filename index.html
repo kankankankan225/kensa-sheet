@@ -1101,34 +1101,31 @@ function isRegularVisitor() {
 function bopCommentOverlay(doc) {
   var on = doc === 'seimitsu' ? !!(state.riskS && state.riskS[4]) : !!(state.riskK && state.riskK[2]);
   if (!on) return '';
-  var lines;
-  /* 良くすると何がいいのか（メリット）を入れて、改善したいと思える文にする */
-  if (doc === 'seimitsu' && isRegularVisitor()) {
-    lines = ['せっかくメンテナンスに通っていただいているので、毎日のホームケアを加えると',
-             '出血が減って歯ぐきが引き締まってきます。大切な歯を長く守っていきましょう！'];
-  } else if (doc === 'seimitsu') {
-    /* 不定期・症状のみ・未選択：定期通院のメリットを伝える文 */
-    lines = ['定期的に通うことで、悪くなる前に見つけられます。毎日のホームケアと合わせると',
-             '出血が減り、大切な歯を長く守れます！'];
+  /* 1行コメント。次回がメンテ（精密検査で治療なし等）はポジティブな文、
+     治療がある場合と治療計画は、改善しないと歯周病が進むことが伝わる文にする */
+  var pp = state.perioPlan || {};
+  var hasTreat = (parseFloat(pp.upper) > 0) || (parseFloat(pp.lower) > 0);
+  var line;
+  if (doc === 'seimitsu' && !hasTreat) {
+    line = isRegularVisitor()
+      ? '毎日のホームケアを加えると出血が減り、大切な歯を長く守れます！'
+      : '定期的なメンテナンスとホームケアで、大切な歯を長く守れます！';
   } else {
-    lines = ['出血が減ると歯ぐきが引き締まり、大切な歯を長く守れます。',
-             '毎日の歯みがきと歯間ケアを続けていきましょう！'];
+    line = '出血が続くと歯周病が進んでしまうので、毎日のホームケアで改善していきましょう！';
   }
   var h = '';
   if (doc === 'seimitsu') {
-    /* 前回BOP（y〜345）の下に置く。帯は貼付画像（歯周ポケット検査表）の
+    /* 前回BOPの下に置く。帯は貼付画像（歯周ポケット検査表）の
        幅と揃える（表の左右端 x54〜376） */
-    var topY = String(state.prevBop || '').trim() ? 331 : 324;
-    h += sRect(54, topY, 322, 18, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-    h += sTxt(63, topY + 7.5, lines[0], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
-    h += sTxt(63, topY + 16, lines[1], { size: 7.9, fill: '#7a3b3b', anchor: 'start', pe: false });
+    var topY = String(state.prevBop || '').trim() ? 333 : 326;
+    h += sRect(54, topY, 322, 13, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+    h += sTxt(215, topY + 9.5, line, { size: 7.9, fill: '#7a3b3b', pe: false });
     return h;
   }
   var y2 = 316;
   /* 帯は貼付画像（歯周ポケット検査表）の幅と揃える（表の左右端 x54〜376） */
-  h += sRect(54, y2 - 22, 322, 27, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-  h += sTxt(63, y2 - 11, lines[0], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
-  h += sTxt(63, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
+  h += sRect(54, y2 - 16, 322, 15, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
+  h += sTxt(215, y2 - 5, line, { size: 8.2, fill: '#7a3b3b', pe: false });
   return h;
 }
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
