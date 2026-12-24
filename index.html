@@ -1111,7 +1111,7 @@ function bopCommentOverlay(doc) {
       ? '毎日のホームケアを加えると出血が減り、大切な歯を長く守れます！'
       : '定期的なメンテナンスとホームケアで、大切な歯を長く守れます！';
   } else {
-    line = '出血が続くと歯周病が進んでしまうので、毎日のホームケアで改善していきましょう！';
+    line = '出血が続くと歯周病が進むので、ホームケアと合わせてお互いに協力して治していきましょう！';
   }
   var h = '';
   if (doc === 'seimitsu') {
@@ -1119,13 +1119,13 @@ function bopCommentOverlay(doc) {
        幅と揃える（表の左右端 x54〜376） */
     var topY = String(state.prevBop || '').trim() ? 333 : 326;
     h += sRect(54, topY, 322, 13, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-    h += sTxt(215, topY + 9.5, line, { size: 7.9, fill: '#7a3b3b', pe: false });
+    h += sTxt(215, topY + 9.5, line, { size: line.length > 38 ? 7.2 : 7.9, fill: '#7a3b3b', pe: false });
     return h;
   }
   var y2 = 316;
   /* 帯は貼付画像（歯周ポケット検査表）の幅と揃える（表の左右端 x54〜376） */
   h += sRect(54, y2 - 16, 322, 15, { rx: 4, fill: '#fdf3f3', attrs: ' pointer-events="none"' });
-  h += sTxt(215, y2 - 5, line, { size: 8.2, fill: '#7a3b3b', pe: false });
+  h += sTxt(215, y2 - 5, line, { size: line.length > 38 ? 7.2 : 8.2, fill: '#7a3b3b', pe: false });
   return h;
 }
 /* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
