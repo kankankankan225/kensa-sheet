@@ -520,7 +520,7 @@ function defaultState() {
     maintInterval: '',
     maintVisitType: '',
     maintIntervalMonths: '',
-    prevBop: '', prevBopDate: '',
+    prevBop: '', prevBopDate: '', lastMaintDate: '',
     hygiene: { plaque: '', interdental: '', calculus: '' },
     maintCommentEdit: null,
     snack: ''
@@ -576,6 +576,7 @@ function migrateTable(tblName, memoName) {
   if (state.maintIntervalMonths === undefined) state.maintIntervalMonths = '';
   if (state.prevBop === undefined) state.prevBop = '';
   if (state.prevBopDate === undefined) state.prevBopDate = '';
+  if (state.lastMaintDate === undefined) state.lastMaintDate = '';
   if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
   ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
   if (state.maintCommentEdit !== null && (typeof state.maintCommentEdit !== 'object' || (typeof state.maintCommentEdit.text !== 'string' && !Array.isArray(state.maintCommentEdit.list)))) state.maintCommentEdit = null;
@@ -1090,7 +1091,11 @@ function maintVisitText() {
     var m = String(state.maintIntervalMonths || '').trim();
     return m ? '今まで：' + m + 'ヶ月ごと' : '今まで：定期的に来ている';
   }
-  if (t === 'irregular') return '今まで：不定期';
+  if (t === 'irregular') {
+    var ld = String(state.lastMaintDate || '').trim();
+    var lm = ld.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return '今まで：不定期' + (lm ? '（最後のメンテナンス ' + lm[1] + '年' + Number(lm[2]) + '月' + Number(lm[3]) + '日）' : '');
+  }
   if (t === 'symptom') return '今まで：症状があるときのみ';
   var legacy = String(state.maintInterval || '').trim();
   return legacy ? '今まで：' + legacy : '';
@@ -3319,6 +3324,7 @@ function renderQuestions() {
       qBtn('maintvisit', 'irregular', '来たり来なかったり（不定期）', vt === 'irregular') +
       qBtn('maintvisit', 'symptom', '症状があるときだけ', vt === 'symptom') +
       (vt === 'regular' ? '<span class="q-note"><input type="text" inputmode="numeric" data-bind="maintmonths" value="' + esc(state.maintIntervalMonths || '') + '" style="width:64px;font-size:16px;padding:6px;text-align:center"> ヶ月ごと</span>' : '') +
+      (vt === 'irregular' ? '<span class="q-note">最後のメンテナンス <input type="date" data-bind="lastmaintdate" value="' + esc(state.lastMaintDate || '') + '" style="font-size:16px;padding:6px"></span>' : '') +
       '</div><div class="q-opts">' +
       '<span class="q-note">前回の出血率（BOP） <input type="text" inputmode="decimal" data-bind="prevbop" value="' + esc(state.prevBop || '') + '" style="width:80px;font-size:16px;padding:6px;text-align:center"> %</span>' +
       '<span class="q-note">前回BOPの日付 <input type="date" data-bind="prevbopdate" value="' + esc(state.prevBopDate || '') + '" style="font-size:16px;padding:6px"></span>' +
@@ -4309,6 +4315,7 @@ document.addEventListener('input', function (e) {
   else if (bind === 'maintmonths') state.maintIntervalMonths = el.value;
   else if (bind === 'prevbop') state.prevBop = el.value;
   else if (bind === 'prevbopdate') state.prevBopDate = el.value;
+  else if (bind === 'lastmaintdate') state.lastMaintDate = el.value;
   save();
   if (bind === 'patient' || bind === 'date' || bind === 'firstdate' || bind === 'afterdate') {
     renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('plancompare'); renderSheet('after');
@@ -4326,7 +4333,7 @@ document.addEventListener('input', function (e) {
     else { renderProgress(); syncPanelInputs(); }
   }
   if (bind === 'periocomp') renderSheet('after');
-  if (bind === 'maintinterval' || bind === 'maintmonths' || bind === 'prevbop') renderSheet('seimitsu');
+  if (bind === 'maintinterval' || bind === 'maintmonths' || bind === 'prevbop' || bind === 'prevbopdate' || bind === 'lastmaintdate') renderSheet('seimitsu');
   if (bind === 'pupper' || bind === 'plower') {
     if (el.value.trim() !== '' && state.perioPlan.none) {
       state.perioPlan.none = false;
