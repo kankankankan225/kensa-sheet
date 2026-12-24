@@ -1139,7 +1139,13 @@ function bopCommentOverlay(doc) {
 function maintCommentGenerated() {
   var hg = state.hygiene || {}, parts = [];
   var inter = hg.interdental === 'none';
-  if (hg.plaque === 'good') parts.push('お口の中がきれいに保てています。日々のケアの成果ですね。この調子で一緒に守っていきましょう。');
+  /* 不定期・症状のみで口腔内がきれい（プラコン◎○）な人には、最後に
+     定期メンテナンスへの案内を付ける。その場合は重複する文を省く */
+  var invite = (state.maintVisitType === 'irregular' || state.maintVisitType === 'symptom') &&
+    (hg.plaque === 'good' || hg.plaque === 'mid');
+  if (hg.plaque === 'good') parts.push(invite
+    ? 'お口の中がきれいに保てています。日々のケアの成果ですね。'
+    : 'お口の中がきれいに保てています。日々のケアの成果ですね。この調子で一緒に守っていきましょう。');
   else if (hg.plaque === 'mid') {
     /* 歯間清掃の文が続くときは「歯と歯の間も意識して」を省いて重複を避ける */
     parts.push(inter ? 'おおむねきれいに磨けています。' : 'おおむねきれいに磨けています。歯と歯の間も意識できると、より良くなります。');
@@ -1150,14 +1156,16 @@ function maintCommentGenerated() {
     if (hg.plaque === 'poor') interText = 'また、' + interText;
     parts.push(interText);
   }
-  if (hg.calculus === 'prone') parts.push('定期的なクリーニングで、きれいな状態を保っていきましょう。');
+  if (hg.calculus === 'prone' && !invite) parts.push('定期的なクリーニングで、きれいな状態を保っていきましょう。');
   var has = { '不適': false, '嚢胞': false };
   for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
   if (state.riskS && state.riskS[7]) has['不適'] = true;
   var misfit = false;
   if (has['不適']) { parts.push('詰め物・被せ物の合っていないところは、次回も一緒に経過を見ていきましょう。'); misfit = true; }
   if (has['嚢胞']) parts.push(misfit ? '根の先の影も、次回の検査で一緒に経過を見ていきましょう。' : '根の先の影は、次回の検査でも一緒に経過を見ていきましょう。');
-  return parts.slice(0, 3).join('');
+  var text = parts.slice(0, 3).join('');
+  if (invite) text += 'このきれいな状態を保つために、定期的なメンテナンスで一緒に見守っていきましょう。';
+  return text;
 }
 function maintCommentText() {
   var gen = maintCommentGenerated();
