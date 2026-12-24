@@ -421,7 +421,7 @@ function afterMatLabelLines(key) {
   }
   if (m.core) lines.push('土台：' + m.core);
   if (m.crown) pushLabeled('被せ物', m.crown);
-  if (m.mat && !m.core && !m.crown) pushLabeled(state.chartA[key] === 4 ? '補綴' : '', m.mat);
+  if (m.mat && !m.core && !m.crown) pushLabeled('', m.mat);
   return lines;
 }
 var AFTER_DEFS = [
