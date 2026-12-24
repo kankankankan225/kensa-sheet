@@ -132,6 +132,10 @@
   .save-main { flex: 1; min-width: 0; }
   .save-name { font-size: 17px; font-weight: 700; color: #37474f; }
   .save-meta { font-size: 13px; color: #78909c; margin-top: 3px; }
+  .save-memo { font-size: 14px; color: #5d4037; margin-top: 5px; background: #fff; border: 1px dashed #ffca28; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; word-break: break-all; }
+  .save-memo-btn { border: 1px solid #ffca28; background: #fff; color: #8d6e00; border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; font-family: inherit; flex: none; }
+  .save-memo-bar { display: flex; align-items: center; gap: 10px; max-width: 1000px; margin: 10px auto 0; background: #fff8e1; border: 1.5px solid #ffe082; border-radius: 12px; padding: 10px 14px; font-size: 15px; color: #5d4037; box-sizing: border-box; }
+  .save-memo-bar .memo-text { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-all; }
   .save-del { border: 1px solid #ef9a9a; background: #fff; color: #c62828; border-radius: 999px; padding: 9px 18px; font-size: 14px; cursor: pointer; font-family: inherit; flex: none; }
   .wsave-btn { background: #ffb300; color: #4e342e; font-weight: 700; }
   .wizard-top { max-width: 1000px; margin: 14px auto 0; }
@@ -255,6 +259,7 @@
   <!-- ウィザード -->
   <div id="wizard" style="display:none">
     <div class="wizard-top"><button class="reselect-btn" data-act="wreselect">← 文書の選択に戻る</button></div>
+    <div class="save-memo-bar" id="save-memo-bar" style="display:none"><span class="memo-text" id="save-memo-text"></span><button class="save-memo-btn" data-act="savememoedit">メモを編集</button></div>
     <div class="stepbar" id="stepbar"></div>
 
     <div id="wstep-q">
@@ -495,6 +500,7 @@ function defaultState() {
     afterDate: todayStr(),
     afterMat: {},
     afterIns: {},
+    perioComp: { p45First: '', p45After: '', p6First: '', p6After: '', bleedFirst: '', bleedAfter: '' },
     perio: { diag: '', grade: '', extent: '', smoking: '', hba1c: '', bite: false, smokeStatus: '', diabStatus: '', biteAns: '', nightGuard: false },
     chartS: {}, chartSC: {}, chartK: {}, chartA: {}, chartH1: {}, chartH2: {}, chartP1: {}, chartP2: {}, chartP3: {}, planAmt: { 1: {}, 2: {}, 3: {} }, planAmtAuto: { 1: {}, 2: {}, 3: {} }, planIns: { 1: {}, 2: {}, 3: {} }, planSite: { 1: {}, 2: {}, 3: {} }, planHidden: { 1: {}, 2: {}, 3: {} }, planMemo: { 1: '', 2: '', 3: '' }, planCount: 3, deci: {}, hiddenK: {}, hiddenS: {},
     riskK: [false, false, false, false, false],
@@ -563,6 +569,8 @@ function migrateTable(tblName, memoName) {
   if (state.afterDate === undefined) state.afterDate = todayStr();
   if (state.afterMat === undefined || typeof state.afterMat !== 'object') state.afterMat = {};
   if (state.afterIns === undefined || typeof state.afterIns !== 'object') state.afterIns = {};
+  if (state.perioComp === undefined || typeof state.perioComp !== 'object') state.perioComp = {};
+  ['p45First', 'p45After', 'p6First', 'p6After', 'bleedFirst', 'bleedAfter'].forEach(function (pk) { if (state.perioComp[pk] === undefined) state.perioComp[pk] = ''; });
   if (state.planMemo === undefined || typeof state.planMemo !== 'object') state.planMemo = { 1: '', 2: '', 3: '' };
   var snackMap = { 'あまりしない': 'rare', '規則的': 'regular', '不規則': 'irregular' };
   if (snackMap[state.snack]) state.snack = snackMap[state.snack];
@@ -608,18 +616,61 @@ function saveProgress(st) {
   if (st.perio && st.perio.diag) parts.push('診断入力あり');
   return parts.length ? parts.join('・') : '入力途中';
 }
+var currentSaveId = null;
+var currentSaveMemo = '';
+function renderSaveMemo() {
+  var bar = document.getElementById('save-memo-bar');
+  if (!bar) return;
+  if (currentSaveMemo) {
+    bar.style.display = '';
+    document.getElementById('save-memo-text').textContent = '一時保存メモ：' + currentSaveMemo;
+  } else {
+    bar.style.display = 'none';
+  }
+}
 function tempSave() {
+  var memoAns = window.prompt('一時保存のメモを入力してください（任意・空欄でも保存できます。例：P検査待ち、当日に計画を入れる）', currentSaveMemo || '');
+  if (memoAns === null) return;
+  currentSaveMemo = String(memoAns).trim();
   var arr = loadSaves();
-  arr.unshift({
-    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-    savedAt: Date.now(),
-    patient: state.patient || '',
-    doc: state.doc,
-    step: uiStepIdx,
-    state: JSON.parse(JSON.stringify(state))
-  });
+  var entry = null;
+  if (currentSaveId) arr.forEach(function (x) { if (x.id === currentSaveId) entry = x; });
+  if (entry) {
+    entry.savedAt = Date.now();
+    entry.patient = state.patient || '';
+    entry.doc = state.doc;
+    entry.step = uiStepIdx;
+    entry.memo = currentSaveMemo;
+    entry.state = JSON.parse(JSON.stringify(state));
+    arr = [entry].concat(arr.filter(function (x) { return x.id !== entry.id; }));
+  } else {
+    entry = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      savedAt: Date.now(),
+      patient: state.patient || '',
+      doc: state.doc,
+      step: uiStepIdx,
+      memo: currentSaveMemo,
+      state: JSON.parse(JSON.stringify(state))
+    };
+    currentSaveId = entry.id;
+    arr.unshift(entry);
+  }
   storeSaves(arr);
+  renderSaveMemo();
   window.alert('一時保存しました（' + (state.patient || '名前未入力') + '／' + (DOC_LABELS[state.doc] || state.doc) + '）。トップページの「保存中」から再開できます。');
+}
+function editSaveMemo(id) {
+  var arr = loadSaves();
+  var sv = null;
+  arr.forEach(function (x) { if (x.id === id) sv = x; });
+  if (!sv) return;
+  var ans = window.prompt('一時保存のメモを入力してください（空欄で消えます）', sv.memo || '');
+  if (ans === null) return;
+  sv.memo = String(ans).trim();
+  storeSaves(arr);
+  if (currentSaveId === id) { currentSaveMemo = sv.memo; renderSaveMemo(); }
+  renderSaves();
 }
 function renderSaves() {
   var box = document.getElementById('saves-box');
@@ -634,7 +685,10 @@ function renderSaves() {
     var when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     h += '<div class="save-item" data-act="saveresume" data-id="' + esc(sv.id) + '">' +
       '<div class="save-main"><div class="save-name">' + esc(sv.patient || '名前未入力') + '</div>' +
-      '<div class="save-meta">' + esc(DOC_LABELS[sv.doc] || sv.doc) + '／' + esc(saveProgress(sv.state || {})) + '／' + when + ' 保存</div></div>' +
+      '<div class="save-meta">' + esc(DOC_LABELS[sv.doc] || sv.doc) + '／' + esc(saveProgress(sv.state || {})) + '／' + when + ' 保存</div>' +
+      (sv.memo ? '<div class="save-memo">メモ：' + esc(sv.memo) + '</div>' : '') +
+      '</div>' +
+      '<button class="save-memo-btn" data-act="savememo" data-id="' + esc(sv.id) + '">メモ</button>' +
       '<button class="save-del" data-act="savedel" data-id="' + esc(sv.id) + '">削除</button></div>';
   });
   list.innerHTML = h;
@@ -648,6 +702,8 @@ function resumeSave(id) {
   var parsed = sv.state || {};
   for (var k in d0) { if (parsed[k] !== undefined) d0[k] = parsed[k]; }
   state = d0;
+  currentSaveId = sv.id;
+  currentSaveMemo = sv.memo || '';
   uiPhase = 'wizard';
   uiStepIdx = (typeof sv.step === 'number') ? sv.step : 0;
   save(); renderAll();
@@ -656,6 +712,7 @@ function resumeSave(id) {
 function deleteSave(id) {
   if (!window.confirm('この一時保存を削除しますか？')) return;
   storeSaves(loadSaves().filter(function (x) { return x.id !== id; }));
+  if (currentSaveId === id) { currentSaveId = null; currentSaveMemo = ''; renderSaveMemo(); }
   renderSaves();
 }
 function esc(s) {
@@ -684,15 +741,16 @@ var CHART_K = {
   valUpY: 55.5, valLoY: 183.5
 };
 /* アフターの歯式図には枠線がないため、歯のイラスト自体の中心位置（実測）からセル境界を決める */
-/* 歯列イラストは元の縦横比のまま（上880×125・下880×114を幅340で表示＝高さ48.3／44）。
+/* 歯列イラストは元の縦横比のまま（上880×125・下880×114を幅320で表示＝高さ45.5／41.4。
+   材料ラベルを2段にずらす帯を確保するため幅340から少し縮めた。ks143）。
    歯の中心・セル境界は元の実測位置を同じ倍率で縮めたもの */
 var CHART_A = {
-  bU: [424.0, 449.0, 471.9, 495.6, 517.8, 538.3, 557.5, 575.3, 593.6, 612.0, 630.1, 649.4, 669.6, 691.1, 715.2, 738.9, 764.0],
-  bL: [424.0, 452.7, 479.0, 504.4, 525.7, 544.3, 561.4, 576.8, 591.8, 606.4, 622.0, 639.0, 657.6, 680.2, 707.2, 734.8, 764.0],
+  bU: [434.0, 457.5, 479.1, 501.4, 522.3, 541.6, 559.6, 576.4, 593.6, 610.9, 628.0, 646.1, 665.2, 685.4, 708.1, 730.4, 754.0],
+  bL: [434.0, 461.0, 485.8, 509.7, 529.7, 547.2, 563.3, 577.8, 591.9, 605.7, 620.4, 636.4, 653.9, 675.1, 700.5, 726.5, 754.0],
   top: 28, mid: 108.3, bot: 180, numUpY: 104.8, numLoY: 111.8,
-  cU: [438.0, 460.0, 483.8, 507.5, 528.2, 548.4, 566.5, 584.0, 603.0, 621.0, 639.3, 659.4, 679.6, 702.6, 727.9, 750.0],
-  cL: [439.8, 465.6, 492.6, 516.1, 535.2, 553.4, 569.4, 584.4, 599.2, 613.8, 630.1, 647.8, 667.4, 693.0, 721.3, 748.2],
-  circUpY: 89, circLoY: 127
+  cU: [447.2, 467.9, 490.3, 512.6, 532.1, 551.1, 568.1, 584.6, 602.5, 619.4, 636.6, 655.6, 674.6, 696.2, 720.0, 740.8],
+  cL: [448.9, 473.2, 498.6, 520.7, 538.7, 555.8, 570.8, 585.0, 598.9, 612.6, 628.0, 644.6, 663.1, 687.2, 713.8, 739.1],
+  circUpY: 90, circLoY: 126
 };
 function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
 /* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし。
@@ -1048,14 +1106,15 @@ function chartOverlayA() {
      上下の隙間は番号と十字線が入る分だけ残して詰める */
   /* 白消しは元の歯式・凡例（〜y≈155）まで。y=181まで消すと「歯周ポケット」題名（y=182）を消してしまう（ks131） */
   h += sRect(386, 29, 432, 132, { fill: '#ffffff', attrs: ' pointer-events="none"' });
-  /* 元イラストの縦横比そのまま（横に伸ばさない）。幅340・上は高さ48.3、下は44 */
-  h += '<image href="' + AFTER_TEETH.U + '" x="424" y="53" width="340" height="48.3" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-  h += '<image href="' + AFTER_TEETH.L + '" x="424" y="115.3" width="340" height="44" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+  /* 元イラストの縦横比そのまま（横に伸ばさない）。幅320・上は高さ45.5、下は41.4。
+     材料ラベル2段ずらしの帯を確保するため少し縮小（ks143） */
+  h += '<image href="' + AFTER_TEETH.U + '" x="434" y="56" width="320" height="45.5" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+  h += '<image href="' + AFTER_TEETH.L + '" x="434" y="115.3" width="320" height="41.4" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
   /* 十字線（上下を分ける横線、11と21の間の縦線）と右／左 */
-  h += '<line x1="424" y1="108.3" x2="764" y2="108.3" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
+  h += '<line x1="434" y1="108.3" x2="754" y2="108.3" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
   h += '<line x1="593.6" y1="100.8" x2="593.6" y2="115.8" stroke="#b0bec5" stroke-width="0.8" pointer-events="none"/>';
-  h += sTxt(415, 111.3, '右', { size: 8.5, fill: '#333', pe: false });
-  h += sTxt(773, 111.3, '左', { size: 8.5, fill: '#333', pe: false });
+  h += sTxt(425, 111.3, '右', { size: 8.5, fill: '#333', pe: false });
+  h += sTxt(763, 111.3, '左', { size: 8.5, fill: '#333', pe: false });
   function mark(key, cx, cy) {
     var v = state.chartA[key];
     if (!v) return '';
@@ -1070,8 +1129,10 @@ function chartOverlayA() {
     linesL.push(afterMatLabelLines(toothKey('L', li0)));
   }
   function matLabels(lines, centers, upper) {
-    /* 近い歯で同じ材料は矢印（引き出し線）でまとめて1回だけ書く。
-       ラベル同士が重ならないよう横位置をずらし、入り切らない場合だけ文字を小さくする */
+    /* 近い歯で同じ材料は引き出し線でまとめて真ん中に1回だけ書く。
+       隣同士のラベルが横に重なる場合は高さを2段にずらし、引き出し線は
+       歯の中心まで引いて、どの文字がどの歯か分かるようにする（ks143）。
+       3行ラベルは帯からはみ出すため歯に近い段を優先する */
     var groups = [];
     for (var i = 0; i < 16; i++) {
       if (!lines[i].length) continue;
@@ -1085,43 +1146,91 @@ function chartOverlayA() {
       for (var c = 0; c < str.length; c++) u += str.charCodeAt(c) < 128 ? 0.55 : 1;
       return u;
     }
-    var size = 6.4, gap = 5, avail = 764 - 424;
+    var size = 6.2, gap = 5, availL = 424, availR = 764;
     groups.forEach(function (g) {
       g.units = Math.max.apply(null, g.lines.map(units));
       g.cx = g.idx.reduce(function (a, i) { return a + centers[i]; }, 0) / g.idx.length;
+      g.tier = 0;
     });
-    var total = groups.reduce(function (a, g) { return a + g.units * size; }, 0) + gap * (groups.length - 1);
-    if (total > avail) size = Math.max(2.8, (avail - gap * (groups.length - 1)) / groups.reduce(function (a, g) { return a + g.units; }, 0));
-    groups.forEach(function (g) { g.w = g.units * size; g.x = g.cx; });
-    /* 重なり回避：左から押し、右端を超えたら右から戻す */
-    for (var a = 0; a < groups.length; a++) {
-      var minX = 424 + groups[a].w / 2;
-      if (a > 0) minX = Math.max(minX, groups[a - 1].x + groups[a - 1].w / 2 + gap + groups[a].w / 2);
-      groups[a].x = Math.max(groups[a].x, minX);
+    /* 段の割り当て：自然な位置で横に重なる隣同士は段を変える */
+    for (var t = 1; t < groups.length; t++) {
+      var pv = groups[t - 1], cu = groups[t];
+      var overlap = (cu.cx - cu.units * size / 2) < (pv.cx + pv.units * size / 2 + gap);
+      if (!overlap) { cu.tier = 0; continue; }
+      if (cu.lines.length >= 3 && pv.lines.length < 3) { pv.tier = 1; cu.tier = 0; }
+      else if (cu.lines.length >= 3 && pv.lines.length >= 3) cu.tier = 0;
+      else cu.tier = 1 - pv.tier;
     }
-    for (var b = groups.length - 1; b >= 0; b--) {
-      var maxX = 764 - groups[b].w / 2;
-      if (b < groups.length - 1) maxX = Math.min(maxX, groups[b + 1].x - groups[b + 1].w / 2 - gap - groups[b].w / 2);
-      groups[b].x = Math.min(groups[b].x, maxX);
+    /* 文字サイズ：段ごとに収まる範囲で、入り切らない場合だけ小さくする */
+    [0, 1].forEach(function (tier) {
+      var gs = groups.filter(function (g) { return g.tier === tier; });
+      if (!gs.length) return;
+      var totU = gs.reduce(function (a, g) { return a + g.units; }, 0);
+      var need = totU * size + gap * (gs.length - 1);
+      if (need > availR - availL) size = Math.min(size, Math.max(3.2, (availR - availL - gap * (gs.length - 1)) / totU));
+    });
+    groups.forEach(function (g) { g.w = g.units * size; g.x = g.cx; });
+    /* 同じ段の中だけで重なり回避：左から押し、右端を超えたら右から戻す */
+    [0, 1].forEach(function (tier) {
+      var gs = groups.filter(function (g) { return g.tier === tier; });
+      for (var a = 0; a < gs.length; a++) {
+        var minX = availL + gs[a].w / 2;
+        if (a > 0) minX = Math.max(minX, gs[a - 1].x + gs[a - 1].w / 2 + gap + gs[a].w / 2);
+        gs[a].x = Math.max(gs[a].x, minX);
+      }
+      for (var b = gs.length - 1; b >= 0; b--) {
+        var maxX = availR - gs[b].w / 2;
+        if (b < gs.length - 1) maxX = Math.min(maxX, gs[b + 1].x - gs[b + 1].w / 2 - gap - gs[b].w / 2);
+        gs[b].x = Math.min(gs[b].x, maxX);
+      }
+    });
+    /* 段をずらしても文字の行が近い隣同士（2行ラベルと1行ラベル等）は、
+       横位置もずらして文字同士が重ならないようにする。引き出し線は斜めになる */
+    var lineH0 = size + 0.4;
+    function rowBases(g) {
+      var bs = [];
+      for (var li = 0; li < g.lines.length; li++) {
+        bs.push(upper ? 50.2 - g.tier * 9 - (g.lines.length - 1 - li) * lineH0
+                      : 165.7 + g.tier * 9 + li * lineH0);
+      }
+      return bs;
+    }
+    for (var c = 1; c < groups.length; c++) {
+      var p2 = groups[c - 1], c2 = groups[c];
+      var rowsClose = rowBases(p2).some(function (pb) {
+        return rowBases(c2).some(function (cb) { return Math.abs(pb - cb) < lineH0; });
+      });
+      if (rowsClose) {
+        var needX = p2.x + p2.w / 2 + gap + c2.w / 2;
+        if (c2.x < needX) c2.x = Math.min(needX, availR - c2.w / 2);
+      }
     }
     var out = '', lineH = size + 0.4;
+    /* 段ごとの基準：上顎は歯の上、下顎は歯の下。遠い段は9ptずらす */
+    var toothY = upper ? 56 : 156.7;
+    function bracketY(tier) { return upper ? 53 - tier * 9 : 159.2 + tier * 9; }
+    function baseY(g, li) {
+      if (upper) return 50.2 - g.tier * 9 - (g.lines.length - 1 - li) * lineH;
+      return 165.7 + g.tier * 9 + li * lineH;
+    }
+    var seg = 'stroke="#90a4ae" stroke-width="0.7" pointer-events="none"';
+    /* 引き出し線を先に描き、文字は白い縁取りで線の上でも読めるようにする */
     groups.forEach(function (g) {
-      var bracketY = upper ? 51 : 162.3;
-      var toothY = upper ? 53 : 159.3;
+      var by = bracketY(g.tier);
       var x0 = centers[g.idx[0]], x1 = centers[g.idx[g.idx.length - 1]];
-      var seg = 'stroke="#90a4ae" stroke-width="0.7" pointer-events="none"';
       if (g.idx.length > 1) {
-        out += '<line x1="' + x0 + '" y1="' + bracketY + '" x2="' + x1 + '" y2="' + bracketY + '" ' + seg + '/>';
-        g.idx.forEach(function (i) {
-          out += '<line x1="' + centers[i] + '" y1="' + bracketY + '" x2="' + centers[i] + '" y2="' + toothY + '" ' + seg + '/>';
-        });
-        out += '<line x1="' + g.x + '" y1="' + bracketY + '" x2="' + g.x + '" y2="' + (upper ? bracketY - 2.5 : bracketY + 2.5) + '" ' + seg + '/>';
-      } else {
-        out += '<line x1="' + x0 + '" y1="' + toothY + '" x2="' + g.x + '" y2="' + (upper ? bracketY - 2.5 : bracketY + 2.5) + '" ' + seg + '/>';
+        out += '<line x1="' + x0 + '" y1="' + by + '" x2="' + x1 + '" y2="' + by + '" ' + seg + '/>';
       }
+      g.idx.forEach(function (i) {
+        out += '<line x1="' + centers[i] + '" y1="' + by + '" x2="' + centers[i] + '" y2="' + toothY + '" ' + seg + '/>';
+      });
+      var labelEdgeY = upper ? baseY(g, g.lines.length - 1) + 2 : baseY(g, 0) - size;
+      var labelEdgeX = g.x > g.cx + 1 ? g.x - g.w / 2 - 2 : (g.x < g.cx - 1 ? g.x + g.w / 2 + 2 : g.x);
+      out += '<line x1="' + g.cx + '" y1="' + by + '" x2="' + labelEdgeX + '" y2="' + labelEdgeY + '" ' + seg + '/>';
+    });
+    groups.forEach(function (g) {
       g.lines.forEach(function (ln, li) {
-        var y = upper ? 48 - (g.lines.length - 1 - li) * lineH : 169.8 + li * lineH;
-        out += sTxt(g.x, y, ln, { size: size, weight: 600, fill: '#37474f', pe: false });
+        out += '<text x="' + g.x + '" y="' + baseY(g, li) + '" font-size="' + size + '" font-weight="600" fill="#37474f" text-anchor="middle" pointer-events="none" style="paint-order:stroke;stroke:#ffffff;stroke-width:2.4" font-family="' + FONT + '">' + esc(ln) + '</text>';
       });
     });
     return out;
@@ -2352,6 +2461,25 @@ function planCompareOverlay() {
 }
 
 /* ============ シート描画 ============ */
+/* アフター「歯周ポケットの比較」表（土台画像の表に数値を重ねる。実測：縦線x=448/503、
+   横線y=407/427/447、単位「本・%」はx≈491〜499／547〜554。セルタップで入力できる） */
+var PERIO_COMP_CELLS = [
+  { key: 'p45First', label: '4mm〜5mm（初回）', unit: '本', cx: 469.5, y: 419.5, hx: 448, hy: 407 },
+  { key: 'p45After', label: '4mm〜5mm（治療後）', unit: '本', cx: 525, y: 419.5, hx: 503, hy: 407 },
+  { key: 'p6First', label: '6mm〜（初回）', unit: '本', cx: 469.5, y: 439.5, hx: 448, hy: 427 },
+  { key: 'p6After', label: '6mm〜（治療後）', unit: '本', cx: 525, y: 439.5, hx: 503, hy: 427 },
+  { key: 'bleedFirst', label: '出血率（初回）', unit: '%', cx: 469.5, y: 459.5, hx: 448, hy: 447 },
+  { key: 'bleedAfter', label: '出血率（治療後）', unit: '%', cx: 525, y: 459.5, hx: 503, hy: 447 }
+];
+function perioCompOverlay() {
+  var pc = state.perioComp || {}, h = '';
+  PERIO_COMP_CELLS.forEach(function (c) {
+    var v = String(pc[c.key] == null ? '' : pc[c.key]).trim();
+    if (v) h += sTxt(c.cx, c.y, v, { size: 11, weight: 600, fill: '#37474f', pe: false });
+    h += sHit(c.hx, c.hy, 55, 20, 'periocomp', ' data-key="' + c.key + '"');
+  });
+  return h;
+}
 function renderSheet(doc) {
   var sheet = document.getElementById('sheet-' + doc);
   if (!sheet) return;
@@ -2391,6 +2519,7 @@ function renderSheet(doc) {
     h += afterDatesOverlay();
     /* 材料一覧はシート本体には載せない（歯根側の材料表示のみ） */
     h += chartOverlayA();
+    h += perioCompOverlay();
     h += riskOverlay('riskA');
   }
   svg.innerHTML = h;
@@ -2792,7 +2921,17 @@ function renderQuestions() {
     [0, 1, 2, 7, 4, 5, 6].forEach(function (i) {
       ah += qBtn('afterrisk', String(i), RISKS[i], !!state.riskA[i]);
     });
-    ah += '</div><div class="q-note">選んだ項目はシートの「リスクチェック」にチェックが入ります。シート本体をタップして付け外しもできます。終わったら「次へ」を押してください。次の画面で、治療した歯をタップして選びます。</div></div>';
+    ah += '</div><div class="q-note">選んだ項目はシートの「リスクチェック」にチェックが入ります。シート本体をタップして付け外しもできます。</div></div>';
+    /* 歯周ポケットの比較：6マス（未入力は空欄のまま。確認画面で表のマスをタップしても入力できる） */
+    var pcq = state.perioComp || {};
+    function pcInput(keyName, unit) {
+      return '<input type="text" inputmode="decimal" data-bind="periocomp" data-key="' + keyName + '" value="' + esc(pcq[keyName] || '') + '" style="width:64px;font-size:16px;padding:6px;text-align:center"> ' + unit;
+    }
+    ah += '<div class="q"><div class="q-title">歯周ポケットの比較は？（空欄でも大丈夫です）</div>' +
+      '<div class="q-opts"><span class="q-note">4mm〜5mm　初回 ' + pcInput('p45First', '本') + '　治療後 ' + pcInput('p45After', '本') + '</span></div>' +
+      '<div class="q-opts"><span class="q-note">6mm〜　初回 ' + pcInput('p6First', '本') + '　治療後 ' + pcInput('p6After', '本') + '</span></div>' +
+      '<div class="q-opts"><span class="q-note">出血率　初回 ' + pcInput('bleedFirst', '%') + '　治療後 ' + pcInput('bleedAfter', '%') + '</span></div>' +
+      '<div class="q-note">終わったら「次へ」を押してください。次の画面で、治療した歯をタップして選びます。</div></div>';
     body.innerHTML = ah;
     renderProgress();
     return;
@@ -3081,6 +3220,7 @@ function renderWizard() {
     if (i < steps.length - 1) sb += '<span class="step-arrow">→</span>';
   });
   document.getElementById('stepbar').innerHTML = sb;
+  renderSaveMemo();
   document.getElementById('wstep-q').style.display = cur === 'q' ? '' : 'none';
   document.getElementById('wstep-chart').style.display = cur === 'chart' ? '' : 'none';
   document.getElementById('wstep-confirm').style.display = cur === 'confirm' ? '' : 'none';
@@ -3334,7 +3474,16 @@ document.addEventListener('click', function (e) {
     resumeSave(el.dataset.id);
   } else if (act === 'savedel') {
     deleteSave(el.dataset.id);
+  } else if (act === 'savememo') {
+    editSaveMemo(el.dataset.id);
+  } else if (act === 'savememoedit') {
+    if (currentSaveId) editSaveMemo(currentSaveId);
+    else {
+      var memoAns2 = window.prompt('一時保存のメモを入力してください（空欄で消えます）', currentSaveMemo || '');
+      if (memoAns2 !== null) { currentSaveMemo = String(memoAns2).trim(); renderSaveMemo(); }
+    }
   } else if (act === 'docsel') {
+    currentSaveId = null; currentSaveMemo = '';
     state.doc = el.dataset.doc;
     uiPhase = 'wizard'; uiStepIdx = 0;
     save(); renderAll();
@@ -3386,6 +3535,7 @@ document.addEventListener('click', function (e) {
       var doc = state.doc;
       state = defaultState();
       state.doc = doc;
+      currentSaveId = null; currentSaveMemo = '';
       save(); renderAll();
     }
   } else if (act === 'diagcycle') {
@@ -3770,6 +3920,18 @@ document.addEventListener('click', function (e) {
       renderSheet('plancompare');
       if (uiPhase !== 'select' && docSteps(state.doc)[uiStepIdx] === 'chart' && state.doc === 'plancompare') renderWizardChart();
     }
+  } else if (act === 'periocomp') {
+    var pcKey = el.dataset.key, pcCell = null;
+    PERIO_COMP_CELLS.forEach(function (c) { if (c.key === pcKey) pcCell = c; });
+    if (pcCell) {
+      if (!state.perioComp || typeof state.perioComp !== 'object') state.perioComp = {};
+      var pcAns = window.prompt(pcCell.label + 'を入力してください（単位：' + pcCell.unit + '、空欄で消えます）', state.perioComp[pcKey] || '');
+      if (pcAns !== null) {
+        state.perioComp[pcKey] = String(pcAns).trim();
+        save();
+        renderSheet('after');
+      }
+    }
   } else if (act === 'addrow') {
     state[el.dataset.tbl].push({ part: '', status: '', treat: '', count: '' });
     save();
@@ -3791,6 +3953,7 @@ document.addEventListener('input', function (e) {
   else if (bind === 'maintAReason') state.maintAReason = el.value;
   else if (bind === 'pupper') state.perioPlan.upper = el.value;
   else if (bind === 'plower') state.perioPlan.lower = el.value;
+  else if (bind === 'periocomp') { if (!state.perioComp || typeof state.perioComp !== 'object') state.perioComp = {}; state.perioComp[el.dataset.key] = el.value; }
   save();
   if (bind === 'patient' || bind === 'date' || bind === 'firstdate' || bind === 'afterdate') {
     renderSheet('seimitsu'); renderSheet('keikaku'); renderSheet('planonly'); renderSheet('hotetsu'); renderSheet('plancompare'); renderSheet('after');
@@ -3807,6 +3970,7 @@ document.addEventListener('input', function (e) {
     if (statusChanged && !inPanel) renderQuestions();
     else { renderProgress(); syncPanelInputs(); }
   }
+  if (bind === 'periocomp') renderSheet('after');
   if (bind === 'pupper' || bind === 'plower') {
     if (el.value.trim() !== '' && state.perioPlan.none) {
       state.perioPlan.none = false;
