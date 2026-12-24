@@ -461,7 +461,7 @@ var PERIO_STEPS = [
   '歯ぐきの上の歯石やプラークの除去',
   '歯ぐきの下の歯石やプラークの除去'
 ];
-var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', 'WSD', 'IP', '注'];
+var CARIES_OPTS = ['C0', 'C1', 'C2', 'C3', 'C4', '破折', '嚢胞', '不適', '脱離', '動揺', 'WSD', '注'];
 /* 治療計画のパレットには「×（欠損）」も加える（精密検査のC分類パレットには入れない） */
 var CARIES_OPTS_K = CARIES_OPTS.concat(['×']);
 /* 表の「治療内容」セルの選択肢（タップでピッカーから選ぶ。「その他」は手入力） */
@@ -755,12 +755,42 @@ var CHART_A = {
 function cellCenter(b, i) { return (b[i] + b[i + 1]) / 2; }
 /* 乳歯切替：番号の位置（実測）に白い覆い＋A〜Eを重ねる。6番は永久歯のまま、7・8番は番号なし。
    IP（インプラント）も歯根側ラベルではなく、乳歯と同じく番号の位置に「IP」と出す。
-   IPの歯では番号タップは乳歯切替にせず、状態パレットを開く（乳歯と干渉しない） */
+   番号タップで永久歯→乳歯→IP→永久歯と循環する（精密検査・治療計画のみ。他は乳歯切替のみ） */
 var DECI_LETTERS = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' };
 function isIPTooth(chart, key) {
   if (chart === 'chartS') return !!(state.chartSC && state.chartSC[key] === 'IP');
   if (chart === 'chartK') return !!(state.chartK && state.chartK[key] === 'IP');
   return false;
+}
+/* 番号タップの循環切替。精密検査（chartS→chartSC）と治療計画・治療計画のみ（chartK）だけ
+   IPまで回し、それ以外（プラン比較・中間・アフター）は乳歯の付け外しのみ。
+   6〜8番は乳歯がないので 数字→IP→数字。
+   乳歯への切替では付いている状態（C等）はそのまま残す（従来どおり）。
+   IPへの切替では状態値を 'IP' に置き換える（従来パレットでIPを選んだときと同じで
+   元の状態は残らない）。IPから永久歯へ戻すと状態値は消える。
+   IPの内部値は従来どおり状態値 'IP' なので既存データ・一時保存・表表示はそのまま */
+function cycleToothKind(chart, key) {
+  if (!state.deci) state.deci = {};
+  var ch = chart === 'chartS' ? 'chartSC' : chart === 'chartK' ? 'chartK' : null;
+  if (!ch) {
+    if (state.deci[key]) delete state.deci[key];
+    else state.deci[key] = 1;
+    return;
+  }
+  if (state[ch][key] === 'IP') {
+    delete state[ch][key];
+    delete state.deci[key];
+  } else if (state.deci[key] || !DECI_LETTERS[key.slice(-1)]) {
+    delete state.deci[key];
+    state[ch][key] = 'IP';
+    if (ch === 'chartK' && state.hiddenK) {
+      delete state.hiddenK[key];
+      Object.keys(state.hiddenK).forEach(function (hk) { if (hk.indexOf('G:') === 0) delete state.hiddenK[hk]; });
+    }
+    if (ch === 'chartSC' && state.hiddenS) delete state.hiddenS[key];
+  } else {
+    state.deci[key] = 1;
+  }
 }
 function deciMark(G, bounds, row, i, chart) {
   var key = toothKey(row, i);
@@ -771,7 +801,7 @@ function deciMark(G, bounds, row, i, chart) {
   if (isIPTooth(chart, key)) {
     h += '<rect x="' + (cx - 5) + '" y="' + (cy - chh / 2) + '" width="10" height="' + chh + '" fill="#fefffe" pointer-events="none"/>';
     h += sTxt(cx, cy, 'IP', { size: 5.5, fill: '#00897b', base: 'central', pe: false });
-    h += sHit(bounds[i], cy - 6, bounds[i + 1] - bounds[i], 12, 'tooth', ' data-chart="' + (chart === 'chartS' ? 'chartSC' : chart) + '" data-key="' + key + '"');
+    h += sHit(bounds[i], cy - 6, bounds[i + 1] - bounds[i], 12, 'deci', ' data-chart="' + chart + '" data-key="' + key + '"');
     return h;
   }
   if (state.deci && state.deci[key]) {
@@ -928,31 +958,33 @@ function perioOverlay(doc) {
      英字は塗りつぶしの丸で囲み、グレードは下に小さくリスク表記。
      範囲は見出しの下の行に小さく説明を出す */
   /* 左上の診断名単体表示は削除（進行ストリップの○で示す）。
-     配置順：診断結果の題名→進行ストリップ（y38〜110）→範囲・グレード（y110〜172）→ポケット題名（y178、変更なし）。
+     配置順：診断結果の題名→進行ストリップ（y38〜106）→範囲・グレード（y122〜168）→ポケット題名（y198）。
+     ポケット題名は元の位置（y160）から合計38pt＝約13.4mm下げ、貼付欄を縮めた分を
+     診断エリアの余白に回した（ぎゅうぎゅう対策 ks149。別PC側は約13マス下へ）。
      範囲とグレードは左ページ幅（x28〜402）に等間隔（中心x130／300） */
-  h += sRect(16, 110, 400, 62, { fill: '#ffffff', attrs: ' pointer-events="none"' });
+  h += sRect(16, 104, 400, 86, { fill: '#ffffff', attrs: ' pointer-events="none"' });
   /* 左：範囲 */
-  h += sTxt(130, 122, '範囲', { size: 10, fill: '#666', pe: false });
+  h += sTxt(130, 128, '範囲', { size: 9.5, fill: '#888', pe: false });
   if (p.extent) {
-    h += sTxt(130, 144, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
-    h += sTxt(130, 159, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
+    h += sTxt(130, 152, p.extent === 'limited' ? '限局型' : '広汎型', { size: 14, weight: 700, fill: '#44586c', pe: false });
+    h += sTxt(130, 168, p.extent === 'limited' ? '（一部に見られる）' : '（全体的に見られる）', { size: 8.5, fill: '#666', pe: false });
   }
-  h += sHit(70, 110, 120, 58, 'extentcycle', '');
+  h += sHit(45, 112, 170, 62, 'extentcycle', '');
   /* 右：グレード */
   var gradeNA = (p.diag === 'H' || p.diag === 'G');
-  if (!gradeNA) h += sTxt(300, 122, 'グレード（進行リスク）', { size: 10, fill: '#666', pe: false });
+  if (!gradeNA) h += sTxt(300, 128, 'グレード（進行リスク）', { size: 9.5, fill: '#888', pe: false });
   if (!gradeNA && p.grade) {
     var gi = p.grade === 'A' ? 0 : p.grade === 'B' ? 1 : 2;
-    h += '<circle cx="300" cy="142" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
-    h += sTxt(300, 142, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
-    h += sTxt(300, 161, GRADES[gi].label, { size: 8, fill: '#666', pe: false });
+    h += '<circle cx="300" cy="148" r="11.5" fill="' + GRADE_FILLS[gi] + '" pointer-events="none"/>';
+    h += sTxt(300, 148, p.grade, { size: 11, weight: 700, fill: '#333', base: 'central', pe: false });
+    h += sTxt(300, 168, GRADES[gi].label, { size: 8.5, fill: '#666', pe: false });
   }
-  if (!gradeNA) h += sHit(240, 110, 120, 58, 'gradecycle', '');
+  if (!gradeNA) h += sHit(215, 112, 175, 62, 'gradecycle', '');
   return h;
 }
 
 /* 歯周病の進行ストリップ：健康〜ステージIVを横一列に並べ、現在の診断を○で囲む。
-   診断結果の題名の直下（y38〜110）に描く。範囲・グレードはその下、ポケット題名は y178 のまま。
+   診断結果の題名の直下（y38〜106）に描く。範囲・グレードはその下、ポケット題名は y198（元y160から約13.4mm下げ）。
    土台画像の元の題名・表を消す白塗りの後に描く必要があるため、renderSheet の最後に呼ぶ */
 var PERIO_PROG_COLS = [
   { sym: 'H', chip: '健康', name: '健康', color: '#dcefe2' },
@@ -968,13 +1000,13 @@ function perioProgOverlay() {
   for (var i = 0; i < PERIO_PROG_COLS.length; i++) {
     var c = PERIO_PROG_COLS[i], cx = 59.2 + i * 62.3;
     var cur = (p.diag === c.sym);
-    if (i > 0) h += '<line x1="' + (cx - 31.2) + '" y1="44" x2="' + (cx - 31.2) + '" y2="106" stroke="#e3e3e3" stroke-width="0.7" pointer-events="none"/>';
-    h += sRect(cx - 24, 42, 48, 13, { rx: 6.5, fill: c.color, attrs: ' pointer-events="none"' });
-    h += sTxt(cx, 51.5, c.chip, { size: 8.5, weight: 600, fill: '#444', pe: false });
-    if (PERIO_IMGS[c.sym]) h += '<image href="' + PERIO_IMGS[c.sym] + '" x="' + (cx - 25) + '" y="57" width="50" height="36" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
-    h += sTxt(cx, 104, c.name, { size: 7.5, weight: cur ? 700 : 400, fill: cur ? '#b71c1c' : '#555', pe: false });
+    if (i > 0) h += '<line x1="' + (cx - 31.2) + '" y1="42" x2="' + (cx - 31.2) + '" y2="102" stroke="#e3e3e3" stroke-width="0.7" pointer-events="none"/>';
+    h += sRect(cx - 24, 41, 48, 13, { rx: 6.5, fill: c.color, attrs: ' pointer-events="none"' });
+    h += sTxt(cx, 50.5, c.chip, { size: 8.5, weight: 600, fill: '#444', pe: false });
+    if (PERIO_IMGS[c.sym]) h += '<image href="' + PERIO_IMGS[c.sym] + '" x="' + (cx - 24) + '" y="56" width="48" height="35" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>';
+    h += sTxt(cx, 102, c.name, { size: 7.5, weight: cur ? 700 : 400, fill: cur ? '#b71c1c' : '#555', pe: false });
     if (cur) {
-      h += '<ellipse cx="' + cx + '" cy="67" rx="30" ry="27" fill="none" stroke="#e57373" stroke-width="2.4" pointer-events="none"/>';
+      h += '<ellipse cx="' + cx + '" cy="66" rx="30" ry="26" fill="none" stroke="#e57373" stroke-width="2.4" pointer-events="none"/>';
     }
   }
   return h;
@@ -1052,8 +1084,8 @@ function sheetTitles(doc) {
     h += sheetTitle(446, 294.5, 'むし歯の進行と治療方法', 794);
     h += sRect(428, 449, 378, 16, { fill: '#fefffe' });
     h += sheetTitle(446, 461.5, '歯の検査結果', 794);
-    h += sRect(16, 164, 400, 64, { fill: '#fefffe' });
-    h += sheetTitle(28, 178, '歯周ポケットの検査結果', 402);
+    h += sRect(16, 184, 400, 44, { fill: '#fefffe' });
+    h += sheetTitle(28, 198, '歯周ポケットの検査結果', 402);
   }
   return h;
 }
@@ -1406,8 +1438,8 @@ function riskSeimitsu() {
 function planOverlayKeikaku() {
   /* 治療計画：ポケット見出しは上へ詰め、計画ブロックは精密検査と同じ場所に配置し、下に必ずリスクチェックを出す */
   var pp = state.perioPlan, t = planTotals(), h = '';
-  h += sRect(16, 164, 400, 64, { fill: '#fefffe' });
-  h += sheetTitle(28, 178, '歯周ポケットの検査結果', 402);
+  h += sRect(16, 184, 400, 44, { fill: '#fefffe' });
+  h += sheetTitle(28, 198, '歯周ポケットの検査結果', 402);
   h += sRect(16, 348, 404, 247, { fill: '#fefffe' });
   h += sheetTitle(28, 361, '歯周病治療計画', 402);
   h += sTxt(32, 384.2, 'おおよその回数', { size: 10, fill: '#333', anchor: 'start', pe: false });
@@ -2689,7 +2721,7 @@ function buildRows(tblName) {
       var noteManualK = isNoteK && String(m.statusOv || '').trim() !== '';
       if (isNoteK && !noteManualK) {
         orderedK.push({ part: partLabel(en.key), status: status, treat: treat, count: m.count || '', akey: en.key, kind: 'K', rid: 'A:' + en.key });
-      } else if (treat || noteManualK) {
+      } else if (treat || noteManualK || en.val === 'IP') { /* IPは治療内容未入力でも1行にまとめる */
         var gk = 'G:' + status + '|' + treat;
         if (!groupsK[gk]) { groupsK[gk] = { keys: [], status: status, treat: treat, count: '' }; orderedK.push({ gk: gk }); }
         groupsK[gk].keys.push(en.key);
@@ -3203,7 +3235,7 @@ function renderWizardChart() {
       legend.innerHTML = modeBtns + symbolLegendHTML();
     } else {
       title.textContent = 'むし歯の状態を入力してください（歯をタップして C分類を選んでください）';
-      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字、IPは番号の位置に出ます）</span>';
+      legend.innerHTML = modeBtns + '<span class="wl-item">' + CARIES_OPTS.join(' ／ ') + ' から選べます（値は歯の根元側に赤字、IPは番号タップで切替）</span>';
     }
   } else if (doc === 'hotetsu') {
     title.textContent = '左が現在の状態、右が治療後の状態です。歯をタップして選んでください';
@@ -3218,7 +3250,7 @@ function renderWizardChart() {
     title.textContent = '治療の色を選んでから、歯をタップしてください';
     legend.innerHTML = paletteHTML();
   }
-  legend.innerHTML += '<span class="wl-item">番号タップで乳歯（A〜E）に切替</span>';
+  legend.innerHTML += '<span class="wl-item">' + ((doc === 'seimitsu' || doc === 'keikaku' || doc === 'planonly') ? '番号タップで乳歯（A〜E）→IP→永久歯に切替' : '番号タップで乳歯（A〜E）に切替') + '</span>';
 }
 function renderWizard() {
   var sel = document.getElementById('docselect');
@@ -3744,12 +3776,7 @@ document.addEventListener('click', function (e) {
       /* プラン表でまとめた行から開いた場合は、その行の歯すべてに同じ変更を効かせる */
       var pickKeys = (ch.indexOf('chartP') === 0 && pendingPalette.keys) ? pendingPalette.keys : [ky];
       pickKeys.forEach(function (pk2) {
-        /* IPは同じ歯でもう一度選ぶと解除できる（トグル） */
-        if (nv === 'IP' && state[ch][pk2] === 'IP') delete state[ch][pk2];
-        else if (nv) {
-          state[ch][pk2] = nv;
-          if (nv === 'IP' && (ch === 'chartSC' || ch === 'chartK') && state.deci) delete state.deci[pk2];
-        }
+        if (nv) state[ch][pk2] = nv;
         else {
           delete state[ch][pk2];
           if (ch.indexOf('chartP') === 0 && state.planIns && state.planIns[ch.substring(6)]) delete state.planIns[ch.substring(6)][pk2];
@@ -3800,9 +3827,7 @@ document.addEventListener('click', function (e) {
       refreshChart('chartP' + sitePn2);
     }
   } else if (act === 'deci') {
-    var dkey2 = el.dataset.key;
-    if (state.deci[dkey2]) delete state.deci[dkey2];
-    else state.deci[dkey2] = 1;
+    cycleToothKind(el.dataset.chart, el.dataset.key);
     save();
     refreshChart(el.dataset.chart);
   } else if (act === 'tooth') {
