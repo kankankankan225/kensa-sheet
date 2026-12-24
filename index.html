@@ -519,6 +519,7 @@ function defaultState() {
     maintAReason: '',
     maintInterval: '',
     prevBop: '',
+    hygiene: { plaque: '', interdental: '', calculus: '' },
     snack: ''
   };
 }
@@ -569,6 +570,8 @@ function migrateTable(tblName, memoName) {
   if (state.snack === undefined) state.snack = '';
   if (state.maintInterval === undefined) state.maintInterval = '';
   if (state.prevBop === undefined) state.prevBop = '';
+  if (state.hygiene === undefined || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
+  ['plaque', 'interdental', 'calculus'].forEach(function (hk) { if (state.hygiene[hk] === undefined) state.hygiene[hk] = ''; });
   if (state.firstDate === undefined) state.firstDate = '';
   if (state.afterDate === undefined) state.afterDate = todayStr();
   if (state.afterMat === undefined || typeof state.afterMat !== 'object') state.afterMat = {};
@@ -1087,18 +1090,52 @@ function bopCommentOverlay(doc) {
   h += sTxt(36, y2, lines[1], { size: 8.5, fill: '#7a3b3b', anchor: 'start', pe: false });
   return h;
 }
+/* 衛生士チェック（プラコン・歯間清掃・歯石着色）と歯式チェックから、
+   メンテナンス推奨期間ブロックの空白（手書き下線の下〜リスク題名の上）に
+   患者さん向けコメントを自動生成する。最大3件まで（プラコン→歯間清掃→
+   歯石・着色→不適合→嚢胞→動揺→WSDの優先順）。何もなければ表示なし */
+function maintComments() {
+  var hg = state.hygiene || {}, list = [];
+  if (hg.plaque === 'good') list.push('お口の中がきれいに保てています。この調子で続けていきましょう');
+  else if (hg.plaque === 'mid') list.push('おおむねきれいに磨けています。歯と歯の間も意識していきましょう');
+  else if (hg.plaque === 'poor') list.push('汚れが残りやすいところがあります。毎日の歯みがきで少しずつ改善していきましょう');
+  if (hg.interdental === 'none') list.push('歯と歯の間の汚れは歯ブラシだけでは取れにくいので、フロスや歯間ブラシを毎日の習慣にしていきましょう');
+  if (hg.calculus === 'prone') list.push('歯石や着色が付きやすいタイプなので、定期的なクリーニングで落としていきましょう');
+  var has = { '不適': false, '嚢胞': false, '動揺': false, 'WSD': false };
+  for (var k in state.chartSC) if (has[state.chartSC[k]] !== undefined) has[state.chartSC[k]] = true;
+  if (state.riskS && state.riskS[7]) has['不適'] = true;
+  if (has['不適']) list.push('詰め物・被せ物の合っていないところは、次回も経過を見ていきましょう');
+  if (has['嚢胞']) list.push('根の先の影は、次回の検査でも経過を見ていきましょう');
+  if (has['動揺']) list.push('少し揺れている歯があるので、次回も確認していきましょう');
+  if (has['WSD']) list.push('歯の付け根が削れているところは、ブラッシングの力加減に気をつけていきましょう');
+  return list.slice(0, 3);
+}
+function maintCommentOverlay() {
+  var list = maintComments();
+  if (!list.length) return '';
+  /* 1件1行に収める。長い文があるときだけ字を少し落とす（下線y452.8〜リスク題名y493の間） */
+  var size = 8;
+  list.forEach(function (t) { if (riskTextWidth('・' + t, size) > 358) size = 7.4; });
+  var lh = 10, y0 = 458;
+  var h = sRect(28, y0 - 9.5, 374, list.length * lh + 5, { rx: 4, fill: '#eef6f1', attrs: ' pointer-events="none"' });
+  list.forEach(function (t, i) {
+    h += sTxt(36, y0 + i * lh, '・' + t, { size: size, fill: '#33503f', anchor: 'start', pe: false });
+  });
+  return h;
+}
 /* 精密検査の通院歴：「今までのメンテ間隔」はメンテナンス推奨期間ブロックの
    空白（題名と「メンテナンス　ヶ月ごと」の間）に表示し、推奨と比べられる形にする。
    手書き用の空欄（下線）はそのまま。未入力なら何も表示しない */
-function maintHistoryOverlay() {
+function maintHistoryOverlay(dy) {
+  dy = dy || 0;
   var mi = String(state.maintInterval || '').trim();
   if (!mi) return '';
   var text = '今までのメンテ間隔：' + mi;
   var size = 11;
   var w = riskTextWidth(text, size);
   if (w > 340) size = Math.max(7, 11 * 340 / w);
-  var h = sTxt(215, 405, text, { size: size, fill: '#44586c', pe: false });
-  h += sTxt(215, 421, '↓　推奨', { size: 9, fill: '#888', pe: false });
+  var h = sTxt(215, 405 + dy, text, { size: size, fill: '#44586c', pe: false });
+  h += sTxt(215, 421 + dy, '↓　推奨', { size: 9, fill: '#888', pe: false });
   return h;
 }
 /* 歯周病治療計画ブロックが出る場合（回数入力あり）は推奨期間ブロックがないため、
@@ -1572,10 +1609,13 @@ function maintOverlaySeimitsu() {
   var h = '';
   h += sRect(13, 368, 404, 227, { fill: '#fefffe' });
   h += sheetTitle(28.6, 381, 'メンテナンス推奨期間', 402);
-  h += sTxt(96, 444, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += sTxt(253, 444, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
-  h += '<line x1="218" y1="452.8" x2="334" y2="452.8" stroke="#333" stroke-width="1" pointer-events="none"/>';
-  h += maintHistoryOverlay();
+  /* コメントが出るときだけ全体を少し上げて、下線の下に3行分の余白を作る */
+  var dy = maintComments().length ? -8 : 0;
+  h += sTxt(96, 444 + dy, 'メンテナンス', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += sTxt(253, 444 + dy, 'ヶ月ごと', { size: 19, weight: 700, fill: '#333', anchor: 'start', pe: false });
+  h += '<line x1="218" y1="' + (452.8 + dy) + '" x2="334" y2="' + (452.8 + dy) + '" stroke="#333" stroke-width="1" pointer-events="none"/>';
+  h += maintHistoryOverlay(dy);
+  h += maintCommentOverlay();
   h += riskSeimitsu();
   return h;
 }
@@ -3128,6 +3168,17 @@ function renderQuestions() {
       '<span class="q-note">今までのメンテ間隔 <input type="text" data-bind="maintinterval" value="' + esc(state.maintInterval || '') + '" style="width:120px;font-size:16px;padding:6px"></span>' +
       '<span class="q-note">前回の出血率（BOP） <input type="text" inputmode="decimal" data-bind="prevbop" value="' + esc(state.prevBop || '') + '" style="width:80px;font-size:16px;padding:6px;text-align:center"> %</span>' +
       '</div><div class="q-note">メンテ間隔はメンテナンス推奨期間のところに、前回の出血率は歯周ポケットの検査結果の題名の近くに表示されます。入れた項目だけ表示されます。</div></div>';
+    /* 10. 衛生士チェック（精密検査のみ・任意）：メンテナンス欄にコメントを自動生成。
+       同じボタンをもう一度押すと未選択に戻る */
+    var hg = state.hygiene || {};
+    function hgBtn(field, val, label) {
+      return '<button class="qbtn' + (hg[field] === val ? ' sel' : '') + '" data-act="hygiene" data-field="' + field + '" data-val="' + val + '">' + label + '</button>';
+    }
+    h += '<div class="q"><div class="q-title"><span class="q-num">10</span>衛生士チェックは？（選ばなくても大丈夫です）</div>' +
+      '<div class="q-opts"><span class="q-note">プラコン</span>' + hgBtn('plaque', 'good', '◎') + hgBtn('plaque', 'mid', '○') + hgBtn('plaque', 'poor', '△') + '</div>' +
+      '<div class="q-opts"><span class="q-note">歯間清掃</span>' + hgBtn('interdental', 'good', 'できてる') + hgBtn('interdental', 'sometimes', '時々') + hgBtn('interdental', 'none', 'できてない') + '</div>' +
+      '<div class="q-opts"><span class="q-note">歯石・着色</span>' + hgBtn('calculus', 'prone', '付きやすい') + hgBtn('calculus', 'normal', '普通') + '</div>' +
+      '<div class="q-note">選んだ内容に合わせたコメントが、シートのメンテナンス推奨期間のところに入ります（最大3つまで）。同じボタンをもう一度押すと未選択に戻ります。</div></div>';
   }
   body.innerHTML = h;
   renderProgress();
@@ -3742,6 +3793,12 @@ document.addEventListener('click', function (e) {
   } else if (act === 'snackans') {
     state.snack = state.snack === el.dataset.val ? '' : el.dataset.val;
     save(); renderPerioSheets(); renderQuestions();
+  } else if (act === 'hygiene') {
+    /* 衛生士チェック：同じ値をもう一度押すと未選択に戻る（任意項目） */
+    if (!state.hygiene || typeof state.hygiene !== 'object') state.hygiene = { plaque: '', interdental: '', calculus: '' };
+    var hgField = el.dataset.field;
+    state.hygiene[hgField] = state.hygiene[hgField] === el.dataset.val ? '' : el.dataset.val;
+    save(); renderSheet('seimitsu'); renderQuestions();
   } else if (act === 'plannone') {
     state.perioPlan.none = !state.perioPlan.none;
     if (state.perioPlan.none) { state.perioPlan.upper = ''; state.perioPlan.lower = ''; }
